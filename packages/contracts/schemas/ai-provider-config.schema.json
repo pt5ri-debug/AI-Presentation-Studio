@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "ModelRole": {
+      "enum": [
+        "reasoning",
+        "writing",
+        "vision",
+        "fast"
+      ],
+      "type": "string"
+    },
+    "ProviderKind": {
+      "enum": [
+        "ollama",
+        "openai",
+        "anthropic",
+        "azure_openai",
+        "custom"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Persisted provider configuration. Secrets live in the OS keychain only.",
+  "properties": {
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/ProviderKind"
+    },
+    "label": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+    },
+    "model": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "base_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "role": {
+      "$ref": "#/$defs/ModelRole",
+      "default": "writing"
+    },
+    "api_key_ref": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "timeout_seconds": {
+      "default": 120.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 600.0,
+      "type": "number"
+    },
+    "max_retries": {
+      "default": 2,
+      "maximum": 5,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "enabled": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "label",
+    "model"
+  ],
+  "type": "object",
+  "title": "ProviderConfig",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-provider-config.schema.json"
+}

@@ -1,0 +1,106 @@
+"""Export Pydantic contracts as JSON Schema for the TypeScript client.
+
+Run from the repository root: ``python backend/scripts/export_schemas.py``.
+The generated schemas are committed so the renderer can type-check without Python.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = BACKEND_ROOT.parent
+OUTPUT_DIR = REPO_ROOT / "packages" / "contracts" / "schemas"
+
+sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.ai.contracts import (  # noqa: E402
+    GenerationRequest,
+    GenerationResult,
+    ProviderConfig,
+    ProviderHealth,
+)
+from app.core.errors import ErrorResponse  # noqa: E402
+from app.domain.schemas.project import (  # noqa: E402
+    Project,
+    ProjectCreate,
+    ProjectList,
+)
+
+SCHEMAS: dict[str, type] = {
+    "project": Project,
+    "project-create": ProjectCreate,
+    "project-list": ProjectList,
+    "error": ErrorResponse,
+    "ai-generation-request": GenerationRequest,
+    "ai-generation-result": GenerationResult,
+    "ai-provider-config": ProviderConfig,
+    "ai-provider-health": ProviderHealth,
+}
+
+
+def _strip_nested_titles(node: object) -> object:
+    """Drop per-field ``title`` annotations so the TS generator inlines primitives
+    instead of creating one alias per property.
+
+    Property names are preserved: keys inside ``properties``/``$defs`` maps are
+    names, not annotations, so a field literally called ``title`` survives.
+    """
+    if isinstance(node, dict):
+        result: dict[str, object] = {}
+        for key, value in node.items():
+            if key in ("properties", "$defs") and isinstance(value, dict):
+                result[key] = {
+                    name: _strip_nested_titles(sub) for name, sub in value.items()
+                }
+                continue
+            if key == "title":
+                continue
+            result[key] = _strip_nested_titles(value)
+        return result
+    if isinstance(node, list):
+        return [_strip_nested_titles(item) for item in node]
+    return node
+
+
+def _allow_freeform_objects(node: object) -> object:
+    """Mark ``dict[str, Any]``-style objects as open so generated types are
+    index signatures instead of ``{}``."""
+    if isinstance(node, dict):
+        result = {key: _allow_freeform_objects(value) for key, value in node.items()}
+        if (
+            result.get("type") == "object"
+            and "properties" not in result
+            and "additionalProperties" not in result
+        ):
+            result["additionalProperties"] = True
+        return result
+    if isinstance(node, list):
+        return [_allow_freeform_objects(item) for item in node]
+    return node
+
+
+def export(output_dir: Path = OUTPUT_DIR) -> list[Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for name, model in SCHEMAS.items():
+        schema = model.model_json_schema(mode="serialization")
+        root_title = schema.get("title", model.__name__)
+        schema = _allow_freeform_objects(_strip_nested_titles(schema))
+        schema["title"] = root_title
+        schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+        schema["$id"] = f"https://ai-presentation-studio.local/schemas/{name}.schema.json"
+        path = output_dir / f"{name}.schema.json"
+        path.write_text(
+            json.dumps(schema, indent=2, ensure_ascii=False, sort_keys=False) + "\n",
+            encoding="utf-8",
+        )
+        written.append(path)
+    return written
+
+
+if __name__ == "__main__":
+    for written_path in export():
+        print(f"wrote {written_path.relative_to(REPO_ROOT)}")

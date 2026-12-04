@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar"
+      ],
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "duration_days": {
+      "default": 1,
+      "maximum": 60,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "in_progress",
+        "complete"
+      ],
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "Project",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/project.schema.json"
+}

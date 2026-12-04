@@ -1,7 +1,26 @@
+[project]
+name = "aps-backend"
+version = "0.1.0"
+description = "AI Presentation Studio local backend"
+requires-python = ">=3.11"
+
 [tool.pytest.ini_options]
-pythonpath = ["."]
+minversion = "8.0"
 testpaths = ["tests"]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+
+[tool.coverage.run]
+source = ["app"]

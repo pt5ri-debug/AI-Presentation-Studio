@@ -2,34 +2,24 @@
   "name": "ai-presentation-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "AI-powered training presentation authoring desktop application",
-  "main": "dist-electron/main.js",
+  "description": "AI Presentation Studio - AI-assisted multi-day training presentation authoring for Windows",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/desktop",
+    "apps/renderer",
+    "packages/contracts"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
-    "dev": "concurrently -k \"vite\" \"tsc -p electron/tsconfig.json --watch\" \"wait-on http://127.0.0.1:5173 dist-electron/main.js && electron .\"",
-    "build": "tsc -p tsconfig.app.json && tsc -p electron/tsconfig.json && vite build",
-    "build:electron": "tsc -p electron/tsconfig.json",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p electron/tsconfig.json --noEmit"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "lucide-react": "^0.468.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.10.2",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.2",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
-    "eslint": "^9.17.0",
-    "typescript": "~5.7.2",
-    "vite": "^6.0.7",
-    "vitest": "^2.1.8",
-    "wait-on": "^8.0.1"
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "node scripts/python.mjs lint",
+    "contracts:generate": "node scripts/python.mjs export-schemas && npm run generate -w @aps/contracts",
+    "backend:install": "node scripts/python.mjs setup",
+    "backend:test": "node scripts/python.mjs test"
   }
 }

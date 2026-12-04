@@ -1,0 +1,29 @@
+"""FastAPI dependencies."""
+
+from __future__ import annotations
+
+from app.core.config import Settings
+from app.core.errors import UnauthorizedError
+from app.core.security import TOKEN_HEADER, tokens_match
+from app.db.engine import Database
+from app.domain.repositories.projects import ProjectRepository
+from app.services.projects import ProjectService
+from fastapi import Request
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def get_database(request: Request) -> Database:
+    return request.app.state.db
+
+
+def get_project_service(request: Request) -> ProjectService:
+    return ProjectService(ProjectRepository(request.app.state.db))
+
+
+async def require_app_token(request: Request) -> None:
+    """Reject requests that do not carry the local application token."""
+    if not tokens_match(request.app.state.app_token, request.headers.get(TOKEN_HEADER)):
+        raise UnauthorizedError()
