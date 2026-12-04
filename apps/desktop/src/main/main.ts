@@ -3,7 +3,12 @@ import { join, resolve } from "node:path";
 
 import { IPC_CHANNELS, assertNoArguments, type RuntimeConfigPayload } from "../shared/ipc";
 import { ManagedBackend, buildBackendCommand } from "./backend";
-import { buildRuntimePayload, isTrustedSender, waitForFileContents } from "./runtime";
+import {
+  buildRuntimePayload,
+  isTrustedSender,
+  readInjectedBackend,
+  waitForFileContents,
+} from "./runtime";
 import { createNavigationPolicy, findFreePort, type NavigationPolicy } from "./security";
 import { probeBackend, probeRenderer, summarize, type SmokeMode } from "./smoke";
 import {
@@ -123,6 +128,10 @@ async function runSmoke(
   clearTimeout(timer);
   const report = summarize(mode, checks);
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  for (const check of report.checks.filter((entry) => !entry.ok)) {
+    const detail = (check.detail ?? "").replace(/\s+/g, " ").trim();
+    process.stdout.write(`::error title=smoke ${mode}::${check.name} — ${detail}\n`);
+  }
   await shutdown(report.ok ? 0 : 1);
 }
 
@@ -140,27 +149,42 @@ async function bootstrap(): Promise<void> {
     installWebContentsGuards(contents, activePolicy);
   });
 
-  const port = await findFreePort();
-  const logFile = join(app.getPath("logs"), "backend.log");
+  const injected = readInjectedBackend();
+  let payload: RuntimeConfigPayload;
 
-  backend = new ManagedBackend(
-    buildBackendCommand({
-      backendDir: resources.backendDir,
+  if (injected) {
+    payload = {
+      apiBaseUrl: injected.apiBaseUrl,
+      appToken: injected.token,
+      platform: process.platform,
+      appVersion: app.getVersion(),
+    };
+  } else {
+    const port = await findFreePort();
+    const logFile = join(app.getPath("logs"), "backend.log");
+
+    backend = new ManagedBackend(
+      buildBackendCommand({
+        backendDir: resources.backendDir,
+        port,
+        dataDir,
+        environment: app.isPackaged ? "production" : "development",
+        // The renderer is served from file://, so the browser sends
+        // "Origin: null"; without this the packaged window cannot call the API.
+        corsOrigins: DEV_SERVER_URL ? [new URL(DEV_SERVER_URL).origin] : ["null"],
+      }),
+      { healthUrl: `http://127.0.0.1:${port}/health/live`, logFile },
+    );
+
+    await backend.start();
+
+    const token = await waitForFileContents(join(dataDir, "app_token"));
+    payload = buildRuntimePayload({
       port,
-      dataDir,
-      environment: app.isPackaged ? "production" : "development",
-    }),
-    { healthUrl: `http://127.0.0.1:${port}/health/live`, logFile },
-  );
-
-  await backend.start();
-
-  const token = await waitForFileContents(join(dataDir, "app_token"));
-  const payload: RuntimeConfigPayload = buildRuntimePayload({
-    port,
-    token,
-    appVersion: app.getVersion(),
-  });
+      token,
+      appVersion: app.getVersion(),
+    });
+  }
 
   ipcMain.handle(IPC_CHANNELS.runtimeConfig, (event, ...args: unknown[]) => {
     assertNoArguments(args);

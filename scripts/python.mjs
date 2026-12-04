@@ -31,6 +31,16 @@ function run(command, args, cwd = repoRoot) {
 async function ensureVenv() {
   if (!existsSync(venvPython)) {
     await run(systemPython, ["-m", "venv", join(backendDir, ".venv")]);
+    // A fresh venv is empty; every task that needs it also needs the deps.
+    await run(venvPython, [
+      "-m",
+      "pip",
+      "install",
+      "--disable-pip-version-check",
+      "-q",
+      "-r",
+      join(backendDir, "requirements-dev.txt"),
+    ]);
   }
   return venvPython;
 }

@@ -15,6 +15,7 @@ export interface BackendLaunchOptions {
   dataDir: string;
   environment: string;
   pythonPath?: string;
+  corsOrigins?: string[];
 }
 
 export interface HealthWaitOptions {
@@ -52,6 +53,9 @@ export function buildBackendCommand(options: BackendLaunchOptions): BackendComma
       APS_PORT: String(options.port),
       APS_DATA_DIR: options.dataDir,
       APS_ENVIRONMENT: options.environment,
+      ...(options.corsOrigins?.length
+        ? { APS_CORS_ORIGINS: JSON.stringify(options.corsOrigins) }
+        : {}),
       // Lets the backend exit by itself if this process dies without cleanup.
       APS_PARENT_PID: String(process.pid),
       PYTHONUNBUFFERED: "1",

@@ -71,6 +71,20 @@ describe("backend command", () => {
       APS_PARENT_PID: String(process.pid),
       PYTHONUNBUFFERED: "1",
     });
+    expect(command.env.APS_CORS_ORIGINS).toBeUndefined();
+  });
+
+  it("allows the renderer origin so the packaged window can call the API", async () => {
+    const backendDir = await scratch();
+    const command = buildBackendCommand({
+      backendDir,
+      port: 8756,
+      dataDir: "/tmp/aps-data",
+      environment: "production",
+      corsOrigins: ["null"],
+    });
+
+    expect(command.env.APS_CORS_ORIGINS).toBe('["null"]');
   });
 });
 

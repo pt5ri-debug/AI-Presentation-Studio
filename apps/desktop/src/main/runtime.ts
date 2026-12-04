@@ -3,6 +3,35 @@ import { existsSync, readFileSync } from "node:fs";
 import type { RuntimeConfigPayload } from "../shared/ipc";
 import { isAllowedNavigation, type NavigationPolicy } from "./security";
 
+export interface InjectedBackend {
+  apiBaseUrl: string;
+  token: string;
+}
+
+/**
+ * `scripts/dev.mjs` starts the backend itself and hands the shell its address,
+ * so the main process must not spawn a second one.
+ */
+export function readInjectedBackend(
+  env: NodeJS.ProcessEnv = process.env,
+): InjectedBackend | null {
+  const apiBaseUrl = env.APS_API_BASE_URL;
+  const token = env.APS_APP_TOKEN;
+  if (!apiBaseUrl || !token) {
+    return null;
+  }
+  try {
+    const url = new URL(apiBaseUrl);
+    const isLoopback = url.hostname === "127.0.0.1" || url.hostname === "localhost";
+    if (url.protocol !== "http:" || !isLoopback) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return { apiBaseUrl, token };
+}
+
 export interface FileWaitOptions {
   timeoutMs?: number;
   intervalMs?: number;

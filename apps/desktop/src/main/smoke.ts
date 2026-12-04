@@ -67,22 +67,31 @@ export async function probeBackend(payload: RuntimeConfigPayload): Promise<Smoke
   return checks;
 }
 
+interface CallResult {
+  status: number;
+  error: string | null;
+}
+
 interface RendererProbe {
   bridge: boolean;
   title: string;
   dir: string;
   heading: string;
-  health: number;
-  unauthorized: number;
-  authorized: number;
+  health: CallResult;
+  unauthorized: CallResult;
+  authorized: CallResult;
 }
 
 const RENDERER_SCRIPT = `(async () => {
   const config = await window.aps.getRuntimeConfig();
   const call = async (path, withToken) => {
     const headers = withToken ? { "x-app-token": config.appToken } : {};
-    const response = await fetch(config.apiBaseUrl + path, { headers });
-    return response.status;
+    try {
+      const response = await fetch(config.apiBaseUrl + path, { headers });
+      return { status: response.status, error: null };
+    } catch (error) {
+      return { status: 0, error: String(error) };
+    }
   };
   return {
     bridge: typeof window.aps.getRuntimeConfig === "function",
@@ -95,14 +104,25 @@ const RENDERER_SCRIPT = `(async () => {
   };
 })()`;
 
+const describe = (result: CallResult) =>
+  result.error ? `error: ${result.error}` : `status ${result.status}`;
+
 export async function probeRenderer(contents: WebContents): Promise<SmokeCheck[]> {
   const probe = (await contents.executeJavaScript(RENDERER_SCRIPT, true)) as RendererProbe;
   return [
     { name: "preload bridge is exposed", ok: probe.bridge === true },
     { name: "renderer mounted the app shell", ok: probe.heading.trim().length > 0, detail: probe.heading },
     { name: "document has a text direction", ok: probe.dir === "ltr" || probe.dir === "rtl", detail: probe.dir },
-    { name: "renderer reaches the backend", ok: probe.health === 200, detail: `status ${probe.health}` },
-    { name: "renderer is rejected without the token", ok: probe.unauthorized === 401, detail: `status ${probe.unauthorized}` },
-    { name: "renderer is authorised with the token", ok: probe.authorized === 200, detail: `status ${probe.authorized}` },
+    { name: "renderer reaches the backend", ok: probe.health.status === 200, detail: describe(probe.health) },
+    {
+      name: "renderer is rejected without the token",
+      ok: probe.unauthorized.status === 401,
+      detail: describe(probe.unauthorized),
+    },
+    {
+      name: "renderer is authorised with the token",
+      ok: probe.authorized.status === 200,
+      detail: describe(probe.authorized),
+    },
   ];
 }

@@ -7,6 +7,8 @@ const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 export const schemasDir = join(packageRoot, "schemas");
 export const generatedDir = join(packageRoot, "src", "generated");
 
+const toLf = (text) => text.replace(/\r\n/g, "\n");
+
 const BANNER = `/* eslint-disable */
 /**
  * Generated from backend JSON Schema by \`npm run contracts:generate\`.
@@ -35,15 +37,19 @@ export async function generate(outDir = generatedDir) {
       additionalProperties: false,
       style: { singleQuote: true, semi: true, tabWidth: 2 },
     });
-    await writeFile(join(outDir, `${name}.ts`), typescript, "utf8");
+    // Prettier keeps the input's line endings, and a Windows checkout can hand
+    // us CRLF schemas. Always emit LF so committed output is byte-stable.
+    await writeFile(join(outDir, `${name}.ts`), toLf(typescript), "utf8");
     exports.push({ module: `./${name}`, type: title });
   }
 
   await writeFile(
     join(outDir, "index.ts"),
-    `${BANNER}\n\n${exports
-      .map((entry) => `export type { ${entry.type} } from '${entry.module}';`)
-      .join("\n")}\n`,
+    toLf(
+      `${BANNER}\n\n${exports
+        .map((entry) => `export type { ${entry.type} } from '${entry.module}';`)
+        .join("\n")}\n`,
+    ),
     "utf8",
   );
 

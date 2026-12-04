@@ -5,7 +5,12 @@ import { pathToFileURL } from "node:url";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { buildRuntimePayload, isTrustedSender, waitForFileContents } from "../src/main/runtime";
+import {
+  buildRuntimePayload,
+  isTrustedSender,
+  readInjectedBackend,
+  waitForFileContents,
+} from "../src/main/runtime";
 import { createNavigationPolicy } from "../src/main/security";
 import { assertNoArguments } from "../src/shared/ipc";
 
@@ -72,6 +77,20 @@ describe("runtime helpers", () => {
     expect(isTrustedSender("file:///etc/passwd", policy)).toBe(false);
     expect(isTrustedSender("https://evil.example.com/", policy)).toBe(false);
     expect(isTrustedSender(undefined, policy)).toBe(false);
+  });
+
+  it("reuses an injected dev backend and ignores anything not on loopback", () => {
+    expect(
+      readInjectedBackend({ APS_API_BASE_URL: "http://127.0.0.1:8756", APS_APP_TOKEN: "t" }),
+    ).toEqual({ apiBaseUrl: "http://127.0.0.1:8756", token: "t" });
+    expect(readInjectedBackend({ APS_API_BASE_URL: "http://127.0.0.1:8756" })).toBeNull();
+    expect(
+      readInjectedBackend({ APS_API_BASE_URL: "https://evil.example.com", APS_APP_TOKEN: "t" }),
+    ).toBeNull();
+    expect(
+      readInjectedBackend({ APS_API_BASE_URL: "http://192.168.1.10:8756", APS_APP_TOKEN: "t" }),
+    ).toBeNull();
+    expect(readInjectedBackend({})).toBeNull();
   });
 
   it("rejects IPC arguments", () => {
