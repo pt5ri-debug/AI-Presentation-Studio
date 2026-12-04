@@ -19,8 +19,12 @@ Verification outcome (branch `feature/phase-0-verification`):
   smoke all pass.
 * Fixed during verification: npm 12 blocked the Electron install script (binary
   missing), a force-killed shell left an orphaned backend, `file://` navigation
-  was trusted outside the bundle, `will-redirect` was unguarded, and a missing
-  Python interpreter crashed the main process instead of showing an error.
+  was trusted outside the bundle, `will-redirect` was unguarded, a missing
+  Python interpreter crashed the main process instead of showing an error, the
+  packaged window rendered blank (absolute asset URLs) and could not call the
+  API (`Origin: null` refused by CORS), and development ran two backends at
+  once.
+* CI (six jobs, Ubuntu + Windows) is green on the verification branch.
 * Open: the Windows GUI run and the full-window smoke must be executed on the
   target machine (checklist in TEST_PLAN.md).
 

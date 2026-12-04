@@ -23,8 +23,12 @@ is not shared with untrusted users, and the user's disk is not compromised.
   `<data-dir>/app_token` with owner-only permissions.
 * The renderer receives the token only through the preload bridge, after the main
   process verifies the requesting frame's origin.
-* CORS is disabled by default; it is enabled only for the dev server origin when
-  `APS_CORS_ORIGINS` is set explicitly.
+* CORS is disabled by default. The shell enables it for exactly one origin: the
+  Vite dev server when the renderer is served from HTTP, or `null` when the
+  renderer is loaded from `file://`. Without the latter the packaged window
+  cannot call the API at all, because the browser sends `Origin: null` and the
+  preflight is refused. CORS is not the authentication boundary — the token is;
+  an unauthenticated caller still receives 401.
 * Unauthenticated endpoints are limited to `/health*` and OpenAPI docs (docs can
   be disabled by environment in production).
 * The backend is a child of the Electron main process and receives
@@ -94,6 +98,11 @@ reproduction steps.
 * `allowScripts` in `package.json` permits install scripts for `electron` and
   `esbuild` only. Any new dependency with an install script must be reviewed and
   added deliberately.
+* Allowing the `null` origin also matches sandboxed iframes and other local
+  `file://` pages. They can reach the port but cannot authenticate, since the
+  token is only handed to frames that pass the navigation policy. Serving the
+  renderer from a privileged custom scheme would remove the `null` origin
+  entirely; that is planned with the Phase 1 window work.
 * The app token protects against other local users/processes but not against a
   compromised OS account.
 * Cloud provider adapters are not implemented yet; the consent model is defined

@@ -69,6 +69,13 @@ scripts        dev orchestrator
   and exits with a JSON report; `APS_SMOKE=full` also loads the window. Both exit
   non-zero on failure. In containers without a Chromium SUID sandbox add
   `-- --no-sandbox` (never in CI or production).
+* **`base: './'` in `apps/renderer/vite.config.ts` is load-bearing.** The
+  packaged window loads `file://.../index.html`; absolute `/assets/...` URLs
+  resolve to the filesystem root and the window renders blank. The full smoke
+  catches it by asserting the mounted heading.
+* **CORS for `file://`.** A `file://` page sends `Origin: null`, so the shell
+  passes `APS_CORS_ORIGINS` for the renderer origin. Do not widen it further;
+  the token remains the authentication boundary.
 * **Backend lifetime.** The backend gets `APS_PARENT_PID` and exits by itself
   when the shell disappears; do not remove the watchdog or the setting.
 

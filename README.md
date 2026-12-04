@@ -12,13 +12,18 @@ phases — see [ROADMAP.md](docs/ROADMAP.md).
 
 | Area | State |
 | --- | --- |
-| Install (`npm ci` + `pip install -r requirements-dev.txt`) | verified on Linux, clean clone |
-| Typecheck / build / lint | verified |
-| Tests | 72 backend, 32 desktop, 18 renderer, 2 contracts |
-| Desktop smoke (Electron + Python handshake) | verified headless |
-| Full window smoke (renderer + preload bridge) | runs on Windows/macOS or `xvfb-run` |
-| CI | `.github/workflows/ci.yml` (Ubuntu + Windows, no GUI) |
+| Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
+| Typecheck / build / lint | verified on Linux and Windows |
+| Tests | 72 backend, 34 desktop, 18 renderer, 2 contracts |
+| Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
+| Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
+| CI | `.github/workflows/ci.yml`, six jobs, all green |
 | Windows GUI runtime | **not yet verified** — see [TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification) |
+
+The full window smoke proves the packaged path, not just the dev server: the
+renderer is loaded from `file://`, mounts, reads its runtime config through the
+preload bridge, and reaches the backend with the token while being rejected
+without it.
 
 ## Architecture at a glance
 

@@ -22,10 +22,10 @@ lifecycle, HTTP, SQLite and text direction.
 | Suite | Tests | Focus |
 | --- | --- | --- |
 | `backend/tests` | 72 | paths, config, logging, migrations, token auth, health/meta/projects API, AI contracts, parent watchdog, real-server smoke |
-| `apps/desktop/tests` | 32 | security policy, window guards, permissions, runtime payload, backend supervisor, smoke probes |
+| `apps/desktop/tests` | 34 | security policy, window guards, permissions, runtime payload, backend supervisor, smoke probes |
 | `apps/renderer/tests` | 18 | i18n completeness, API client error mapping, App flows |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
-| **Total** | **124** | |
+| **Total** | **126** | |
 
 Commands:
 
@@ -86,6 +86,10 @@ so CI treats them as regular gates.
   start → health → stop, crash reporting, missing-interpreter reporting.
 * `smoke` — probe results for healthy, unauthenticated-accepted, unhealthy and
   unreachable backends; report summary.
+* `runtime` (injected backend) — a dev-injected `APS_API_BASE_URL`/`APS_APP_TOKEN`
+  pair is reused; non-loopback or partial configuration is ignored.
+* `backend` (CORS) — `APS_CORS_ORIGINS` is absent by default and carries the
+  renderer origin when one is supplied.
 
 ### Renderer
 
@@ -161,5 +165,10 @@ on demand:
 | `contracts` | ubuntu | regenerate schemas/types, fail on `git diff` |
 | `desktop-smoke` | ubuntu + xvfb | `npm run smoke:api`, `xvfb-run npm run smoke:desktop` |
 | `windows` | windows-latest | backend pytest, typecheck, vitest, build (no GUI) |
+
+All six jobs are green on `feature/phase-0-verification`. The CI runs caught
+four defects that local Linux runs could not: CRLF in generated contracts on
+Windows, an empty virtualenv on a fresh clone, a `file://` CORS refusal and
+absolute asset URLs that left the packaged window blank.
 
 Planned additions: coverage gate (≥80%), nightly dependency audit.
