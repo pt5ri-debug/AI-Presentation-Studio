@@ -26,8 +26,8 @@ lifecycle, HTTP, SQLite and text direction.
 | `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
 | `apps/renderer/tests` | 34 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
-| `scripts/dev-platform.test.mjs` | 9 | npm/Electron command resolution per platform, process-tree termination |
-| **Total** | **169** | |
+| `scripts/dev-platform.test.mjs` | 12 | npm/Electron/Python resolution per platform, missing-venv hint, process-tree termination |
+| **Total** | **172** | |
 
 Commands:
 

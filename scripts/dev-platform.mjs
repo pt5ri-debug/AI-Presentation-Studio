@@ -47,6 +47,33 @@ export function electronBinary(
   return found;
 }
 
+/**
+ * The backend runs from its own virtualenv; falling back to a system
+ * interpreter only ever produces `ModuleNotFoundError`, so fail with the fix.
+ */
+export function pythonPath(
+  backendDir,
+  { platform = process.platform, env = process.env, exists = existsSync } = {},
+) {
+  if (env.APS_PYTHON) {
+    return env.APS_PYTHON;
+  }
+  const venv = join(
+    backendDir,
+    ".venv",
+    platform === "win32" ? "Scripts" : "bin",
+    platform === "win32" ? "python.exe" : "python",
+  );
+  if (exists(venv)) {
+    return venv;
+  }
+  throw new Error(
+    `Backend virtual environment not found at ${venv}.\n` +
+      "Run `npm run backend:install` once, then start again " +
+      "(or set APS_PYTHON to an interpreter with backend/requirements-dev.txt installed).",
+  );
+}
+
 /** Windows has no POSIX signals, so terminate the whole process tree instead. */
 export function killTree(child, { platform = process.platform, spawn } = {}) {
   if (child.exitCode !== null || child.signalCode !== null) {

@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { electronBinary, killTree, npmInvocation } from "./dev-platform.mjs";
+import { electronBinary, killTree, npmInvocation, pythonPath } from "./dev-platform.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -27,17 +27,6 @@ let shuttingDown = false;
 
 function log(message) {
   console.log(`[dev] ${message}`);
-}
-
-function pythonPath() {
-  const venv =
-    process.platform === "win32"
-      ? join(backendDir, ".venv", "Scripts", "python.exe")
-      : join(backendDir, ".venv", "bin", "python");
-  if (existsSync(venv)) {
-    return venv;
-  }
-  return process.platform === "win32" ? "python.exe" : "python3";
 }
 
 function freePort() {
@@ -139,7 +128,7 @@ async function main() {
   const apiBaseUrl = `http://127.0.0.1:${port}`;
 
   log(`starting backend on ${apiBaseUrl} (data: ${dataDir})`);
-  launch("backend", pythonPath(), ["run.py"], {
+  launch("backend", pythonPath(backendDir), ["run.py"], {
     cwd: backendDir,
     env: {
       ...process.env,

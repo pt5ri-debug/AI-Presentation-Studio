@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { electronBinary, killTree, npmInvocation } from "./dev-platform.mjs";
+import { electronBinary, killTree, npmInvocation, pythonPath } from "./dev-platform.mjs";
 
 const never = () => false;
 const always = () => true;
@@ -62,6 +62,31 @@ test("electron reports a clear error when the binary is missing", () => {
   assert.throws(
     () => electronBinary("/repo", { platform: "linux", exists: never, loadPackage: () => null }),
     /Electron binary is missing/,
+  );
+});
+
+test("python resolves the virtualenv interpreter per platform", () => {
+  assert.equal(
+    pythonPath("/repo/backend", { platform: "linux", env: {}, exists: always }),
+    join("/repo/backend", ".venv", "bin", "python"),
+  );
+  assert.equal(
+    pythonPath("C:\\repo\\backend", { platform: "win32", env: {}, exists: always }),
+    join("C:\\repo\\backend", ".venv", "Scripts", "python.exe"),
+  );
+});
+
+test("python honours APS_PYTHON", () => {
+  assert.equal(
+    pythonPath("/repo/backend", { platform: "linux", env: { APS_PYTHON: "/usr/bin/python3" }, exists: never }),
+    "/usr/bin/python3",
+  );
+});
+
+test("a missing virtualenv fails with the install hint", () => {
+  assert.throws(
+    () => pythonPath("/repo/backend", { platform: "linux", env: {}, exists: never }),
+    /npm run backend:install/,
   );
 });
 
