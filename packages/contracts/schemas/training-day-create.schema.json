@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "day_number": {
+      "maximum": 60,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "scheduled_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "start_time": {
+      "default": "09:00",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "type": "string"
+    },
+    "end_time": {
+      "default": "17:00",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "type": "string"
+    },
+    "objectives": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "summary": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "day_number"
+  ],
+  "type": "object",
+  "title": "TrainingDayCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/training-day-create.schema.json"
+}

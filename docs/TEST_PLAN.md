@@ -18,16 +18,16 @@ lifecycle, HTTP, SQLite and text direction.
 | Dev orchestrator | node:test | `scripts/dev-platform.test.mjs` |
 | Lint / types | ruff, tsc | CI |
 
-## 2. Current coverage (Phase 1)
+## 2. Current coverage (Phase 2)
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 87 | paths, config, logging, migrations (0001→0002), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, real-server smoke |
+| `backend/tests` | 141 | paths, config, logging, migrations (0001→0003), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), Arabic round-trip, real-server smoke |
 | `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
-| `apps/renderer/tests` | 34 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence |
+| `apps/renderer/tests` | 41 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI) |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
 | `scripts/dev-platform.test.mjs` | 13 | npm/Electron/Python resolution per platform, supported Python range, missing-venv hint, process-tree termination |
-| **Total** | **173** | |
+| **Total** | **234** | |
 
 Commands:
 

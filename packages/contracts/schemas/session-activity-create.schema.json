@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "default": "lecture",
+      "enum": [
+        "lecture",
+        "practical",
+        "discussion",
+        "assessment",
+        "break"
+      ],
+      "type": "string"
+    },
+    "duration_minutes": {
+      "default": 0,
+      "maximum": 6000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "type": "object",
+  "title": "SessionActivityCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/session-activity-create.schema.json"
+}

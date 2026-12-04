@@ -1,4 +1,25 @@
-import type { Project, ProjectCreate, ProjectList, ProjectUpdate, ErrorResponse } from "@aps/contracts";
+import type {
+  ErrorResponse,
+  LearningObjectiveCreate,
+  LearningObjectiveUpdate,
+  PlanAllocation,
+  PlanRevisionList,
+  Project,
+  ProjectCreate,
+  ProjectList,
+  ProjectUpdate,
+  TopicCreate,
+  TopicUpdate,
+  TrainingDayCreate,
+  TrainingDayUpdate,
+  TrainingPlanCreate,
+  TrainingPlanDetail,
+  TrainingPlanList,
+  TrainingPlanUpdate,
+  TrainingSessionCreate,
+  TrainingSessionUpdate,
+  ValidationReport,
+} from "@aps/contracts";
 
 export interface ApiClientConfig {
   baseUrl: string;
@@ -120,6 +141,249 @@ export class ApiClient {
     await this.request<void>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
       method: "DELETE",
     });
+  }
+
+  // ------------------------------------------------------------ planner
+  async listPlans(projectId: string, includeArchived = false): Promise<TrainingPlanList> {
+    const suffix = includeArchived ? "?include_archived=true" : "";
+    return this.request<TrainingPlanList>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/plans${suffix}`,
+    );
+  }
+
+  async createPlan(projectId: string, payload: TrainingPlanCreate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/plans`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async getPlan(planId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(`/api/v1/plans/${encodeURIComponent(planId)}`);
+  }
+
+  async updatePlan(planId: string, payload: TrainingPlanUpdate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(`/api/v1/plans/${encodeURIComponent(planId)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deletePlan(planId: string): Promise<void> {
+    await this.request<void>(`/api/v1/plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
+  }
+
+  async duplicatePlan(planId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/duplicate`,
+      { method: "POST" },
+    );
+  }
+
+  async archivePlan(planId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/archive`,
+      { method: "POST" },
+    );
+  }
+
+  async restorePlan(planId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/restore`,
+      { method: "POST" },
+    );
+  }
+
+  async approvePlan(planId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/approve`,
+      { method: "POST" },
+    );
+  }
+
+  async planRevisions(planId: string): Promise<PlanRevisionList> {
+    return this.request<PlanRevisionList>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/revisions`,
+    );
+  }
+
+  async planAllocation(planId: string): Promise<PlanAllocation> {
+    return this.request<PlanAllocation>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/time-allocation`,
+    );
+  }
+
+  async planValidation(planId: string): Promise<ValidationReport> {
+    return this.request<ValidationReport>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/validation`,
+    );
+  }
+
+  async addDay(planId: string, payload: TrainingDayCreate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(`/api/v1/plans/${encodeURIComponent(planId)}/days`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateDay(dayId: string, payload: TrainingDayUpdate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(`/api/v1/days/${encodeURIComponent(dayId)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteDay(dayId: string, confirm = false): Promise<TrainingPlanDetail> {
+    const suffix = confirm ? "?confirm=true" : "";
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/days/${encodeURIComponent(dayId)}${suffix}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async duplicateDay(dayId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/days/${encodeURIComponent(dayId)}/duplicate`,
+      { method: "POST" },
+    );
+  }
+
+  async reorderDays(planId: string, ids: string[]): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/plans/${encodeURIComponent(planId)}/days/reorder`,
+      { method: "POST", body: JSON.stringify({ ids }) },
+    );
+  }
+
+  async addSession(
+    dayId: string,
+    payload: TrainingSessionCreate,
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/days/${encodeURIComponent(dayId)}/sessions`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateSession(
+    sessionId: string,
+    payload: TrainingSessionUpdate,
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteSession(sessionId: string, confirm = false): Promise<TrainingPlanDetail> {
+    const suffix = confirm ? "?confirm=true" : "";
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}${suffix}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async duplicateSession(sessionId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}/duplicate`,
+      { method: "POST" },
+    );
+  }
+
+  async reorderSessions(dayId: string, ids: string[]): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/days/${encodeURIComponent(dayId)}/sessions/reorder`,
+      { method: "POST", body: JSON.stringify({ ids }) },
+    );
+  }
+
+  async moveSession(
+    sessionId: string,
+    dayId: string,
+    position: number,
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}/move`,
+      { method: "POST", body: JSON.stringify({ day_id: dayId, position }) },
+    );
+  }
+
+  async addTopic(sessionId: string, payload: TopicCreate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}/topics`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateTopic(topicId: string, payload: TopicUpdate): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/topics/${encodeURIComponent(topicId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteTopic(topicId: string, confirm = false): Promise<TrainingPlanDetail> {
+    const suffix = confirm ? "?confirm=true" : "";
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/topics/${encodeURIComponent(topicId)}${suffix}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async duplicateTopic(topicId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/topics/${encodeURIComponent(topicId)}/duplicate`,
+      { method: "POST" },
+    );
+  }
+
+  async reorderTopics(
+    sessionId: string,
+    ids: string[],
+    parentId: string | null,
+  ): Promise<TrainingPlanDetail> {
+    const suffix = parentId ? `?parent_id=${encodeURIComponent(parentId)}` : "";
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/sessions/${encodeURIComponent(sessionId)}/topics/reorder${suffix}`,
+      { method: "POST", body: JSON.stringify({ ids }) },
+    );
+  }
+
+  async moveTopic(
+    topicId: string,
+    target: { session_id: string | null; parent_id: string | null; position: number },
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/topics/${encodeURIComponent(topicId)}/move`,
+      { method: "POST", body: JSON.stringify(target) },
+    );
+  }
+
+  async addObjective(
+    topicId: string,
+    payload: LearningObjectiveCreate,
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/topics/${encodeURIComponent(topicId)}/objectives`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateObjective(
+    objectiveId: string,
+    payload: LearningObjectiveUpdate,
+  ): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/objectives/${encodeURIComponent(objectiveId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteObjective(objectiveId: string): Promise<TrainingPlanDetail> {
+    return this.request<TrainingPlanDetail>(
+      `/api/v1/objectives/${encodeURIComponent(objectiveId)}`,
+      { method: "DELETE" },
+    );
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {

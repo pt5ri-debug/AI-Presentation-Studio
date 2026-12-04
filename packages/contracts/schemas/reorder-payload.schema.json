@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "description": "New order for a sibling list; every id must belong to the same parent.",
+  "properties": {
+    "ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "ids"
+  ],
+  "type": "object",
+  "title": "ReorderPayload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/reorder-payload.schema.json"
+}

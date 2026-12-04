@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "ValidationIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "valid",
+            "warning",
+            "error"
+          ],
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "default": "",
+          "type": "string"
+        },
+        "target_type": {
+          "default": "plan",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "level": {
+      "enum": [
+        "valid",
+        "warning",
+        "error"
+      ],
+      "type": "string"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/ValidationIssue"
+      },
+      "type": "array"
+    },
+    "error_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "warning_count": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "level"
+  ],
+  "type": "object",
+  "title": "ValidationReport",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/validation-report.schema.json"
+}

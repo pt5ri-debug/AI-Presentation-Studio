@@ -29,7 +29,7 @@ on POSIX) and `npx vitest run tests/client.test.ts` inside the workspace.
 
 ```
 apps/desktop   Electron main + preload (TypeScript, bundled with esbuild)
-apps/renderer  React UI (Vite, Vitest, jsdom): components/{layout,dashboard,projects,settings,ui},
+apps/renderer  React UI (Vite, Vitest, jsdom): components/{layout,dashboard,projects,planner,settings,ui},
                hooks/ (data fetching), state/preferences.ts, api/client.ts, i18n/
 packages/contracts  Generated TS types from backend JSON Schema
 backend        FastAPI app: core/, db/, domain/, services/, api/, ai/
@@ -65,6 +65,29 @@ scripts        dev orchestrator
    `localStorage` under `aps.preferences` and are applied to `<html>`
    (`data-theme`, `lang`, `dir`) — do not set them anywhere else.
 9. **No new dependencies** without a clear justification recorded in the PR.
+
+## Training planner (Phase 2)
+
+* Layering is the same as projects, plus two pure services that must stay pure:
+  `services/time_allocation.py` (minute maths) and `services/plan_validation.py`
+  (ERROR/WARNING rules). The API, the approval gate and the tests all call them;
+  do not re-implement minute or rule logic in routes or in the renderer.
+* Every planner mutation returns the refreshed `TrainingPlanDetail`
+  (`GET /api/v1/plans/{id}`). The renderer replaces state with that payload —
+  never patch nested arrays by hand.
+* `_touch_plan()` in the repository recomputes `planned_total_minutes`, bumps
+  `revision` and appends a `plan_revisions` snapshot. Any new write path must go
+  through it, inside the same transaction, or history and totals drift.
+* Root-level topics need `parent_id IS NULL`; the repository uses the sentinel
+  `ROOT = "__root__"` for `parent=` filters because `None` already means "no
+  parent filter". Do not collapse the two.
+* Deletes that would orphan children answer 409 with
+  `details.requires_confirmation`; the UI repeats the call with `?confirm=true`.
+* Tests live in `backend/tests/test_training_plans_api.py` (API),
+  `test_time_allocation.py` and `test_plan_validation.py` (pure), and
+  `apps/renderer/tests/PlannerView.test.tsx` (UI against
+  `tests/helpers/fakePlanner.ts`). When you add an endpoint, add it to the fake
+  planner too or the UI tests will 404.
 
 ## Gotchas
 

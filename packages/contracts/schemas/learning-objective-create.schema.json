@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    },
+    "measurable_outcome": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "bloom_level": {
+      "default": "understand",
+      "enum": [
+        "remember",
+        "understand",
+        "apply",
+        "analyze",
+        "evaluate",
+        "create"
+      ],
+      "type": "string"
+    },
+    "assessment_method": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "description"
+  ],
+  "type": "object",
+  "title": "LearningObjectiveCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/learning-objective-create.schema.json"
+}

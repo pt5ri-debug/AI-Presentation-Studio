@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "DayAllocation": {
+      "additionalProperties": false,
+      "properties": {
+        "day_id": {
+          "type": "string"
+        },
+        "day_number": {
+          "type": "integer"
+        },
+        "start_time": {
+          "type": "string"
+        },
+        "end_time": {
+          "type": "string"
+        },
+        "working_minutes": {
+          "type": "integer"
+        },
+        "instructional_minutes": {
+          "type": "integer"
+        },
+        "break_minutes": {
+          "type": "integer"
+        },
+        "unallocated_minutes": {
+          "type": "integer"
+        },
+        "overbooked_minutes": {
+          "type": "integer"
+        },
+        "utilization_percent": {
+          "type": "number"
+        },
+        "conflicts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "day_id",
+        "day_number",
+        "start_time",
+        "end_time",
+        "working_minutes",
+        "instructional_minutes",
+        "break_minutes",
+        "unallocated_minutes",
+        "overbooked_minutes",
+        "utilization_percent"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "total_working_minutes": {
+      "type": "integer"
+    },
+    "instructional_minutes": {
+      "type": "integer"
+    },
+    "break_minutes": {
+      "type": "integer"
+    },
+    "unallocated_minutes": {
+      "type": "integer"
+    },
+    "planned_total_minutes": {
+      "type": "integer"
+    },
+    "utilization_percent": {
+      "type": "number"
+    },
+    "overbooked": {
+      "type": "boolean"
+    },
+    "days": {
+      "items": {
+        "$ref": "#/$defs/DayAllocation"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "total_working_minutes",
+    "instructional_minutes",
+    "break_minutes",
+    "unallocated_minutes",
+    "planned_total_minutes",
+    "utilization_percent",
+    "overbooked"
+  ],
+  "type": "object",
+  "title": "PlanAllocation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/plan-allocation.schema.json"
+}

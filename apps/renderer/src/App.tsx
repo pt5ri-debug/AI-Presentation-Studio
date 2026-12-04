@@ -9,6 +9,7 @@ import { ConfirmDeleteDialog } from "./components/projects/ConfirmDeleteDialog";
 import { ProjectDetailsDialog } from "./components/projects/ProjectDetailsDialog";
 import { ProjectFormDialog, type FormMode } from "./components/projects/ProjectFormDialog";
 import { ProjectsView } from "./components/projects/ProjectsView";
+import { PlannerView } from "./components/planner/PlannerView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { Button } from "./components/ui/Button";
 import { Toast, type ToastMessage, type ToastTone } from "./components/ui/Toast";
@@ -47,12 +48,14 @@ type DialogState =
 const VIEW_TITLE_KEY: Record<View, string> = {
   dashboard: "dashboardTitle",
   projects: "projectsTitle",
+  planner: "plannerTitle",
   settings: "settingsTitle",
 };
 
 const VIEW_SUBTITLE_KEY: Record<View, string> = {
   dashboard: "dashboardSubtitle",
   projects: "projectsSubtitle",
+  planner: "plannerSubtitle",
   settings: "settingsSubtitle",
 };
 
@@ -67,6 +70,7 @@ export function App({
     () => initialPreferences ?? loadPreferences(storage),
   );
   const [view, setView] = useState<View>("dashboard");
+  const [plannerProjectId, setPlannerProjectId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProjectSort>("updated");
   const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
@@ -293,6 +297,17 @@ export function App({
             />
           ) : null}
 
+          {view === "planner" ? (
+            <PlannerView
+              client={client}
+              locale={locale}
+              projects={projects.items}
+              projectId={plannerProjectId}
+              onProjectChange={setPlannerProjectId}
+              onNotify={notify}
+            />
+          ) : null}
+
           {view === "settings" ? (
             <SettingsView
               locale={locale}
@@ -348,6 +363,11 @@ export function App({
             void handleDuplicate(project);
           }}
           onDelete={(project) => setDialog({ kind: "delete", project })}
+          onOpenPlanner={(project) => {
+            setPlannerProjectId(project.id);
+            setView("planner");
+            closeDialog();
+          }}
         />
       ) : null}
 

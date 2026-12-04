@@ -60,6 +60,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Projects | Search (name, subject, description), sort (modified, newest, name, recently opened), grid of project cards |
 | Project dialog | Name, description, main subject, target audience, training level, training days, presentation and interface language, project folder |
 | Project actions | Open (records last-opened), edit, rename, duplicate, delete with confirmation |
+| Training planner | Six tabs: overview, daily planner, topic builder, objectives, time allocation, validation. Days with working hours, sessions with types, unlimited-depth topic tree, Bloom-tagged objectives, revision history, approval gate |
 | Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
 | Everywhere | English LTR and Arabic RTL, keyboard-operable dialogs, offline banner, toasts |
 

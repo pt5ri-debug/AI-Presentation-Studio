@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for a new plan; the parent project comes from the URL.",
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "main_subject": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "training_language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "total_training_days": {
+      "default": 1,
+      "maximum": 60,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "daily_training_hours": {
+      "default": 6,
+      "exclusiveMinimum": 0.0,
+      "maximum": 24.0,
+      "type": "number"
+    },
+    "prerequisites": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "expected_outcomes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "type": "object",
+  "title": "TrainingPlanCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/training-plan-create.schema.json"
+}

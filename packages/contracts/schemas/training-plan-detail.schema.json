@@ -1,0 +1,727 @@
+{
+  "$defs": {
+    "DayAllocation": {
+      "additionalProperties": false,
+      "properties": {
+        "day_id": {
+          "type": "string"
+        },
+        "day_number": {
+          "type": "integer"
+        },
+        "start_time": {
+          "type": "string"
+        },
+        "end_time": {
+          "type": "string"
+        },
+        "working_minutes": {
+          "type": "integer"
+        },
+        "instructional_minutes": {
+          "type": "integer"
+        },
+        "break_minutes": {
+          "type": "integer"
+        },
+        "unallocated_minutes": {
+          "type": "integer"
+        },
+        "overbooked_minutes": {
+          "type": "integer"
+        },
+        "utilization_percent": {
+          "type": "number"
+        },
+        "conflicts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "day_id",
+        "day_number",
+        "start_time",
+        "end_time",
+        "working_minutes",
+        "instructional_minutes",
+        "break_minutes",
+        "unallocated_minutes",
+        "overbooked_minutes",
+        "utilization_percent"
+      ],
+      "type": "object"
+    },
+    "LearningObjective": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "measurable_outcome": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "bloom_level": {
+          "default": "understand",
+          "enum": [
+            "remember",
+            "understand",
+            "apply",
+            "analyze",
+            "evaluate",
+            "create"
+          ],
+          "type": "string"
+        },
+        "assessment_method": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "priority": {
+          "default": "normal",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "topic_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "id",
+        "topic_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "PlanAllocation": {
+      "additionalProperties": false,
+      "properties": {
+        "total_working_minutes": {
+          "type": "integer"
+        },
+        "instructional_minutes": {
+          "type": "integer"
+        },
+        "break_minutes": {
+          "type": "integer"
+        },
+        "unallocated_minutes": {
+          "type": "integer"
+        },
+        "planned_total_minutes": {
+          "type": "integer"
+        },
+        "utilization_percent": {
+          "type": "number"
+        },
+        "overbooked": {
+          "type": "boolean"
+        },
+        "days": {
+          "items": {
+            "$ref": "#/$defs/DayAllocation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "total_working_minutes",
+        "instructional_minutes",
+        "break_minutes",
+        "unallocated_minutes",
+        "planned_total_minutes",
+        "utilization_percent",
+        "overbooked"
+      ],
+      "type": "object"
+    },
+    "SessionActivity": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "default": "lecture",
+          "enum": [
+            "lecture",
+            "practical",
+            "discussion",
+            "assessment",
+            "break"
+          ],
+          "type": "string"
+        },
+        "duration_minutes": {
+          "default": 0,
+          "maximum": 6000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "id",
+        "session_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "Topic": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "estimated_minutes": {
+          "default": 0,
+          "maximum": 6000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "is_flexible": {
+          "default": false,
+          "type": "boolean"
+        },
+        "difficulty": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "priority": {
+          "default": "normal",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "prerequisites": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "trainer_notes": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "completion_status": {
+          "default": "not_started",
+          "enum": [
+            "not_started",
+            "in_progress",
+            "complete"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "objectives": {
+          "items": {
+            "$ref": "#/$defs/LearningObjective"
+          },
+          "type": "array"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/Topic"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "id",
+        "session_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "TrainingDay": {
+      "additionalProperties": false,
+      "properties": {
+        "day_number": {
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "scheduled_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "start_time": {
+          "default": "09:00",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "end_time": {
+          "default": "17:00",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "objectives": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "plan_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "working_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "instructional_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "break_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "unallocated_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "utilization_percent": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/TrainingSession"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "day_number",
+        "id",
+        "plan_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "TrainingSession": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "start_time": {
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "end_time": {
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "session_type": {
+          "default": "lecture",
+          "enum": [
+            "lecture",
+            "practical_demonstration",
+            "workshop",
+            "case_study",
+            "group_discussion",
+            "assessment",
+            "review",
+            "break"
+          ],
+          "type": "string"
+        },
+        "trainer_notes": {
+          "default": "",
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "day_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "duration_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "topics": {
+          "items": {
+            "$ref": "#/$defs/Topic"
+          },
+          "type": "array"
+        },
+        "activities": {
+          "items": {
+            "$ref": "#/$defs/SessionActivity"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "start_time",
+        "end_time",
+        "id",
+        "day_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "ValidationIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "valid",
+            "warning",
+            "error"
+          ],
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "default": "",
+          "type": "string"
+        },
+        "target_type": {
+          "default": "plan",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "ValidationReport": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "valid",
+            "warning",
+            "error"
+          ],
+          "type": "string"
+        },
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          },
+          "type": "array"
+        },
+        "error_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "warning_count": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "main_subject": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "training_language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "total_training_days": {
+      "default": 1,
+      "maximum": 60,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "daily_training_hours": {
+      "default": 6,
+      "exclusiveMinimum": 0.0,
+      "maximum": 24.0,
+      "type": "number"
+    },
+    "prerequisites": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "expected_outcomes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "planned_total_minutes": {
+      "default": 0,
+      "type": "integer"
+    },
+    "status": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "under_review",
+        "approved"
+      ],
+      "type": "string"
+    },
+    "revision": {
+      "default": 1,
+      "type": "integer"
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "days": {
+      "items": {
+        "$ref": "#/$defs/TrainingDay"
+      },
+      "type": "array"
+    },
+    "allocation": {
+      "$ref": "#/$defs/PlanAllocation"
+    },
+    "validation": {
+      "$ref": "#/$defs/ValidationReport"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "project_id",
+    "created_at",
+    "updated_at",
+    "allocation",
+    "validation"
+  ],
+  "type": "object",
+  "title": "TrainingPlanDetail",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/training-plan-detail.schema.json"
+}

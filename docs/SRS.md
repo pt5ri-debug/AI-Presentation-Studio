@@ -94,6 +94,32 @@ integration, live presentation delivery.
 8. Every screen handles loading, empty, error and offline states.
 9. Automated tests: 87 backend, 37 desktop, 34 renderer, 2 contracts — all green.
 
+## 6b. Phase 2 acceptance criteria (met)
+
+1. A project owns any number of training plans; each plan carries a title,
+   subject, audience, level, language, planned day count and daily hours.
+2. Training days have working hours, dated scheduling, daily objectives and a
+   summary; day numbering stays contiguous after reorder and delete.
+3. Sessions are time-boxed inside their day, typed (lecture, practical,
+   workshop, case study, discussion, assessment, review, break) and may carry
+   trainer notes. Overlaps and out-of-hours sessions are rejected.
+4. Topics and subtopics form a tree of up to six levels; parents must live in the
+   same session, cycles are rejected, and subtopics follow their ancestor when it
+   moves between sessions.
+5. Learning objectives are attached to topics with a Bloom level, a measurable
+   outcome, an assessment method and a priority.
+6. Time allocation reports working, instructional, break and unallocated minutes
+   per day plus utilisation; overbooking is reported, never silently accepted.
+7. Validation reports ERROR/WARNING/VALID issues with targets; approval is
+   refused while any ERROR remains, and incomplete plans can still be saved as
+   drafts.
+8. Every structural change appends a plan revision with a JSON snapshot;
+   `expected_revision` rejects stale updates with 409.
+9. Destructive deletes that would orphan children require `?confirm=true`.
+10. Arabic and English content round-trips byte-for-byte, including topics,
+    objectives and trainer notes.
+11. Automated tests: 141 backend, 41 renderer — all green.
+
 ## 7. Final acceptance (Phase 7)
 
 Generate a five-day training presentation with ≥50 slides containing scientific
