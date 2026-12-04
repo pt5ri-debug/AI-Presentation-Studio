@@ -3,10 +3,12 @@
  * Cross-platform Python task runner so the root npm scripts work on Windows
  * (where the virtualenv lives in .venv/Scripts) and on POSIX hosts.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { PYTHON_SUPPORTED, pythonVersionSupported } from "./dev-platform.mjs";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const backendDir = join(repoRoot, "backend");
@@ -28,8 +30,37 @@ function run(command, args, cwd = repoRoot) {
   });
 }
 
+function assertSupportedPython(python) {
+  const probe = spawnSync(
+    python,
+    ["-c", "import sys; sys.stdout.write('%d.%d' % sys.version_info[:2])"],
+    { encoding: "utf8" },
+  );
+  const version = probe.status === 0 ? (probe.stdout ?? "").trim() : "";
+  if (version && !pythonVersionSupported(version)) {
+    console.error(
+      `[python] ${python} is Python ${version}; this project supports ${PYTHON_SUPPORTED}.\n` +
+        "Install Python 3.13, delete backend/.venv, then run `npm run backend:install` again.",
+    );
+    process.exit(1);
+  }
+}
+
+async function verifyDependencies(python) {
+  const probe = spawnSync(python, ["-c", "import pydantic_core"], { encoding: "utf8" });
+  if (probe.status !== 0) {
+    console.error(
+      `[python] ${python} cannot import the backend dependencies: ` +
+        `${(probe.stderr ?? "").trim().split("\n").pop()}\n` +
+        "Delete backend/.venv and run `npm run backend:install` again.",
+    );
+    process.exit(1);
+  }
+}
+
 async function ensureVenv() {
   if (!existsSync(venvPython)) {
+    assertSupportedPython(systemPython);
     await run(systemPython, ["-m", "venv", join(backendDir, ".venv")]);
     // A fresh venv is empty; every task that needs it also needs the deps.
     await run(venvPython, [
@@ -41,7 +72,9 @@ async function ensureVenv() {
       "-r",
       join(backendDir, "requirements-dev.txt"),
     ]);
+    await verifyDependencies(venvPython);
   }
+  assertSupportedPython(venvPython);
   return venvPython;
 }
 
@@ -50,6 +83,7 @@ const tasks = {
     const python = await ensureVenv();
     await run(python, ["-m", "pip", "install", "--upgrade", "pip"]);
     await run(python, ["-m", "pip", "install", "-r", join(backendDir, "requirements-dev.txt")]);
+    await verifyDependencies(python);
   },
   async test() {
     await run(await ensureVenv(), withExtra(["-m", "pytest"]), backendDir);

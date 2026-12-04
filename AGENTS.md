@@ -100,6 +100,10 @@ scripts        dev orchestrator
   execute them without a shell, so `scripts/dev.mjs` resolves commands through
   `scripts/dev-platform.mjs` (npm's own entry point via `npm_execpath`, Electron's
   binary from the package export). Never call `spawn("npm", …)` directly.
+* **Python range.** The backend needs CPython 3.11–3.13 (`pydantic 2.10` pins
+  `pydantic-core`, which has no wheels beyond 3.13). A newer interpreter installs
+  pydantic without its compiled extension, so `dev.mjs` and `scripts/python.mjs`
+  both refuse to run outside the range and print the recovery steps.
 * `npm run dev` must be started from the repository root; extra arguments are
   forwarded to Electron (`npm run dev -- --no-sandbox` in containers).
 * The Vite dev server proxies `/api` and `/health` to `VITE_BACKEND_ORIGIN`

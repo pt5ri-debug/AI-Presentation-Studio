@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { electronBinary, killTree, npmInvocation, pythonPath } from "./dev-platform.mjs";
+import {
+  electronBinary,
+  killTree,
+  npmInvocation,
+  pythonPath,
+  pythonVersionSupported,
+} from "./dev-platform.mjs";
 
 const never = () => false;
 const always = () => true;
@@ -88,6 +94,17 @@ test("a missing virtualenv fails with the install hint", () => {
     () => pythonPath("/repo/backend", { platform: "linux", env: {}, exists: never }),
     /npm run backend:install/,
   );
+});
+
+test("only Python 3.11 to 3.13 is accepted", () => {
+  assert.equal(pythonVersionSupported("3.10"), false);
+  assert.equal(pythonVersionSupported("3.11.9"), true);
+  assert.equal(pythonVersionSupported("3.12"), true);
+  assert.equal(pythonVersionSupported("3.13.1"), true);
+  assert.equal(pythonVersionSupported("3.14"), false);
+  assert.equal(pythonVersionSupported("3.15.0"), false);
+  assert.equal(pythonVersionSupported(""), false);
+  assert.equal(pythonVersionSupported("python"), false);
 });
 
 test("killTree terminates the process tree with taskkill on Windows", () => {
