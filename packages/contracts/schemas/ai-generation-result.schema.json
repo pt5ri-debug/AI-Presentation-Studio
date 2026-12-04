@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "TokenUsage": {
+      "properties": {
+        "prompt_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completion_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "latency_ms": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "usage": {
+      "$ref": "#/$defs/TokenUsage"
+    },
+    "cached": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "text",
+    "provider_id",
+    "model",
+    "latency_ms"
+  ],
+  "type": "object",
+  "title": "GenerationResult",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-generation-result.schema.json"
+}

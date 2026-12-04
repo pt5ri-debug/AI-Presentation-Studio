@@ -1,35 +1,84 @@
-# Software Requirements Specification (Foundation)
+# Software Requirements Specification — AI Presentation Studio
 
-## Product
-AI Presentation Studio is a Windows desktop application for planning, authoring,
-reviewing, and exporting multi-day training presentations.
+Version 0.1 · Phase 0 baseline
 
-## Primary users
-- Trainers and instructors
-- Technical subject-matter experts
-- Training-content developers
+## 1. Purpose
 
-## Supported languages
-- Application UI: Arabic and English
-- Presentation content: Arabic, English, and mixed-language documents
+Define the functional and non-functional requirements for a Windows desktop
+application that turns a training brief into a complete, professional, multi-day
+presentation package (slides, trainer notes, exercises, quizzes, references) with
+AI assistance, while keeping all project data local unless the user opts in.
 
-## Core capabilities
-1. Project management and local persistence
-2. Multi-day training planning
-3. AI-assisted content authoring
-4. Trainer notes, exercises, and assessments
-5. Visual and slide design
-6. Editable PPTX and PDF export
-7. Quality checks and revision history
+## 2. Scope
 
-## Non-functional requirements
-- Windows 11 desktop deployment
-- Local-first project storage
-- Hybrid AI with explicit cloud consent
-- Recoverable operations and clear error reporting
-- Testable modular architecture
-- Arabic RTL and English LTR support
+In scope: project management, curriculum planning, AI content generation with
+local-first routing, presentation generation (PPTX/PDF), bilingual (Arabic/English)
+authoring, quality checks, local storage, desktop packaging.
 
-## Phase 0 exclusions
-No production AI generation, full project database, slide editor, or final installer is
-claimed to be implemented by this foundation scaffold.
+Out of scope for v1: collaborative editing, cloud sync, mobile clients, LMS
+integration, live presentation delivery.
+
+## 3. Actors
+
+* **Trainer / instructional designer** — creates projects, reviews AI output.
+* **Subject-matter reviewer** — validates technical accuracy.
+* **Application administrator** — installs the app, configures AI providers.
+
+## 4. Functional requirements
+
+| ID | Requirement | Phase | Status |
+| --- | --- | --- | --- |
+| FR-1 | Create, list, open and delete training projects with title, description, audience, language and duration in days. | 0–2 | Partly (create/list/delete) |
+| FR-2 | Multi-day training planner: per-day themes, sequencing, time budgets. | 2 | Planned |
+| FR-3 | Topic and subtopic tree with ordering and coverage tracking. | 2 | Planned |
+| FR-4 | AI content generation for outline, slide content and explanations with schema-validated output. | 3–4 | Planned |
+| FR-5 | Scientific/technical research assistance with citation capture and user-visible sources. | 3 | Planned |
+| FR-6 | Learning objectives (measurable, Bloom-aligned) per day and module. | 4 | Planned |
+| FR-7 | Trainer notes: delivery guidance, timing, common questions, pitfalls. | 4 | Planned |
+| FR-8 | Practical exercises with instructions, expected outcomes and solution outlines. | 4 | Planned |
+| FR-9 | Quizzes and assessments with answer keys and model answers. | 4 | Planned |
+| FR-10 | Visual and diagram generation (tables, process flows, concept maps) as vector or image assets. | 5 | Planned |
+| FR-11 | Professional slide design: consistent theme, typography, spacing, RTL support. | 5 | Planned |
+| FR-12 | PowerPoint generation (PptxGenJS) with speaker notes and embedded assets. | 5 | Planned |
+| FR-13 | PDF export with fonts embedded and correct text direction. | 5–7 | Planned |
+| FR-14 | Slide preview and editing before export. | 6 | Planned |
+| FR-15 | Content and design QA: overflow, overlap, missing assets, contrast, RTL/LTR correctness. | 6 | Planned |
+| FR-16 | Local project storage (SQLite + project assets) with migrations and backup/restore. | 0–2 | Partly (schema + projects) |
+| FR-17 | Hybrid AI provider management: local Ollama plus cloud adapters, per-task routing, health checks, consent gates. | 3 | Contracts only |
+
+## 5. Non-functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| NFR-1 | Target hardware: Windows 11, 16 GB RAM, Intel i7, integrated graphics. Idle backend RSS < 150 MB; no GPU requirement. |
+| NFR-2 | UI must stay responsive: long operations run as background tasks with progress reporting and cancellation. |
+| NFR-3 | One model loaded at a time for local inference; sequential job queue per provider. |
+| NFR-4 | All project data stored locally; no network calls to AI providers without explicit per-project consent. |
+| NFR-5 | API keys stored in the OS credential store or an encrypted local file; never logged. |
+| NFR-6 | Bilingual UI and content: English LTR and Arabic RTL, including exported slides. |
+| NFR-7 | Crash-safe storage: SQLite WAL, migrations applied transactionally, atomic file writes for assets. |
+| NFR-8 | Every module has automated tests; CI runs lint, typecheck and tests. |
+| NFR-9 | Backward-compatible data: schema version recorded per project; migrations are additive. |
+| NFR-10 | Deterministic, schema-validated AI output; malformed model responses are rejected and retried, never executed. |
+
+## 6. Phase 0 acceptance criteria (met)
+
+1. Repository builds and runs on Node 20+ and Python 3.11+.
+2. `npm run dev` launches backend + renderer + Electron shell.
+3. Backend exposes health, meta and project endpoints protected by a local app token.
+4. SQLite schema v1 applies through a migration runner with version tracking.
+5. Shared TypeScript contracts are generated from backend schemas and drift-tested.
+6. Renderer supports English LTR and Arabic RTL with identical key sets.
+7. Desktop shell: context isolation, sandbox, no node integration, blocked
+   navigation, denied permission requests, single-instance lock, backend lifecycle owned by main.
+8. Automated tests: 62 backend, 20 desktop, 18 renderer, 2 contracts — all passing.
+9. Documentation set exists: README, AGENTS, SRS, ARCHITECTURE, DATA_MODEL,
+   AI_ROUTING, SLIDE_DESIGN, SECURITY, TEST_PLAN, ROADMAP.
+
+## 7. Final acceptance (Phase 7)
+
+Generate a five-day training presentation with ≥50 slides containing scientific
+content, objectives, trainer notes, examples, tables, diagrams, exercises,
+quizzes with model answers, references and mixed Arabic/English content; export
+PPTX and PDF; validate that there are no missing images, overlapping objects,
+text overflow, broken fonts or incorrect text direction.

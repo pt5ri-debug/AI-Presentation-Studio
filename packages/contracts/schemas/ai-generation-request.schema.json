@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "TaskKind": {
+      "enum": [
+        "outline",
+        "content",
+        "research",
+        "objectives",
+        "trainer_notes",
+        "exercises",
+        "quiz",
+        "diagram",
+        "qa_review",
+        "translation"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "task": {
+      "$ref": "#/$defs/TaskKind"
+    },
+    "prompt": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "system_prompt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "locale": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar"
+      ],
+      "type": "string"
+    },
+    "temperature": {
+      "default": 0.3,
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "max_tokens": {
+      "default": 4096,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "json_schema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "task",
+    "prompt"
+  ],
+  "type": "object",
+  "title": "GenerationRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-generation-request.schema.json"
+}

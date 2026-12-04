@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "description": "Payload accepted when creating a training project.",
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar"
+      ],
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "duration_days": {
+      "default": 1,
+      "maximum": 60,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "type": "object",
+  "title": "ProjectCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/project-create.schema.json"
+}

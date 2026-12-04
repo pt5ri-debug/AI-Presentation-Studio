@@ -1,0 +1,72 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
+
+import { buildRuntimePayload, isTrustedSender, waitForFileContents } from "../src/main/runtime";
+import { assertNoArguments } from "../src/shared/ipc";
+
+const scratchDirs: string[] = [];
+
+async function scratch(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "aps-runtime-"));
+  scratchDirs.push(dir);
+  return dir;
+}
+
+afterAll(async () => {
+  await Promise.all(scratchDirs.map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+describe("runtime helpers", () => {
+  it("waits for a token file to appear", async () => {
+    const dir = await scratch();
+    const tokenPath = join(dir, "app_token");
+    setTimeout(() => {
+      void writeFile(tokenPath, "abc123\n", "utf8");
+    }, 100);
+
+    await expect(
+      waitForFileContents(tokenPath, { timeoutMs: 2_000, intervalMs: 20 }),
+    ).resolves.toBe("abc123");
+  });
+
+  it("ignores empty token files until the deadline", async () => {
+    const dir = await scratch();
+    const tokenPath = join(dir, "app_token");
+    await writeFile(tokenPath, "   \n", "utf8");
+
+    await expect(
+      waitForFileContents(tokenPath, { timeoutMs: 150, intervalMs: 20 }),
+    ).rejects.toThrow(/Timed out waiting/);
+  });
+
+  it("builds the renderer runtime payload", () => {
+    const payload = buildRuntimePayload({
+      port: 8756,
+      token: "secret",
+      appVersion: "0.1.0",
+      platform: "win32",
+    });
+    expect(payload).toEqual({
+      apiBaseUrl: "http://127.0.0.1:8756",
+      appToken: "secret",
+      platform: "win32",
+      appVersion: "0.1.0",
+    });
+  });
+
+  it("accepts only trusted IPC senders", () => {
+    const origins = ["file://", "http://127.0.0.1:5173"];
+    expect(isTrustedSender("file:///app/index.html", origins)).toBe(true);
+    expect(isTrustedSender("http://127.0.0.1:5173/", origins)).toBe(true);
+    expect(isTrustedSender("https://evil.example.com/", origins)).toBe(false);
+    expect(isTrustedSender(undefined, origins)).toBe(false);
+  });
+
+  it("rejects IPC arguments", () => {
+    expect(() => assertNoArguments([])).not.toThrow();
+    expect(() => assertNoArguments(["extra"])).toThrow(/does not accept arguments/);
+  });
+});
