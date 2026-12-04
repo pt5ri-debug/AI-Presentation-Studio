@@ -112,7 +112,35 @@ Invariants enforced in the database and the repository:
 * `position` is 0-based and contiguous per sibling group; reorder payloads must
   list every sibling exactly once.
 
-## 5. Planned entities (Phases 3–6)
+## 5. AI intelligence schema (v4, Phase 3)
+
+Migration `0004_ai_intelligence.sql` adds ten tables:
+
+| Table | Purpose | Notable constraints |
+| --- | --- | --- |
+| `ai_providers` | provider metadata | `kind` CHECK, `credential_ref` only — never a key, `has_credential` flag, `last_status` CHECK |
+| `ai_models` | discovered/manual models | `UNIQUE(provider_id, name)`, `capabilities` JSON array |
+| `ai_prompt_templates` | task + locale template header | `UNIQUE(key, locale)`, `active_version` |
+| `ai_prompt_versions` | immutable prompt bodies | `UNIQUE(template_id, version)`, `response_schema` JSON |
+| `ai_routing_rules` | task → provider preference | one row per task, `providers` JSON list |
+| `ai_user_preferences` | singleton settings row | `mode` CHECK, `local_only_locked`, `allow_cloud_fallback` |
+| `ai_consent_records` | revocable cloud consent | `granted`, `revoked_at`, `expires_at`, scope CHECK |
+| `ai_tasks` | one generation request | `status` CHECK, `attempts`/`max_attempts`, `result_json` |
+| `ai_task_runs` | every attempt | `UNIQUE(task_id, attempt)`, `error_category`, `latency_ms` |
+| `ai_usage_records` | token and cost accounting | `usage_source` (`measured`/`estimated`/`unavailable`), `cost_source` |
+
+Rules:
+
+* Deleting a provider cascades to its models; tasks keep their `provider_id`
+  text so history survives a provider removal.
+* `ai_tasks.status` moves `pending → running → completed | failed | cancelled |
+  timed_out`; only `pending`/`running` rows can be cancelled.
+* `result_json` is written only after validation succeeds, so a failed run can
+  never leave a half-valid payload behind.
+* `local_only_locked` defaults to `0`; the lock is opt-in and, once set, refuses
+  every cloud call regardless of stored consent.
+
+## 6. Planned entities (Phases 4–6)
 
 ```
 training_plans 1─n slides      (order, layout, content JSON, notes)
@@ -120,22 +148,20 @@ training_plans 1─n exercises   (instructions, solution, difficulty)
 training_plans 1─n quiz_questions (type, options, answer, explanation, points)
 projects 1─n assets            (kind, relative_path, mime, checksum, source)
 projects 1─n references        (title, authors, year, url, doi, verified)
-projects 1─n ai_jobs           (task, provider, status, tokens, cost, error)
 projects 1─n qa_findings       (rule, severity, slide_id, message, resolved)
-providers                      (kind, base_url, model, encrypted_secret_ref)
 ```
 
 All child tables carry their owning key with `ON DELETE CASCADE`, an explicit
 `position`, and `schema_version` where the JSON payload shape may evolve.
 
-## 6. Content payloads
+## 7. Content payloads
 
 Slide content, trainer notes and quiz bodies are stored as validated JSON
 (JSON Schema from Pydantic models) rather than free text, so the renderer,
 exporter and QA engine share one contract. Unknown fields are rejected
 (`extra="forbid"`) to prevent silent drift.
 
-## 7. Versioning and compatibility
+## 8. Versioning and compatibility
 
 | Change | Action |
 | --- | --- |
@@ -143,7 +169,7 @@ exporter and QA engine share one contract. Unknown fields are rejected
 | Change semantics of an existing field | bump `SCHEMA_VERSION`, add upgrade path |
 | Remove field | keep column, stop writing, migrate later |
 
-## 8. Backup and restore (Phase 3)
+## 9. Backup and restore (Phase 4)
 
 A project export is a zip containing `project.json` (row + children), the
 `assets/` tree and a manifest with schema versions. Import validates the manifest

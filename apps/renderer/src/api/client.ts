@@ -1,4 +1,23 @@
 import type {
+  AIModelList,
+  AIProvider,
+  AIProviderCreate,
+  AIProviderList,
+  AIProviderUpdate,
+  AISettings,
+  AISettingsUpdate,
+  AITask,
+  AITaskCreate,
+  AITaskList,
+  ConsentRecord,
+  ConsentRecordList,
+  ConsentRequest,
+  OllamaStatus,
+  PromptTemplateList,
+  ProviderTestResult,
+  RoutePreview,
+  RoutingRuleList,
+  UsageReport,
   ErrorResponse,
   LearningObjectiveCreate,
   LearningObjectiveUpdate,
@@ -384,6 +403,134 @@ export class ApiClient {
       `/api/v1/objectives/${encodeURIComponent(objectiveId)}`,
       { method: "DELETE" },
     );
+  }
+
+  // ------------------------------------------------------------------ AI
+  async listAIProviders(): Promise<AIProviderList> {
+    return this.request<AIProviderList>("/api/v1/ai/providers");
+  }
+
+  async createAIProvider(payload: AIProviderCreate): Promise<AIProvider> {
+    return this.request<AIProvider>("/api/v1/ai/providers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAIProvider(providerId: string, payload: AIProviderUpdate): Promise<AIProvider> {
+    return this.request<AIProvider>(
+      `/api/v1/ai/providers/${encodeURIComponent(providerId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteAIProvider(providerId: string): Promise<void> {
+    await this.request<void>(`/api/v1/ai/providers/${encodeURIComponent(providerId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async testAIProvider(providerId: string): Promise<ProviderTestResult> {
+    return this.request<ProviderTestResult>(
+      `/api/v1/ai/providers/${encodeURIComponent(providerId)}/test`,
+      { method: "POST" },
+    );
+  }
+
+  async listAIModels(providerId?: string): Promise<AIModelList> {
+    const suffix = providerId ? `?provider_id=${encodeURIComponent(providerId)}` : "";
+    return this.request<AIModelList>(`/api/v1/ai/models${suffix}`);
+  }
+
+  async ollamaStatus(): Promise<OllamaStatus> {
+    return this.request<OllamaStatus>("/api/v1/ai/local/ollama/status");
+  }
+
+  async refreshOllamaModels(providerId?: string): Promise<AIModelList> {
+    const suffix = providerId ? `?provider_id=${encodeURIComponent(providerId)}` : "";
+    return this.request<AIModelList>(`/api/v1/ai/local/ollama/refresh${suffix}`, {
+      method: "POST",
+    });
+  }
+
+  async getAISettings(): Promise<AISettings> {
+    return this.request<AISettings>("/api/v1/ai/settings");
+  }
+
+  async updateAISettings(payload: AISettingsUpdate): Promise<AISettings> {
+    return this.request<AISettings>("/api/v1/ai/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async listAIRouting(): Promise<RoutingRuleList> {
+    return this.request<RoutingRuleList>("/api/v1/ai/routing");
+  }
+
+  async listAIPrompts(): Promise<PromptTemplateList> {
+    return this.request<PromptTemplateList>("/api/v1/ai/prompts");
+  }
+
+  async listAIConsent(): Promise<ConsentRecordList> {
+    return this.request<ConsentRecordList>("/api/v1/ai/consent");
+  }
+
+  async grantAIConsent(payload: ConsentRequest): Promise<ConsentRecord> {
+    return this.request<ConsentRecord>("/api/v1/ai/consent", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async revokeAIConsent(consentId: string): Promise<ConsentRecord> {
+    return this.request<ConsentRecord>(
+      `/api/v1/ai/consent/${encodeURIComponent(consentId)}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async createAITask(payload: AITaskCreate): Promise<AITask> {
+    return this.request<AITask>("/api/v1/ai/tasks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getAITask(taskId: string): Promise<AITask> {
+    return this.request<AITask>(`/api/v1/ai/tasks/${encodeURIComponent(taskId)}`);
+  }
+
+  async listAITasks(query: { status?: string; projectId?: string; limit?: number } = {}) {
+    const params = new URLSearchParams();
+    if (query.status) {
+      params.set("status", query.status);
+    }
+    if (query.projectId) {
+      params.set("project_id", query.projectId);
+    }
+    if (query.limit !== undefined) {
+      params.set("limit", String(query.limit));
+    }
+    const suffix = params.size > 0 ? `?${params.toString()}` : "";
+    return this.request<AITaskList>(`/api/v1/ai/tasks${suffix}`);
+  }
+
+  async cancelAITask(taskId: string): Promise<AITask> {
+    return this.request<AITask>(`/api/v1/ai/tasks/${encodeURIComponent(taskId)}/cancel`, {
+      method: "POST",
+    });
+  }
+
+  async previewAIRoute(payload: AITaskCreate): Promise<RoutePreview> {
+    return this.request<RoutePreview>("/api/v1/ai/tasks/preview", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async aiUsage(limit = 100): Promise<UsageReport> {
+    return this.request<UsageReport>(`/api/v1/ai/usage?limit=${limit}`);
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {

@@ -17,6 +17,18 @@
       ],
       "default": null
     },
+    "model_count": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "latency_ms": {
       "anyOf": [
         {

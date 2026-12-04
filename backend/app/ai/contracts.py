@@ -92,6 +92,7 @@ class ProviderHealth(BaseModel):
     provider_id: str
     available: bool
     model: str | None = None
+    model_count: int | None = Field(default=None, ge=0)
     latency_ms: int | None = Field(default=None, ge=0)
     error: str | None = None
 

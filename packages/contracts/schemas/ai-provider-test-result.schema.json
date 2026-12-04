@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "provider_id": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "unknown",
+        "ready",
+        "unavailable",
+        "error"
+      ],
+      "type": "string"
+    },
+    "latency_ms": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "provider_id",
+    "ok",
+    "status"
+  ],
+  "type": "object",
+  "title": "ProviderTestResult",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-provider-test-result.schema.json"
+}

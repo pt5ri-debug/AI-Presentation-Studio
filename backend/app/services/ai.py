@@ -1,0 +1,398 @@
+"""Application service for the AI engine.
+
+Routes stay thin: they validate with schemas, call one method here and return the
+result. This layer owns provider lifecycle, settings rules, consent bookkeeping
+and job submission; it never formats HTML or touches the filesystem.
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.ai.consent import ConsentManager
+from app.ai.contracts import ProviderKind
+from app.ai.jobs import JobManager
+from app.ai.orchestrator import AIOrchestrator
+from app.ai.prompts import PromptManager
+from app.ai.providers.base import ModelInfo
+from app.ai.providers.ollama import DEFAULT_BASE_URL as OLLAMA_DEFAULT_URL
+from app.ai.providers.ollama import OllamaAdapter
+from app.ai.registry import DEFAULT_BASE_URLS, SUPPORTED_KINDS, ProviderManager
+from app.ai.router import AIRouter
+from app.ai.secrets import SecretStore
+from app.ai.usage import UsageRecorder
+from app.core.errors import (
+    ConflictError,
+    LocalOnlyEnforced,
+    NotFoundError,
+    ProviderUnavailableError,
+    ValidationFailed,
+)
+from app.domain.repositories.ai import AIRepository
+from app.domain.schemas.ai import (
+    AIModelList,
+    AIProvider,
+    AIProviderCreate,
+    AIProviderList,
+    AIProviderUpdate,
+    AISettings,
+    AISettingsUpdate,
+    AITask,
+    AITaskCreate,
+    AITaskList,
+    ConsentRecord,
+    ConsentRecordList,
+    ConsentRequest,
+    OllamaStatus,
+    PromptTemplate,
+    PromptTemplateList,
+    PromptTemplateUpdate,
+    ProviderTestResult,
+    RoutePreview,
+    RoutingRule,
+    RoutingRuleList,
+    RoutingRuleUpdate,
+    UsageReport,
+    is_local_kind,
+)
+
+DEFAULT_LOCAL_PROVIDER_ID = "ollama-local"
+DEFAULT_LOCAL_MODEL = "llama3.1:8b"
+_SLUG = re.compile(r"[^a-z0-9]+")
+
+
+class AIService:
+    def __init__(
+        self,
+        repo: AIRepository,
+        secrets: SecretStore,
+        *,
+        retry_base_delay: float = 0.5,
+    ) -> None:
+        self.repo = repo
+        self.secrets = secrets
+        self.providers = ProviderManager(repo, secrets)
+        self.consent = ConsentManager(repo)
+        self.router = AIRouter(repo, self.consent)
+        self.prompts = PromptManager(repo)
+        self.usage = UsageRecorder(repo)
+        self.jobs = JobManager(repo)
+        self.orchestrator = AIOrchestrator(
+            repo,
+            self.providers,
+            self.router,
+            self.prompts,
+            self.consent,
+            self.usage,
+            self.jobs,
+            retry_base_delay=retry_base_delay,
+        )
+
+    # ------------------------------------------------------------- lifecycle
+    def startup(self) -> None:
+        """Recover interrupted jobs, seed prompts and the default local provider."""
+        self.jobs.recover()
+        self.prompts.ensure_defaults()
+        self._ensure_local_provider()
+
+    async def shutdown(self) -> None:
+        await self.jobs.shutdown()
+
+    def _ensure_local_provider(self) -> None:
+        providers = self.repo.list_providers()
+        if any(is_local_kind(provider.kind) for provider in providers):
+            return
+        self.repo.create_provider(
+            provider_id=DEFAULT_LOCAL_PROVIDER_ID,
+            kind=str(ProviderKind.OLLAMA),
+            label="Ollama (local)",
+            base_url=OLLAMA_DEFAULT_URL,
+            default_model=DEFAULT_LOCAL_MODEL,
+            timeout_seconds=120.0,
+            max_retries=2,
+            enabled=True,
+            credential_ref=None,
+        )
+        settings = self.repo.get_settings()
+        if settings.default_provider_id is None:
+            self.repo.update_settings({"default_provider_id": DEFAULT_LOCAL_PROVIDER_ID})
+
+    # ------------------------------------------------------------- providers
+    def list_providers(self) -> AIProviderList:
+        return AIProviderList(items=self.repo.list_providers())
+
+    def get_provider(self, provider_id: str) -> AIProvider:
+        return self.repo.get_provider(provider_id)
+
+    def create_provider(self, payload: AIProviderCreate) -> AIProvider:
+        if not self.providers.supports(payload.kind):
+            raise ValidationFailed(
+                "This provider kind is not supported yet.",
+                details={"kind": str(payload.kind), "supported": sorted(map(str, SUPPORTED_KINDS))},
+            )
+        provider_id = payload.id or _slug(payload.label)
+        if self.repo.find_provider(provider_id) is not None:
+            raise ConflictError(
+                "A provider with this id already exists.", details={"provider_id": provider_id}
+            )
+        needs_key = not is_local_kind(payload.kind)
+        credential_ref = provider_id if needs_key else None
+        if payload.api_key:
+            if not self.secrets.is_available():
+                from app.core.errors import SecretStoreUnavailable
+
+                raise SecretStoreUnavailable()
+            self.secrets.set_secret(provider_id, payload.api_key)
+
+        return self.repo.create_provider(
+            provider_id=provider_id,
+            kind=str(payload.kind),
+            label=payload.label,
+            base_url=payload.base_url or DEFAULT_BASE_URLS.get(payload.kind),
+            default_model=payload.default_model,
+            timeout_seconds=payload.timeout_seconds,
+            max_retries=payload.max_retries,
+            enabled=payload.enabled,
+            credential_ref=credential_ref if payload.api_key else None,
+        )
+
+    def update_provider(self, provider_id: str, payload: AIProviderUpdate) -> AIProvider:
+        fields: dict[str, object] = {}
+        if payload.label is not None:
+            fields["label"] = payload.label
+        if payload.base_url is not None:
+            fields["base_url"] = payload.base_url
+        if payload.default_model is not None:
+            fields["default_model"] = payload.default_model
+        if payload.timeout_seconds is not None:
+            fields["timeout_seconds"] = payload.timeout_seconds
+        if payload.max_retries is not None:
+            fields["max_retries"] = payload.max_retries
+        if payload.enabled is not None:
+            fields["enabled"] = payload.enabled
+        if payload.api_key is not None:
+            if not self.secrets.is_available():
+                from app.core.errors import SecretStoreUnavailable
+
+                raise SecretStoreUnavailable()
+            self.secrets.set_secret(provider_id, payload.api_key)
+            fields["credential_ref"] = provider_id
+            fields["has_credential"] = True
+        return self.repo.update_provider(provider_id, fields)
+
+    def delete_provider(self, provider_id: str) -> None:
+        self.repo.delete_provider(provider_id)
+        self.secrets.delete_secret(provider_id)
+
+    async def test_provider(self, provider_id: str) -> ProviderTestResult:
+        provider = self.repo.get_provider(provider_id)
+        adapter = self.providers.adapter(provider)
+        health = await adapter.health()
+        if not health.available:
+            self.repo.update_provider(
+                provider_id,
+                {
+                    "last_status": "unavailable",
+                    "last_status_message": health.error,
+                    "last_checked_at": _now(),
+                },
+            )
+            return ProviderTestResult(
+                provider_id=provider_id,
+                ok=False,
+                status="unavailable",
+                message=health.error,
+            )
+        models = await adapter.describe_models()
+        self.repo.replace_models(provider_id, [_model_row(item) for item in models])
+        self.repo.update_provider(
+            provider_id,
+            {
+                "last_status": "ready",
+                "last_status_message": None,
+                "last_checked_at": _now(),
+            },
+        )
+        return ProviderTestResult(
+            provider_id=provider_id,
+            ok=True,
+            status="ready",
+            latency_ms=health.latency_ms,
+            model_count=len(models),
+        )
+
+    def list_models(self, provider_id: str | None = None) -> AIModelList:
+        return AIModelList(items=self.repo.list_models(provider_id))
+
+    # ----------------------------------------------------------------- local
+    async def ollama_status(self) -> OllamaStatus:
+        provider = self._local_provider()
+        base_url = provider.base_url or OLLAMA_DEFAULT_URL
+        adapter = OllamaAdapter(
+            provider_id=provider.id, base_url=base_url, model=provider.default_model
+        )
+        health = await adapter.health()
+        if not health.available:
+            return OllamaStatus(
+                base_url=base_url,
+                reachable=False,
+                message=health.error or "Ollama is not reachable.",
+            )
+        models = await adapter.describe_models()
+        version = None
+        try:
+            version = await adapter.version()
+        except Exception:  # noqa: BLE001 - version is informational only
+            version = None
+        return OllamaStatus(
+            base_url=base_url,
+            reachable=True,
+            version=version,
+            model_count=len(models),
+            models=[model.name for model in models],
+            latency_ms=health.latency_ms,
+        )
+
+    async def refresh_models(self, provider_id: str | None = None) -> AIModelList:
+        provider = self.repo.get_provider(provider_id) if provider_id else self._local_provider()
+        adapter = self.providers.adapter(provider)
+        models = await adapter.describe_models()
+        self.repo.replace_models(provider.id, [_model_row(item) for item in models])
+        self.repo.update_provider(provider.id, {"last_status": "ready", "last_checked_at": _now()})
+        return AIModelList(items=self.repo.list_models(provider.id))
+
+    def _local_provider(self) -> AIProvider:
+        providers = self.repo.list_providers()
+        settings = self.repo.get_settings()
+        preferred = next(
+            (
+                provider
+                for provider in providers
+                if provider.id == settings.default_provider_id and is_local_kind(provider.kind)
+            ),
+            None,
+        )
+        if preferred is not None:
+            return preferred
+        local = [provider for provider in providers if is_local_kind(provider.kind)]
+        if not local:
+            raise ProviderUnavailableError("No local AI provider is configured.")
+        return local[0]
+
+    # -------------------------------------------------------------- settings
+    def get_settings(self) -> AISettings:
+        return self.repo.get_settings()
+
+    def update_settings(self, payload: AISettingsUpdate) -> AISettings:
+        current = self.repo.get_settings()
+        target_mode = payload.mode or current.mode
+        locked = (
+            payload.local_only_locked
+            if payload.local_only_locked is not None
+            else (current.local_only_locked)
+        )
+        if locked and target_mode != "local_only":
+            raise LocalOnlyEnforced()
+        if payload.default_provider_id is not None:
+            self._require_provider(payload.default_provider_id)
+        if payload.fallback_provider_id is not None:
+            self._require_provider(payload.fallback_provider_id)
+        fields = payload.model_dump(exclude_none=True)
+        return self.repo.update_settings(fields)
+
+    def _require_provider(self, provider_id: str) -> AIProvider:
+        provider = self.repo.find_provider(provider_id)
+        if provider is None:
+            raise NotFoundError("AI provider not found.", details={"provider_id": provider_id})
+        return provider
+
+    # --------------------------------------------------------------- routing
+    def list_rules(self) -> RoutingRuleList:
+        return RoutingRuleList(items=self.repo.list_rules())
+
+    def upsert_rule(self, task: str, payload: RoutingRuleUpdate) -> RoutingRule:
+        if payload.provider_id is not None:
+            self._require_provider(payload.provider_id)
+        return self.repo.upsert_rule(
+            task=task,
+            mode=str(payload.mode),
+            provider_id=payload.provider_id,
+            model=payload.model,
+            allow_fallback=payload.allow_fallback,
+            max_context_chars=payload.max_context_chars,
+            enabled=payload.enabled,
+        )
+
+    # --------------------------------------------------------------- prompts
+    def list_prompts(self) -> PromptTemplateList:
+        return PromptTemplateList(items=self.prompts.list())
+
+    def update_prompt(self, prompt_id: str, payload: PromptTemplateUpdate) -> PromptTemplate:
+        try:
+            return self.prompts.update(
+                prompt_id,
+                system_prompt=payload.system_prompt,
+                user_template=payload.user_template,
+                notes=payload.notes,
+            )
+        except ValueError as exc:
+            raise ValidationFailed(str(exc), details={"prompt_id": prompt_id}) from exc
+
+    # --------------------------------------------------------------- consent
+    def list_consent(self) -> ConsentRecordList:
+        return ConsentRecordList(items=self.consent.list())
+
+    def grant_consent(self, payload: ConsentRequest) -> ConsentRecord:
+        try:
+            return self.consent.grant(payload)
+        except ValueError as exc:
+            raise ValidationFailed(str(exc), details={"provider_id": payload.provider_id}) from exc
+
+    def revoke_consent(self, consent_id: str) -> ConsentRecord:
+        return self.consent.revoke(consent_id)
+
+    # ----------------------------------------------------------------- tasks
+    async def create_task(self, payload: AITaskCreate) -> AITask:
+        return self.orchestrator.submit(payload)
+
+    def preview_route(self, payload: AITaskCreate) -> RoutePreview:
+        return self.orchestrator.preview(payload)
+
+    def get_task(self, task_id: str) -> AITask:
+        return self.repo.get_task(task_id)
+
+    def list_tasks(
+        self, *, status: str | None = None, project_id: str | None = None, limit: int = 50
+    ) -> AITaskList:
+        items, total = self.repo.list_tasks(status=status, project_id=project_id, limit=limit)
+        return AITaskList(items=items, total=total)
+
+    async def cancel_task(self, task_id: str) -> AITask:
+        return self.jobs.cancel(task_id)
+
+    # ----------------------------------------------------------------- usage
+    def usage_report(self, limit: int = 100) -> UsageReport:
+        return self.usage.report(limit)
+
+
+def _slug(label: str) -> str:
+    slug = _SLUG.sub("-", label.strip().lower()).strip("-")
+    return slug or "provider"
+
+
+def _model_row(info: ModelInfo) -> dict[str, object]:
+    return {
+        "name": info.name,
+        "family": info.family,
+        "parameter_size": info.parameter_size,
+        "quantization": info.quantization,
+        "size_bytes": info.size_bytes,
+        "context_window": info.context_window,
+        "capabilities": list(info.capabilities),
+    }
+
+
+def _now() -> str:
+    from app.ai.usage import now_iso
+
+    return now_iso()

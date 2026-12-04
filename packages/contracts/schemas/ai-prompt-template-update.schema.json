@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "system_prompt": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "user_template": {
+      "maxLength": 20000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "system_prompt",
+    "user_template"
+  ],
+  "type": "object",
+  "title": "PromptTemplateUpdate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-prompt-template-update.schema.json"
+}

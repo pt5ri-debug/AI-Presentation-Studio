@@ -219,3 +219,45 @@ calls), `PlannerPanels` (overview, time, validation), `PlannerEditors` (days,
 topic tree, objectives) and `PlannerForms` (dialog bodies). The planner is a
 top-level view (`navPlanner`) with its own project selector, and project details
 offers a shortcut into it.
+
+## 12. AI intelligence layer (Phase 3)
+
+The AI layer is a self-contained package under `app/ai/`; nothing in it imports
+FastAPI, and the HTTP surface is a thin adapter over `app/services/ai.py`.
+
+```
+app/ai/contracts.py     task/provider enums, request/result/health models, protocol
+app/ai/providers/       base + ollama + openai (httpx, no SDK dependency)
+app/ai/registry.py      row → adapter
+app/ai/router.py        task → provider decision, capability and consent gates
+app/ai/orchestrator.py  generate → extract JSON → validate → repair once → persist
+app/ai/validator.py     Pydantic validation with a bounded error summary
+app/ai/jobs.py          background runner (asyncio tasks, retry, timeout, cancel)
+app/ai/prompts.py       template render + EN/AR selection
+app/ai/consent.py       consent records and the local-only lock
+app/ai/secrets.py       SecretStore: keyring (Windows) or memory (tests)
+app/ai/usage.py         token/cost accounting
+app/domain/repositories/ai.py   all SQL for the ten AI tables
+app/services/ai.py              use cases: providers, settings, consent, tasks, usage
+app/api/v1/routes/ai.py         26 endpoints under /api/v1/ai
+```
+
+Key decisions:
+
+* **No provider SDKs.** Both adapters speak HTTP through `httpx`, so packaging
+  stays small and the fake-server tests exercise the same code path as Windows.
+* **Jobs are rows plus asyncio tasks.** `ai_tasks` is the durable record;
+  `AIJobRunner` holds the in-flight coroutine, and a restart marks orphaned
+  `running` rows as failed rather than silently resuming them.
+* **Validation is not optional.** `GenerationResult.payload` exists only when
+  the model output matched the task schema; otherwise the job fails with
+  `validation_failed` and the model text is kept for diagnostics.
+* **Consent is checked at the router, not the UI.** A cloud adapter cannot be
+  reached without an active record, even from a direct API call.
+* **Secrets never round-trip.** `POST /ai/providers` accepts `api_key` once,
+  stores it in the OS keyring and answers with `has_credential: true`.
+
+Renderer: `components/ai/AIStudioView.tsx` is a top-level view (`navAI`) with
+six panels — local engine, providers, execution mode, consent, usage, recent
+tasks. It uses the generated contract types, so a backend field rename breaks
+`npm run typecheck` before it breaks a user.

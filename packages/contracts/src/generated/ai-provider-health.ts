@@ -8,6 +8,7 @@ export interface ProviderHealth {
   provider_id: string;
   available: boolean;
   model?: string | null;
+  model_count?: number | null;
   latency_ms?: number | null;
   error?: string | null;
 }

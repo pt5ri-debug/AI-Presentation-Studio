@@ -18,16 +18,16 @@ lifecycle, HTTP, SQLite and text direction.
 | Dev orchestrator | node:test | `scripts/dev-platform.test.mjs` |
 | Lint / types | ruff, tsc | CI |
 
-## 2. Current coverage (Phase 2)
+## 2. Current coverage (Phase 3)
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 141 | paths, config, logging, migrations (0001→0003), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), Arabic round-trip, real-server smoke |
+| `backend/tests` | 249 | paths, config, logging, migrations (0001→0004), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (Ollama and OpenAI adapters against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
 | `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
-| `apps/renderer/tests` | 41 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI) |
+| `apps/renderer/tests` | 52 | i18n completeness, preferences, API client (queries, verbs, 204, errors, AI payloads, consent errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI), AI engine view (providers, local status, mode change, consent revoke, usage, Arabic) |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
 | `scripts/dev-platform.test.mjs` | 13 | npm/Electron/Python resolution per platform, supported Python range, missing-venv hint, process-tree termination |
-| **Total** | **234** | |
+| **Total** | **353** | |
 
 Commands:
 
@@ -151,6 +151,20 @@ phase report.
 | Interactive | `npm run dev` | window opens, create/edit/duplicate/delete a project, switch to Arabic (RTL), toggle dark theme, quit cleanly |
 | Orphan check | close the window, then `Get-Process python` | no backend process left behind |
 | Arabic rendering | switch language | no tofu boxes, numbers/labels aligned RTL |
+
+## 5a. AI engine suite detail (Phase 3)
+
+| File | Proves |
+| --- | --- |
+| `test_ai_ollama.py` | tags/chat parsing, model discovery, error mapping, timeout |
+| `test_ai_openai.py` | chat completions, JSON mode, auth header, 401/429 handling |
+| `test_ai_router.py` | task→provider resolution, capability rejection, fallback order, local-only and cloud-only modes |
+| `test_ai_jobs.py` | submit/run, attempt rows, retry on failure, timeout, cancellation, shutdown drain |
+| `test_ai_privacy.py` | consent required for cloud, revocation stops uploads, local-only lock refuses cloud, no key in responses |
+| `test_ai_prompts.py` | EN/AR template selection, interpolation, delimiter stripping |
+| `test_ai_validator.py` | valid/invalid payloads, error summary bounds, coercion report |
+| `test_ai_secrets.py` | keyring write/read/delete, unavailable backend refuses to store |
+| `test_ai_api.py` | every `/api/v1/ai` route, status codes, 404s, validation errors |
 
 ## 6. Planned suites by phase
 

@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = Field(default=120.0, gt=0)
     # Set by the desktop shell so the backend can exit if the shell dies.
     parent_pid: int | None = Field(default=None, ge=1)
+    # "keyring" uses the OS credential store; "memory" exists for tests only.
+    ai_secret_backend: Literal["keyring", "memory"] = "keyring"  # noqa: S105 - backend name
+    ai_retry_base_delay: float = Field(default=0.5, ge=0)
+    ai_max_concurrency: int = Field(default=1, ge=1, le=4)
 
     @property
     def resolved_data_dir(self) -> Path:
