@@ -178,6 +178,10 @@ class OpenAIAdapter(HTTPAdapter):
                     content = delta.get("content") if isinstance(delta, dict) else None
                     if isinstance(content, str) and content:
                         yield content
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:  # pragma: no cover
+            from app.ai.errors import ProviderConnectionError
+
+            raise ProviderConnectionError(details={"provider_id": self.provider_id}) from exc
         except httpx.TimeoutException as exc:  # pragma: no cover
             raise ProviderTimeoutError(details={"provider_id": self.provider_id}) from exc
         except httpx.HTTPError as exc:  # pragma: no cover

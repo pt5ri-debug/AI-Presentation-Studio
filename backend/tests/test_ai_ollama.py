@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from app.ai.contracts import GenerationRequest, TaskKind
 from app.ai.errors import (
@@ -40,6 +41,21 @@ async def test_service_unavailable_reports_health_failure() -> None:
 
 async def test_generate_when_service_is_down_raises_connection_error() -> None:
     adapter = OllamaAdapter(base_url="http://127.0.0.1:1", model="llama3.1:8b", timeout=1)
+    with pytest.raises(ProviderConnectionError):
+        await adapter.generate(_request())
+
+
+async def test_connect_timeout_is_reported_as_connection_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Windows reports a closed loopback port as a connect timeout rather than
+    # ECONNREFUSED, so both shapes must map to the same error.
+    async def _timeout(*_args: object, **_kwargs: object) -> httpx.Response:
+        raise httpx.ConnectTimeout("connect timed out")
+
+    monkeypatch.setattr(httpx.AsyncClient, "request", _timeout)
+    adapter = OllamaAdapter(base_url="http://127.0.0.1:1", model="llama3.1:8b", timeout=1)
+
     with pytest.raises(ProviderConnectionError):
         await adapter.generate(_request())
 

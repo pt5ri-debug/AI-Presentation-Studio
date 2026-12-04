@@ -110,6 +110,9 @@ Controls implemented:
   `ai-presentation-studio/<provider-id>` and the row keeps only `credential_ref`
   plus `has_credential`. No endpoint returns the key — `GET` answers
   `has_credential: true|false`.
+* **Declared dependency.** `keyring` and `httpx` are pinned in
+  `backend/requirements.txt`, so a clean install has a real credential backend
+  instead of silently importing nothing.
 * **No plaintext fallback.** If the keyring backend is missing or fails,
   `KeyringSecretStore.is_available()` reports false and the store refuses to
   write; it does not silently fall back to a file. Tests use an in-memory store

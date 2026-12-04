@@ -190,6 +190,10 @@ class OllamaAdapter(HTTPAdapter):
                         yield content
                     if isinstance(chunk, dict) and chunk.get("done"):
                         break
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:  # pragma: no cover
+            from app.ai.errors import ProviderConnectionError
+
+            raise ProviderConnectionError(details={"provider_id": self.provider_id}) from exc
         except httpx.TimeoutException as exc:  # pragma: no cover - exercised via stream tests
             from app.ai.errors import ProviderTimeoutError
 

@@ -106,9 +106,16 @@ class HTTPAdapter:
         model_missing_on_404: bool = False,
     ) -> httpx.Response:
         url = f"{self.base_url}{path}"
+        # A connect timeout means the socket never opened, which is a connection
+        # failure rather than a slow model: Windows reports a closed loopback
+        # port as a connect timeout instead of ECONNREFUSED.
         try:
             async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
                 response = await client.request(method, url, json=payload, headers=self._headers())
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise ProviderConnectionError(
+                details={"provider_id": self.provider_id, "path": path}
+            ) from exc
         except httpx.TimeoutException as exc:
             raise ProviderTimeoutError(
                 details={"provider_id": self.provider_id, "path": path}

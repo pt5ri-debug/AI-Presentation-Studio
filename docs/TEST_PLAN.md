@@ -22,12 +22,12 @@ lifecycle, HTTP, SQLite and text direction.
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 249 | paths, config, logging, migrations (0001→0004), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (Ollama and OpenAI adapters against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
+| `backend/tests` | 250 | paths, config, logging, migrations (0001→0004), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (Ollama and OpenAI adapters against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
 | `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
 | `apps/renderer/tests` | 52 | i18n completeness, preferences, API client (queries, verbs, 204, errors, AI payloads, consent errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI), AI engine view (providers, local status, mode change, consent revoke, usage, Arabic) |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
 | `scripts/dev-platform.test.mjs` | 13 | npm/Electron/Python resolution per platform, supported Python range, missing-venv hint, process-tree termination |
-| **Total** | **353** | |
+| **Total** | **354** | |
 
 Commands:
 

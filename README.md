@@ -21,7 +21,7 @@ in later phases — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 249 backend, 37 desktop, 52 renderer, 2 contracts, 13 scripts |
+| Tests | 250 backend, 37 desktop, 52 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
@@ -157,7 +157,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 249 backend tests, 37 desktop tests, 52 renderer tests,
+Current results: 250 backend tests, 37 desktop tests, 52 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 

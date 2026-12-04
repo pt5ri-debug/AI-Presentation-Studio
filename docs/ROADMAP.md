@@ -87,7 +87,7 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
       tasks (create/get/list/cancel/preview), usage, Ollama status/refresh.
 * [x] Renderer "AI engine" view: local engine status, providers, execution mode,
       consent records, usage summary, recent tasks; EN/AR.
-* [x] Tests: 249 backend, 52 renderer, 37 desktop, 2 contracts, 13 scripts.
+* [x] Tests: 250 backend, 52 renderer, 37 desktop, 2 contracts, 13 scripts.
 * [ ] Deferred: streaming token output, embeddings/semantic search, cost budget
       alerts, and native Anthropic adapter.
 
