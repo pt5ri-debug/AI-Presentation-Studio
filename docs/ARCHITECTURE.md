@@ -22,11 +22,27 @@ Three processes, deliberately independent:
 * The renderer never spawns processes and never touches the filesystem.
 * The main process never implements domain logic; it only supervises.
 
+### Supervision contract
+
+| Direction | Mechanism | Failure covered |
+| --- | --- | --- |
+| Main → backend | `spawn(python, ["run.py"])` with `APS_PORT`, `APS_DATA_DIR`, `APS_PARENT_PID` | normal start |
+| Main → backend | poll `/health/live` until ready, then read `app_token` | slow start, port races |
+| Main → backend | `SIGTERM`, then `SIGKILL` after `stopTimeoutMs` | quit, crash of the shell |
+| Backend → main | watchdog thread on `APS_PARENT_PID` | shell force-killed, OS session end |
+| Main → renderer | single IPC channel returning the runtime config | renderer startup |
+| Renderer → backend | HTTP + `x-app-token` | all API traffic |
+
+The watchdog closes the gap where Electron dies without running `before-quit`:
+without it the Python process keeps the port, the SQLite file and (later) an
+Ollama session alive, and the next launch has to fight a stale instance.
+
 ## 2. Repository layout
 
 ```
 apps/desktop/src
-  main/      main.ts, window.ts, backend.ts, security.ts, runtime.ts
+  main/      main.ts, window.ts, backend.ts, security.ts, runtime.ts, smoke.ts
+  scripts/   build.mjs (esbuild), smoke.mjs (Electron smoke runner)
   preload/   preload.ts
   shared/    ipc.ts (channel names + payload types)
 apps/renderer/src
@@ -38,7 +54,7 @@ packages/contracts
   schemas/   JSON Schema exported from Pydantic
   src/generated/  TypeScript interfaces (do not edit)
 backend/app
-  core/      paths, config, errors, logging, security
+  core/      paths, config, errors, logging, security, watchdog
   db/        engine (connections, transactions), migrations + SQL files
   domain/    schemas (Pydantic), repositories (SQL)
   services/  use cases

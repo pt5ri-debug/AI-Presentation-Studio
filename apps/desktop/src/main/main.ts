@@ -3,11 +3,22 @@ import { join, resolve } from "node:path";
 
 import { IPC_CHANNELS, assertNoArguments, type RuntimeConfigPayload } from "../shared/ipc";
 import { ManagedBackend, buildBackendCommand } from "./backend";
-import { buildRuntimePayload, isTrustedSender, waitForFileContents } from "./runtime";
-import { allowedOrigins, findFreePort } from "./security";
-import { buildWindowOptions, installWebContentsGuards } from "./window";
+import {
+  buildRuntimePayload,
+  isTrustedSender,
+  readInjectedBackend,
+  waitForFileContents,
+} from "./runtime";
+import { createNavigationPolicy, findFreePort, type NavigationPolicy } from "./security";
+import { probeBackend, probeRenderer, summarize, type SmokeMode } from "./smoke";
+import {
+  buildWindowOptions,
+  installPermissionHandlers,
+  installWebContentsGuards,
+} from "./window";
 
 const DEV_SERVER_URL = process.env.APS_RENDERER_URL;
+const SMOKE_MODE = process.env.APS_SMOKE as SmokeMode | undefined;
 const PRODUCTION_CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -29,6 +40,8 @@ interface ResourcePaths {
 
 let backend: ManagedBackend | null = null;
 let mainWindow: BrowserWindow | null = null;
+let resources: ResourcePaths | null = null;
+let policy: NavigationPolicy | null = null;
 let quitting = false;
 
 function resolveResources(): ResourcePaths {
@@ -58,58 +71,124 @@ function applyContentSecurityPolicy(): void {
   });
 }
 
-function createMainWindow(resources: ResourcePaths, origins: string[]): BrowserWindow {
+function createMainWindow(
+  resources: ResourcePaths,
+  policy: NavigationPolicy,
+): { window: BrowserWindow; loaded: Promise<void> } {
   const window = new BrowserWindow(
     buildWindowOptions({
       preloadPath: resources.preloadPath,
       devServerUrl: DEV_SERVER_URL,
       rendererFile: resources.rendererFile,
-      origins,
+      policy,
     }),
   );
 
-  installWebContentsGuards(window.webContents, origins);
   window.once("ready-to-show", () => window.show());
 
-  if (DEV_SERVER_URL) {
-    void window.loadURL(DEV_SERVER_URL);
-  } else {
-    void window.loadFile(resources.rendererFile);
+  const loaded = DEV_SERVER_URL
+    ? window.loadURL(DEV_SERVER_URL)
+    : window.loadFile(resources.rendererFile);
+
+  return { window, loaded: loaded.then(() => undefined) };
+}
+
+async function shutdown(code: number): Promise<void> {
+  try {
+    await backend?.stop();
+  } catch (error) {
+    console.error("failed to stop the backend", error);
+  }
+  app.exit(code);
+}
+
+async function runSmoke(
+  mode: SmokeMode,
+  payload: RuntimeConfigPayload,
+  resources: ResourcePaths,
+  policy: NavigationPolicy,
+): Promise<void> {
+  const timer = setTimeout(() => {
+    console.error("smoke run timed out");
+    void shutdown(1);
+  }, 90_000);
+  timer.unref?.();
+
+  const checks = await probeBackend(payload);
+  if (mode === "full") {
+    const { window, loaded } = createMainWindow(resources, policy);
+    try {
+      await loaded;
+      checks.push(...(await probeRenderer(window.webContents)));
+    } catch (error) {
+      checks.push({ name: "renderer loaded", ok: false, detail: String(error) });
+    }
   }
 
-  return window;
+  clearTimeout(timer);
+  const report = summarize(mode, checks);
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  for (const check of report.checks.filter((entry) => !entry.ok)) {
+    const detail = (check.detail ?? "").replace(/\s+/g, " ").trim();
+    process.stdout.write(`::error title=smoke ${mode}::${check.name} — ${detail}\n`);
+  }
+  await shutdown(report.ok ? 0 : 1);
 }
 
 async function bootstrap(): Promise<void> {
-  const resources = resolveResources();
+  resources = resolveResources();
   const dataDir = process.env.APS_DATA_DIR ?? join(app.getPath("userData"), "data");
-  const origins = allowedOrigins(DEV_SERVER_URL);
-
-  const port = await findFreePort();
-  const logFile = join(app.getPath("logs"), "backend.log");
-
-  backend = new ManagedBackend(
-    buildBackendCommand({
-      backendDir: resources.backendDir,
-      port,
-      dataDir,
-      environment: app.isPackaged ? "production" : "development",
-    }),
-    { healthUrl: `http://127.0.0.1:${port}/health/live`, logFile },
-  );
-
-  await backend.start();
-
-  const token = await waitForFileContents(join(dataDir, "app_token"));
-  const payload: RuntimeConfigPayload = buildRuntimePayload({
-    port,
-    token,
-    appVersion: app.getVersion(),
+  policy = createNavigationPolicy({
+    devServerUrl: DEV_SERVER_URL,
+    rendererFile: resources.rendererFile,
   });
+
+  const activePolicy = policy;
+  installPermissionHandlers(session.defaultSession);
+  app.on("web-contents-created", (_event, contents) => {
+    installWebContentsGuards(contents, activePolicy);
+  });
+
+  const injected = readInjectedBackend();
+  let payload: RuntimeConfigPayload;
+
+  if (injected) {
+    payload = {
+      apiBaseUrl: injected.apiBaseUrl,
+      appToken: injected.token,
+      platform: process.platform,
+      appVersion: app.getVersion(),
+    };
+  } else {
+    const port = await findFreePort();
+    const logFile = join(app.getPath("logs"), "backend.log");
+
+    backend = new ManagedBackend(
+      buildBackendCommand({
+        backendDir: resources.backendDir,
+        port,
+        dataDir,
+        environment: app.isPackaged ? "production" : "development",
+        // The renderer is served from file://, so the browser sends
+        // "Origin: null"; without this the packaged window cannot call the API.
+        corsOrigins: DEV_SERVER_URL ? [new URL(DEV_SERVER_URL).origin] : ["null"],
+      }),
+      { healthUrl: `http://127.0.0.1:${port}/health/live`, logFile },
+    );
+
+    await backend.start();
+
+    const token = await waitForFileContents(join(dataDir, "app_token"));
+    payload = buildRuntimePayload({
+      port,
+      token,
+      appVersion: app.getVersion(),
+    });
+  }
 
   ipcMain.handle(IPC_CHANNELS.runtimeConfig, (event, ...args: unknown[]) => {
     assertNoArguments(args);
-    if (!isTrustedSender(event.senderFrame?.url, origins)) {
+    if (!isTrustedSender(event.senderFrame?.url, activePolicy)) {
       throw new Error("Untrusted renderer requested runtime configuration.");
     }
     return payload;
@@ -119,7 +198,12 @@ async function bootstrap(): Promise<void> {
     applyContentSecurityPolicy();
   }
 
-  mainWindow = createMainWindow(resources, origins);
+  if (SMOKE_MODE === "backend" || SMOKE_MODE === "full") {
+    await runSmoke(SMOKE_MODE, payload, resources, activePolicy);
+    return;
+  }
+
+  mainWindow = createMainWindow(resources, activePolicy).window;
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -140,13 +224,18 @@ if (!hasLock) {
 
   app.whenReady().then(bootstrap).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
+    if (SMOKE_MODE) {
+      process.stderr.write(`smoke failed: ${message}\n`);
+      void shutdown(1);
+      return;
+    }
     dialog.showErrorBox("AI Presentation Studio could not start", message);
     app.quit();
   });
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0 && backend?.running) {
-      mainWindow = createMainWindow(resolveResources(), allowedOrigins(DEV_SERVER_URL));
+    if (BrowserWindow.getAllWindows().length === 0 && backend?.running && resources && policy) {
+      mainWindow = createMainWindow(resources, policy).window;
     }
   });
 

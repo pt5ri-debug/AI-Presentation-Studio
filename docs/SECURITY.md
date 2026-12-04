@@ -23,23 +23,45 @@ is not shared with untrusted users, and the user's disk is not compromised.
   `<data-dir>/app_token` with owner-only permissions.
 * The renderer receives the token only through the preload bridge, after the main
   process verifies the requesting frame's origin.
-* CORS is disabled by default; it is enabled only for the dev server origin when
-  `APS_CORS_ORIGINS` is set explicitly.
+* CORS is disabled by default. The shell enables it for exactly one origin: the
+  Vite dev server when the renderer is served from HTTP, or `null` when the
+  renderer is loaded from `file://`. Without the latter the packaged window
+  cannot call the API at all, because the browser sends `Origin: null` and the
+  preflight is refused. CORS is not the authentication boundary — the token is;
+  an unauthenticated caller still receives 401.
 * Unauthenticated endpoints are limited to `/health*` and OpenAPI docs (docs can
   be disabled by environment in production).
+* The backend is a child of the Electron main process and receives
+  `APS_PARENT_PID`. A watchdog thread exits the process within ~2 s of the shell
+  disappearing, so a crash or force-kill cannot leave an orphan holding the
+  port, the SQLite file or a model in memory.
 
 ## 3. Electron hardening (implemented)
 
-* `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`,
-  `webSecurity: true`, `allowRunningInsecureContent: false`.
-* Preload exposes exactly one function (`getRuntimeConfig`) on one channel.
-* IPC handlers reject arguments and verify `senderFrame.url` against allowed origins.
-* `will-navigate` blocks everything except the bundled file URL or the dev server.
-* `setWindowOpenHandler` denies all popups; `https:` links open in the system browser.
-* `will-attach-webview` is blocked; all permission requests are denied.
-* Production pages receive a strict CSP header (`object-src 'none'`,
-  `frame-ancestors 'none'`, `base-uri 'none'`).
-* Single-instance lock prevents two backends writing the same database.
+| Control | Where | Test |
+| --- | --- | --- |
+| `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`, `allowRunningInsecureContent: false`, `experimentalFeatures: false` | `window.ts` `buildWindowOptions` | `window.test.ts` |
+| Preload exposes exactly one function (`getRuntimeConfig`) on one channel | `preload/preload.ts` | `renderer` tests |
+| IPC handler rejects arguments | `shared/ipc.ts` `assertNoArguments` | `runtime.test.ts` |
+| IPC handler verifies `senderFrame.url` against the navigation policy | `runtime.ts` `isTrustedSender` | `runtime.test.ts` |
+| `file://` navigation limited to the bundled renderer directory | `security.ts` `isAllowedNavigation` | `security.test.ts` |
+| `will-navigate` and `will-redirect` blocked off-policy | `window.ts` `installWebContentsGuards` | `window.test.ts` |
+| Guards applied to every `webContents` via `web-contents-created` | `main.ts` | smoke |
+| `setWindowOpenHandler` denies all popups; `https:` links open in the system browser | `window.ts` | `window.test.ts` |
+| `will-attach-webview` blocked | `window.ts` | `window.test.ts` |
+| Permission request and permission check handlers deny everything | `window.ts` `installPermissionHandlers` | `window.test.ts` |
+| Strict CSP on production pages (`object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'none'`) | `main.ts` `PRODUCTION_CSP` | smoke (full) |
+| Single-instance lock prevents two backends writing the same database | `main.ts` | manual |
+
+Phase 0 verification tightened three of these controls:
+
+1. `file://` navigation and IPC sender checks previously trusted *any* `file://`
+   URL, so a renderer navigating to `file:///etc/passwd` (or a local HTML file
+   outside the bundle) would still be treated as trusted. Navigation and IPC are
+   now limited to files inside the bundled renderer directory.
+2. `will-redirect` is now guarded, not only `will-navigate`.
+3. Guards are installed for every `webContents` through `web-contents-created`,
+   so a future window or embedded frame cannot be created without them.
 
 ## 4. Data protection
 
@@ -69,6 +91,18 @@ reproduction steps.
 ## 7. Residual risks (Phase 0)
 
 * Dev mode relaxes CSP for HMR and allows the Vite server origin.
+* The app token file is protected by owner-only permissions on POSIX. On Windows
+  the file inherits the ACL of `%APPDATA%`, which is per-user but not explicitly
+  restricted by the application; DPAPI-backed storage is planned with the
+  credential store work.
+* `allowScripts` in `package.json` permits install scripts for `electron` and
+  `esbuild` only. Any new dependency with an install script must be reviewed and
+  added deliberately.
+* Allowing the `null` origin also matches sandboxed iframes and other local
+  `file://` pages. They can reach the port but cannot authenticate, since the
+  token is only handed to frames that pass the navigation policy. Serving the
+  renderer from a privileged custom scheme would remove the `null` origin
+  entirely; that is planned with the Phase 1 window work.
 * The app token protects against other local users/processes but not against a
   compromised OS account.
 * Cloud provider adapters are not implemented yet; the consent model is defined

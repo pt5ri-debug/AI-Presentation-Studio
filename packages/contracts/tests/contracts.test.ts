@@ -28,7 +28,10 @@ describe("generated contracts", () => {
         readFile(join(scratch, file), "utf8"),
         readFile(join(generatedDir, file), "utf8"),
       ]);
-      expect(current, `${file} is stale; run npm run contracts:generate`).toBe(fresh);
+      expect(
+        current.replace(/\r\n/g, "\n"),
+        `${file} is stale; run npm run contracts:generate`,
+      ).toBe(fresh.replace(/\r\n/g, "\n"));
     }
   });
 

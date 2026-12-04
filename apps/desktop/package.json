@@ -8,7 +8,9 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && electron dist/main/main.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs backend",
+    "smoke:full": "node scripts/smoke.mjs full"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

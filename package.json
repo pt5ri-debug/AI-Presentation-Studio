@@ -20,6 +20,12 @@
     "lint": "node scripts/python.mjs lint",
     "contracts:generate": "node scripts/python.mjs export-schemas && npm run generate -w @aps/contracts",
     "backend:install": "node scripts/python.mjs setup",
-    "backend:test": "node scripts/python.mjs test"
+    "backend:test": "node scripts/python.mjs test",
+    "smoke:api": "node apps/desktop/scripts/smoke.mjs backend",
+    "smoke:desktop": "node apps/desktop/scripts/smoke.mjs full"
+  },
+  "allowScripts": {
+    "electron": true,
+    "esbuild": true
   }
 }

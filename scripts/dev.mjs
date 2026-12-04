@@ -137,7 +137,13 @@ async function main() {
 
   launch("electron", "npx", ["electron", join("apps", "desktop", "dist", "main", "main.cjs")], {
     cwd: repoRoot,
-    env: { ...process.env, APS_RENDERER_URL: rendererUrl },
+    env: {
+      ...process.env,
+      APS_RENDERER_URL: rendererUrl,
+      // Reuse the backend above instead of spawning a second one.
+      APS_API_BASE_URL: apiBaseUrl,
+      APS_APP_TOKEN: token,
+    },
   });
 
   process.on("SIGINT", () => void shutdown(0));

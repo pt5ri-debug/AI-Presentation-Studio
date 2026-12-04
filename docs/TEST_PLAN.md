@@ -13,26 +13,44 @@ lifecycle, HTTP, SQLite and text direction.
 | Desktop main process | Vitest (node) | `apps/desktop/tests` |
 | Renderer UI + client | Vitest (jsdom) + Testing Library | `apps/renderer/tests` |
 | Contract drift | Vitest | `packages/contracts/tests` |
+| Backend over real HTTP | Pytest (spawns `python run.py`) | `backend/tests/test_smoke_server.py` |
+| Desktop end-to-end | Electron smoke modes | `apps/desktop/src/main/smoke.ts`, `apps/desktop/scripts/smoke.mjs` |
 | Lint / types | ruff, tsc | CI |
 
 ## 2. Current coverage (Phase 0)
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 62 | paths, config, logging, migrations, token auth, health/meta/projects API, AI contracts |
-| `apps/desktop/tests` | 20 | security helpers, window options, runtime payload, backend supervisor |
+| `backend/tests` | 72 | paths, config, logging, migrations, token auth, health/meta/projects API, AI contracts, parent watchdog, real-server smoke |
+| `apps/desktop/tests` | 34 | security policy, window guards, permissions, runtime payload, backend supervisor, smoke probes |
 | `apps/renderer/tests` | 18 | i18n completeness, API client error mapping, App flows |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
-| **Total** | **102** | |
+| **Total** | **126** | |
 
 Commands:
 
 ```bash
 npm test                                   # all JS workspaces
-npm run backend:test                       # pytest
+npm run backend:test                       # pytest (includes the real-server suite)
 npm run lint                               # ruff check + format check
 npm run typecheck
+npm run smoke:api                          # Electron main <-> Python backend, no display
+npm run smoke:desktop                      # full window + renderer + preload bridge
 ```
+
+On headless Linux: `xvfb-run -a npm run smoke:desktop`. In containers without a
+Chromium SUID sandbox, append `-- --no-sandbox` to the smoke commands.
+
+### Smoke layers
+
+| Layer | Boots | Asserts |
+| --- | --- | --- |
+| `test_smoke_server.py` | `python run.py` via subprocess | health payload and migrations, token file permissions, 401 without token, project CRUD over HTTP, 422 envelope |
+| `npm run smoke:api` (`APS_SMOKE=backend`) | real Electron main process → real backend | health ready, 401 without token, 200 with token |
+| `npm run smoke:desktop` (`APS_SMOKE=full`) | the above plus a BrowserWindow | preload bridge exists, app shell mounted, `dir` is ltr/rtl, renderer reaches the API with the token and is rejected without it |
+
+The smoke entry points exit with a JSON report and a non-zero status on failure,
+so CI treats them as regular gates.
 
 ## 3. What each suite proves
 
@@ -50,16 +68,28 @@ npm run typecheck
 * `test_projects_api` — create/list/get/delete, validation errors, 404s,
   pagination bounds.
 * `test_ai_contracts` — task/provider enums, request/result validation.
+* `test_watchdog` — PID liveness checks, watchdog disabled without a parent,
+  exit callback on parent loss, real subprocess exits when its parent is killed.
+* `test_smoke_server` — the whole API through a real uvicorn process.
 
 ### Desktop
 
-* `security` — free port allocation, origin allow-list, navigation predicate,
-  https-only external links.
-* `window` — hardened `webPreferences`, window sizing, dev vs packaged target.
+* `security` — free port allocation, navigation policy, `file://` limited to the
+  renderer directory, https-only external links.
+* `window` — hardened `webPreferences`, window sizing, dev vs packaged target,
+  popup denial, `will-navigate`/`will-redirect` blocking, webview refusal,
+  permission handlers.
 * `runtime` — token file waiting/timeout, runtime payload, trusted IPC sender,
   argument rejection.
-* `backend` — python resolution (venv/PATH/explicit), command env, health polling
-  success/timeout, real child process start → health → stop, crash reporting.
+* `backend` — python resolution (venv/PATH/explicit), command env (including
+  `APS_PARENT_PID`), health polling success/timeout, real child process
+  start → health → stop, crash reporting, missing-interpreter reporting.
+* `smoke` — probe results for healthy, unauthenticated-accepted, unhealthy and
+  unreachable backends; report summary.
+* `runtime` (injected backend) — a dev-injected `APS_API_BASE_URL`/`APS_APP_TOKEN`
+  pair is reused; non-loopback or partial configuration is ignored.
+* `backend` (CORS) — `APS_CORS_ORIGINS` is absent by default and carries the
+  renderer origin when one is supplied.
 
 ### Renderer
 
@@ -83,7 +113,24 @@ npm run typecheck
   right-aligned, `dir="rtl"` applied.
 * Backend stopped → offline banner with retry; restart → reconnect.
 
-## 5. Planned suites by phase
+## 5. Windows verification
+
+Phase 0 was verified on Linux only. The Windows checklist below must be run on
+the target machine before Phase 1 is accepted; results belong in the Phase 0
+report.
+
+| Step | Command | Expected |
+| --- | --- | --- |
+| Install | `npm ci` then `npm run backend:install` | Electron binary present in `node_modules/electron/dist`, `backend\.venv` created |
+| Types, units, lint | `npm run typecheck`, `npm test`, `npm run backend:test` | same counts as CI |
+| Build | `npm run build` | `apps\desktop\dist`, `apps\renderer\dist` |
+| Handshake | `npm run smoke:api` | JSON report `"ok": true` |
+| Full window | `npm run smoke:desktop` | report includes renderer checks, `dir` = `ltr` |
+| Interactive | `npm run dev` | window opens, create project, switch to Arabic (RTL), quit cleanly |
+| Orphan check | close the window, then `Get-Process python` | no backend process left behind |
+| Arabic rendering | switch language | no tofu boxes, numbers/labels aligned RTL |
+
+## 6. Planned suites by phase
 
 | Phase | New tests |
 | --- | --- |
@@ -95,7 +142,7 @@ npm run typecheck
 | 6 | QA rules (overflow, overlap, missing assets, direction), editor round-trip |
 | 7 | Installer install/uninstall, upgrade from previous version, final acceptance deck |
 
-## 6. Final acceptance test (Phase 7)
+## 7. Final acceptance test (Phase 7)
 
 1. Generate a five-day deck (≥50 slides) with mixed Arabic/English content.
 2. Export PPTX and PDF.
@@ -106,8 +153,22 @@ npm run typecheck
 5. Performance: generation completes on 16 GB / i7 / integrated GPU without UI
    blocking; progress and cancel verified.
 
-## 7. CI plan
+## 8. CI (implemented)
 
-* `backend`: install requirements, ruff, pytest with coverage gate (≥80%).
-* `js`: `npm ci`, typecheck, vitest for all workspaces, build desktop + renderer.
-* Nightly: contract drift check, dependency audit.
+`.github/workflows/ci.yml` runs on every push to `main`, every pull request and
+on demand:
+
+| Job | Runner | Steps |
+| --- | --- | --- |
+| `backend` | ubuntu, Python 3.11 + 3.13 | ruff check, ruff format check, pytest with coverage |
+| `frontend` | ubuntu, Node 22 | `npm ci`, typecheck, vitest, build |
+| `contracts` | ubuntu | regenerate schemas/types, fail on `git diff` |
+| `desktop-smoke` | ubuntu + xvfb | `npm run smoke:api`, `xvfb-run npm run smoke:desktop` |
+| `windows` | windows-latest | backend pytest, typecheck, vitest, build (no GUI) |
+
+All six jobs are green on `feature/phase-0-verification`. The CI runs caught
+four defects that local Linux runs could not: CRLF in generated contracts on
+Windows, an empty virtualenv on a fresh clone, a `file://` CORS refusal and
+absolute asset URLs that left the packaged window blank.
+
+Planned additions: coverage gate (≥80%), nightly dependency audit.
