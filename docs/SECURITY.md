@@ -73,6 +73,21 @@ Phase 0 verification tightened three of these controls:
   contents.
 * Database backups are user-initiated exports, not automatic cloud copies.
 
+## 4a. Renderer privileges (Phase 1)
+
+* The renderer is sandboxed and has no Node.js access. Its entire privileged
+  surface is two preload channels: `runtime:config` (API URL + token) and
+  `dialog:choose-directory` (native folder picker).
+* Both handlers reject extra arguments and frames that fail the navigation
+  policy, so a navigated or injected frame cannot request them.
+* The folder picker returns a single path string the user selected; the renderer
+  never lists directories, reads files or writes to the filesystem.
+* Interface preferences (theme, language) are the only data stored in
+  `localStorage` (`aps.preferences`). They are validated on read and contain no
+  project content.
+* The renderer displays only text from the API; no HTML from content, models or
+  files is rendered as markup (`dangerouslySetInnerHTML` is not used).
+
 ## 5. Application security rules
 
 1. Never execute AI-generated system commands, scripts or shell snippets.
@@ -88,7 +103,7 @@ Report a vulnerability privately to the project owner. Do not open a public issu
 containing exploit details, tokens or user data. Include the version, platform and
 reproduction steps.
 
-## 7. Residual risks (Phase 0)
+## 7. Residual risks (Phase 1)
 
 * Dev mode relaxes CSP for HMR and allows the Vite server origin.
 * The app token file is protected by owner-only permissions on POSIX. On Windows
@@ -102,7 +117,11 @@ reproduction steps.
   `file://` pages. They can reach the port but cannot authenticate, since the
   token is only handed to frames that pass the navigation policy. Serving the
   renderer from a privileged custom scheme would remove the `null` origin
-  entirely; that is planned with the Phase 1 window work.
+  entirely; that work is still open.
+* `location` values chosen through the folder picker are stored verbatim. They
+  are never used to read or write files in Phase 1; when Phase 2 starts writing
+  project assets, the path must be validated (inside the chosen directory, no
+  traversal) before use.
 * The app token protects against other local users/processes but not against a
   compromised OS account.
 * Cloud provider adapters are not implemented yet; the consent model is defined

@@ -1,179 +1,239 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App";
 import { ApiClient } from "../src/api/client";
-import { sendJson, startServer, type RunningServer } from "./helpers/http";
+import { makeProject, startFakeApi, type FakeApi } from "./helpers/fakeApi";
 
-interface StoredProject {
-  id: string;
-  title: string;
-  description: string;
-  language: string;
-  target_audience: string;
-  duration_days: number;
-  status: string;
-  schema_version: string;
-  created_at: string;
-  updated_at: string;
-}
-
-let server: RunningServer;
-let projects: StoredProject[] = [];
-let nextId = 1;
-let receivedTokens: string[] = [];
+let api: FakeApi;
 
 beforeAll(async () => {
-  server = await startServer((request, response, body) => {
-    receivedTokens.push(String(request.headers["x-app-token"] ?? ""));
-    const url = new URL(request.url ?? "/", "http://127.0.0.1");
-
-    if (url.pathname === "/health") {
-      sendJson(response, 200, {
-        status: "ready",
-        database: true,
-        migrations: ["0001"],
-        version: "0.1.0",
-        environment: "test",
-        uptime_seconds: 2,
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/projects" && request.method === "GET") {
-      sendJson(response, 200, {
-        items: projects,
-        total: projects.length,
-        limit: 50,
-        offset: 0,
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/projects" && request.method === "POST") {
-      const payload = JSON.parse(body) as Partial<StoredProject>;
-      const created: StoredProject = {
-        id: `id-${nextId++}`,
-        title: payload.title ?? "",
-        description: payload.description ?? "",
-        language: payload.language ?? "en",
-        target_audience: payload.target_audience ?? "",
-        duration_days: payload.duration_days ?? 1,
-        status: "draft",
-        schema_version: "1",
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
-      projects = [created, ...projects];
-      sendJson(response, 201, created);
-      return;
-    }
-
-    if (url.pathname.startsWith("/api/v1/projects/") && request.method === "DELETE") {
-      const id = url.pathname.split("/").pop();
-      projects = projects.filter((project) => project.id !== id);
-      response.writeHead(204);
-      response.end();
-      return;
-    }
-
-    sendJson(response, 404, { error: { code: "not_found", message: "missing" } });
-  });
+  api = await startFakeApi();
 });
 
 afterAll(async () => {
-  await server.close();
+  await api.close();
 });
 
 beforeEach(() => {
-  projects = [];
-  nextId = 1;
-  receivedTokens = [];
+  api.projects.length = 0;
+  api.calls.length = 0;
+  localStorage.clear();
 });
 
-function renderApp() {
-  const client = new ApiClient({ baseUrl: server.url, token: "renderer-token" });
-  return render(<App client={client} />);
+function renderApp(options: { locale?: "en" | "ar"; theme?: "light" | "dark" } = {}) {
+  const client = new ApiClient({ baseUrl: api.url, token: "renderer-token" });
+  return render(
+    <App
+      client={client}
+      initialPreferences={{ locale: options.locale ?? "en", theme: options.theme ?? "light" }}
+    />,
+  );
 }
 
-describe("App", () => {
-  it("shows the connected backend and an empty project list", async () => {
+async function goToProjects() {
+  fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+  await screen.findByRole("heading", { level: 1, name: "Projects" });
+}
+
+async function createProject(name: string, days?: string) {
+  fireEvent.click(screen.getByRole("button", { name: "New project" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Project name"), { target: { value: name } });
+  if (days) {
+    fireEvent.change(within(dialog).getByLabelText("Training days"), { target: { value: days } });
+  }
+  fireEvent.click(within(dialog).getByRole("button", { name: "Create project" }));
+  await screen.findByText(name);
+}
+
+describe("App shell", () => {
+  it("starts on the dashboard with an empty state", async () => {
     renderApp();
 
-    await screen.findByText(/Connected/);
-    expect(screen.getByText(/No projects yet/)).toBeTruthy();
-    expect(receivedTokens.every((token) => token === "renderer-token")).toBe(true);
+    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    await screen.findByText("Start your first training project");
+    expect(screen.getByTestId("stat-projects").textContent).toBe("0");
+    expect(screen.getByRole("button", { name: "Create your first project" })).toBeTruthy();
   });
 
-  it("creates a project and shows it in the list", async () => {
+  it("navigates between the dashboard, projects and settings", async () => {
     renderApp();
-    await screen.findByText(/Connected/);
 
-    fireEvent.change(screen.getByLabelText("Title"), {
-      target: { value: "Cybersecurity Fundamentals" },
-    });
-    fireEvent.change(screen.getByLabelText("Training days"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await goToProjects();
+    expect(screen.getByRole("button", { name: "New project" })).toBeTruthy();
 
-    await screen.findByText("Cybersecurity Fundamentals");
-    expect(screen.getByText("5 days")).toBeTruthy();
-    expect(screen.getByText(/Total: 1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    expect(screen.getByText("Appearance")).toBeTruthy();
+    await screen.findByText("0001, 0002");
   });
 
-  it("blocks creation without a title", async () => {
-    renderApp();
-    await screen.findByText(/Connected/);
-
-    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
-    await screen.findByText("Enter a project title.");
-    expect(projects).toHaveLength(0);
-  });
-
-  it("deletes a project", async () => {
-    projects = [
-      {
-        id: "id-9",
-        title: "To remove",
-        description: "",
-        language: "en",
-        target_audience: "",
-        duration_days: 2,
-        status: "draft",
-        schema_version: "1",
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      },
-    ];
+  it("shows the backend status and version in the sidebar", async () => {
     renderApp();
 
-    await screen.findByText("To remove");
-    fireEvent.click(screen.getByRole("button", { name: "Delete: To remove" }));
-
-    await waitFor(() => expect(screen.queryByText("To remove")).toBeNull());
-    expect(projects).toHaveLength(0);
+    await screen.findByText("Connected");
+    expect(screen.getByText(/Version 0\.2\.0/)).toBeTruthy();
   });
 
   it("switches to Arabic and right-to-left layout", async () => {
     renderApp();
-    await screen.findByText(/Connected/);
+    await screen.findByText("Connected");
 
     fireEvent.click(screen.getByRole("button", { name: "العربية" }));
 
-    await screen.findByText("المشاريع التدريبية");
+    await screen.findByRole("heading", { level: 1, name: "لوحة المعلومات" });
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
-    expect(screen.getByRole("button", { name: "إنشاء المشروع" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "المشاريع" })).toBeTruthy();
+  });
+
+  it("persists the theme preference and applies it to the document", async () => {
+    renderApp();
+    await screen.findByText("Connected");
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    fireEvent.click(screen.getByRole("button", { name: /Theme/ }));
+
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
+    expect(JSON.parse(localStorage.getItem("aps.preferences") ?? "{}")).toMatchObject({
+      theme: "dark",
+    });
   });
 
   it("shows an offline banner when the backend is unreachable", async () => {
-    const client = new ApiClient({
-      baseUrl: "http://127.0.0.1:1",
-      token: "t",
-      timeoutMs: 200,
-    });
-    render(<App client={client} />);
+    const client = new ApiClient({ baseUrl: "http://127.0.0.1:1", token: "t", timeoutMs: 200 });
+    render(<App client={client} initialPreferences={{ locale: "en", theme: "light" }} />);
 
-    await screen.findByRole("alert");
-    expect(screen.getByText(/local backend is not responding/)).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("The local backend is not responding")).toBeTruthy();
+    expect(alert.getAttribute("class")).toContain("banner-error");
+  });
+});
+
+describe("Project workflows", () => {
+  it("creates a project through the new project dialog", async () => {
+    renderApp();
+    await goToProjects();
+    await createProject("Cybersecurity Fundamentals", "5");
+
+    expect(api.projects).toHaveLength(1);
+    expect(api.projects[0]!.name).toBe("Cybersecurity Fundamentals");
+    expect(api.projects[0]!.training_days).toBe(5);
+    expect(screen.getByText("Project created.")).toBeTruthy();
+  });
+
+  it("blocks creation without a name", async () => {
+    renderApp();
+    await goToProjects();
+
+    fireEvent.click(screen.getByRole("button", { name: "New project" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create project" }));
+
+    await screen.findByText("Enter a project name.");
+    expect(api.projects).toHaveLength(0);
+  });
+
+  it("edits a project", async () => {
+    api.projects.push(makeProject({ name: "Old name", training_days: 2 }));
+    renderApp();
+    await goToProjects();
+
+    await screen.findByText("Old name");
+    fireEvent.click(screen.getByRole("button", { name: "Edit: Old name" }));
+    const dialog = await screen.findByRole("dialog");
+    const nameInput = within(dialog).getByLabelText("Project name");
+    fireEvent.change(nameInput, { target: { value: "New name" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    await screen.findByText("New name");
+    expect(api.projects[0]!.name).toBe("New name");
+  });
+
+  it("renames a project from the details dialog", async () => {
+    api.projects.push(makeProject({ name: "Before" }));
+    renderApp();
+    await goToProjects();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Before" }));
+    const details = await screen.findByRole("dialog");
+    fireEvent.click(within(details).getByRole("button", { name: "Rename" }));
+
+    const form = await screen.findByRole("dialog");
+    fireEvent.change(within(form).getByLabelText("Project name"), { target: { value: "After" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+
+    await screen.findByText("After");
+    expect(screen.getByText("Project renamed.")).toBeTruthy();
+  });
+
+  it("duplicates a project", async () => {
+    api.projects.push(makeProject({ name: "Original" }));
+    renderApp();
+    await goToProjects();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Duplicate: Original" }));
+
+    await screen.findByText("Original (copy)");
+    expect(api.projects).toHaveLength(2);
+  });
+
+  it("deletes a project only after confirmation", async () => {
+    api.projects.push(makeProject({ name: "Temporary" }));
+    renderApp();
+    await goToProjects();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete: Temporary" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(api.projects).toHaveLength(1);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.projects).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete: Temporary" }));
+    fireEvent.click(await screen.findByTestId("confirm-delete"));
+
+    await waitFor(() => expect(screen.queryByText("Temporary")).toBeNull());
+    expect(api.projects).toHaveLength(0);
+  });
+
+  it("opens a project and records it on the dashboard", async () => {
+    api.projects.push(makeProject({ name: "Opened course" }));
+    renderApp();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Opened course/ }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Project ID")).toBeTruthy();
+    await waitFor(() => expect(api.projects[0]!.last_opened_at).not.toBeNull());
+  });
+
+  it("filters projects with the search field", async () => {
+    api.projects.push(makeProject({ name: "Network Security" }));
+    api.projects.push(makeProject({ name: "Data Engineering" }));
+    renderApp();
+    await goToProjects();
+
+    await screen.findByText("Network Security");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), {
+      target: { value: "data" },
+    });
+
+    await waitFor(() => expect(screen.queryByText("Network Security")).toBeNull());
+    expect(screen.getByText("Data Engineering")).toBeTruthy();
+  });
+
+  it("shows a no-results state for an unmatched search", async () => {
+    api.projects.push(makeProject({ name: "Only project" }));
+    renderApp();
+    await goToProjects();
+
+    await screen.findByText("Only project");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), {
+      target: { value: "zzz" },
+    });
+
+    await screen.findByText("No matching projects");
   });
 });

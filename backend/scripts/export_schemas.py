@@ -27,11 +27,13 @@ from app.domain.schemas.project import (  # noqa: E402
     Project,
     ProjectCreate,
     ProjectList,
+    ProjectUpdate,
 )
 
 SCHEMAS: dict[str, type] = {
     "project": Project,
     "project-create": ProjectCreate,
+    "project-update": ProjectUpdate,
     "project-list": ProjectList,
     "error": ErrorResponse,
     "ai-generation-request": GenerationRequest,
@@ -52,9 +54,7 @@ def _strip_nested_titles(node: object) -> object:
         result: dict[str, object] = {}
         for key, value in node.items():
             if key in ("properties", "$defs") and isinstance(value, dict):
-                result[key] = {
-                    name: _strip_nested_titles(sub) for name, sub in value.items()
-                }
+                result[key] = {name: _strip_nested_titles(sub) for name, sub in value.items()}
                 continue
             if key == "title":
                 continue

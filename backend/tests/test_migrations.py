@@ -38,8 +38,8 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     applied = db.initialize()
 
-    assert applied == ["0001"]
-    assert db.schema_versions() == ["0001"]
+    assert applied == ["0001", "0002"]
+    assert db.schema_versions() == ["0001", "0002"]
     assert db.health()
 
     with db.connection() as conn:
@@ -53,11 +53,44 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     assert journal_mode.lower() == "wal"
 
 
+def test_migration_0002_upgrades_phase0_rows(tmp_path: Path) -> None:
+    """An existing 0001 database keeps its projects after the Phase 1 upgrade."""
+    migrations_dir = tmp_path / "migrations"
+    migrations_dir.mkdir()
+    source = discover_migrations()
+    first = next(m for m in source if m.version == "0001")
+    (migrations_dir / "0001_initial.sql").write_text(first.sql, encoding="utf-8")
+
+    db = Database(tmp_path / "studio.db", migrations_dir=migrations_dir)
+    db.initialize()
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO projects (id, title, description, language, target_audience,"
+            " duration_days, status, schema_version, created_at, updated_at)"
+            " VALUES ('legacy', 'Legacy Course', 'kept', 'ar', 'Staff', 3, 'draft', '1',"
+            " '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00')"
+        )
+
+    upgraded = Database(tmp_path / "studio.db")
+    assert upgraded.initialize() == ["0002"]
+    with upgraded.connection() as conn:
+        row = dict(conn.execute("SELECT * FROM projects").fetchone())
+
+    assert row["name"] == "Legacy Course"
+    assert row["description"] == "kept"
+    assert row["presentation_language"] == "ar"
+    assert row["training_days"] == 3
+    assert row["interface_language"] == "en"
+    assert row["training_level"] == "intermediate"
+    assert row["schema_version"] == "2"
+    assert row["last_opened_at"] is None
+
+
 def test_initialize_is_idempotent(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     db.initialize()
     assert db.initialize() == []
-    assert db.schema_versions() == ["0001"]
+    assert db.schema_versions() == ["0001", "0002"]
 
 
 def test_modified_migration_is_rejected(tmp_path: Path) -> None:
@@ -108,11 +141,11 @@ def test_transaction_rolls_back_on_error(tmp_path: Path) -> None:
     db.initialize()
     with pytest.raises(sqlite3.IntegrityError), db.transaction() as conn:
         conn.execute(
-            "INSERT INTO projects (id, title, created_at, updated_at)"
+            "INSERT INTO projects (id, name, created_at, updated_at)"
             " VALUES ('x', 'dup', 'now', 'now')"
         )
         conn.execute(
-            "INSERT INTO projects (id, title, created_at, updated_at)"
+            "INSERT INTO projects (id, name, created_at, updated_at)"
             " VALUES ('x', 'dup', 'now', 'now')"
         )
     with db.connection() as conn:
@@ -123,5 +156,5 @@ def test_apply_migrations_requires_connection(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     with db.connection() as conn:
         conn.execute("BEGIN")
-        assert apply_migrations(conn, discover_migrations()) == ["0001"]
+        assert apply_migrations(conn, discover_migrations()) == ["0001", "0002"]
         conn.execute("COMMIT")

@@ -7,6 +7,8 @@ export interface RuntimeConfig {
 
 interface DesktopBridge {
   getRuntimeConfig(): Promise<RuntimeConfig>;
+  /** Native folder picker. Returns null when the user cancels. */
+  chooseProjectDirectory(): Promise<string | null>;
 }
 
 declare global {
@@ -32,4 +34,17 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
     return window.aps.getRuntimeConfig();
   }
   return BROWSER_FALLBACK;
+}
+
+/** True when the renderer runs inside Electron with the preload bridge. */
+export function hasDesktopBridge(): boolean {
+  return typeof window.aps?.chooseProjectDirectory === "function";
+}
+
+/** Ask the desktop shell for a folder; the renderer never touches the filesystem. */
+export async function chooseProjectDirectory(): Promise<string | null> {
+  if (!window.aps) {
+    return null;
+  }
+  return window.aps.chooseProjectDirectory();
 }

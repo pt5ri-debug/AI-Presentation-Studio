@@ -28,7 +28,8 @@ on POSIX) and `npx vitest run tests/client.test.ts` inside the workspace.
 
 ```
 apps/desktop   Electron main + preload (TypeScript, bundled with esbuild)
-apps/renderer  React UI (Vite, Vitest, jsdom)
+apps/renderer  React UI (Vite, Vitest, jsdom): components/{layout,dashboard,projects,settings,ui},
+               hooks/ (data fetching), state/preferences.ts, api/client.ts, i18n/
 packages/contracts  Generated TS types from backend JSON Schema
 backend        FastAPI app: core/, db/, domain/, services/, api/, ai/
 docs           SRS, architecture, data model, AI routing, design, security, tests
@@ -46,7 +47,9 @@ scripts        dev orchestrator
    file. Never edit an applied migration; bump `SCHEMA_VERSION` when the shape changes.
 4. **Security.** No `nodeIntegration`, no `remote`, no shell execution of
    AI output, no secrets in code or logs. New IPC channels must validate their
-   arguments and check the sender origin (see `apps/desktop/src/main/runtime.ts`).
+   arguments and check the sender origin (see `apps/desktop/src/main/runtime.ts`
+   and `dialogs.ts`). The renderer may only learn about the filesystem through
+   `dialog:choose-directory`, which returns a path string and nothing else.
 5. **Tests.** Every feature gets automated tests that exercise real code paths
    (real HTTP servers, real SQLite files, real child processes). Avoid mocks.
 6. **i18n.** All user-visible strings go through `apps/renderer/src/i18n` for both
@@ -54,7 +57,13 @@ scripts        dev orchestrator
    CSS properties so RTL works without overrides.
 7. **Style.** Python: ruff (`E,F,I,UP,B,SIM,ASYNC,S`, line length 100). TypeScript:
    strict mode, `noUncheckedIndexedAccess`, no `any` in new code.
-8. **No new dependencies** without a clear justification recorded in the PR.
+8. **Renderer state.** `App` owns navigation, search/sort, dialogs and toasts;
+   screens are presentational and receive data + callbacks. Data comes from
+   `hooks/useProjects.ts`; every mutation calls `ApiClient` and then refetches so
+   the database stays the source of truth. Preferences (theme, locale) persist in
+   `localStorage` under `aps.preferences` and are applied to `<html>`
+   (`data-theme`, `lang`, `dir`) — do not set them anywhere else.
+9. **No new dependencies** without a clear justification recorded in the PR.
 
 ## Gotchas
 
@@ -86,3 +95,11 @@ scripts        dev orchestrator
 * jsdom provides its own `AbortController`, which Node's `fetch` rejects. The
   renderer test setup bridges that mismatch — do not "fix" it in `ApiClient`.
 * Vitest must be v3 with Vite 6; v2 pulls its own Vite copy and breaks typings.
+* The Vite dev server proxies `/api` and `/health` to `VITE_BACKEND_ORIGIN`
+  (default `http://127.0.0.1:8756`) so a plain browser shares an origin with the
+  API. Set `VITE_APP_TOKEN` to the backend's `app_token` when developing in a
+  browser; Electron injects both through the preload bridge instead.
+* Project updates are partial: `PUT /api/v1/projects/{id}` only changes the
+  supplied fields (`ProjectUpdate` fields are optional, `null` means "unchanged").
+  The rename dialog sends `{"name": ...}` only — do not send defaults for
+  untouched fields or you will overwrite stored values.

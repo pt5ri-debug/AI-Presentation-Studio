@@ -17,15 +17,15 @@ lifecycle, HTTP, SQLite and text direction.
 | Desktop end-to-end | Electron smoke modes | `apps/desktop/src/main/smoke.ts`, `apps/desktop/scripts/smoke.mjs` |
 | Lint / types | ruff, tsc | CI |
 
-## 2. Current coverage (Phase 0)
+## 2. Current coverage (Phase 1)
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 72 | paths, config, logging, migrations, token auth, health/meta/projects API, AI contracts, parent watchdog, real-server smoke |
-| `apps/desktop/tests` | 34 | security policy, window guards, permissions, runtime payload, backend supervisor, smoke probes |
-| `apps/renderer/tests` | 18 | i18n completeness, API client error mapping, App flows |
+| `backend/tests` | 87 | paths, config, logging, migrations (0001→0002), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, real-server smoke |
+| `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
+| `apps/renderer/tests` | 34 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
-| **Total** | **126** | |
+| **Total** | **160** | |
 
 Commands:
 
@@ -66,7 +66,8 @@ so CI treats them as regular gates.
 * `test_api_health` — liveness, readiness, aggregate health payload.
 * `test_api_auth` — protected routes reject missing/invalid tokens.
 * `test_projects_api` — create/list/get/delete, validation errors, 404s,
-  pagination bounds.
+  pagination bounds, partial update preserving unsupplied fields, duplicate,
+  open stamping `last_opened_at`, search escaping, sort orders.
 * `test_ai_contracts` — task/provider enums, request/result validation.
 * `test_watchdog` — PID liveness checks, watchdog disabled without a parent,
   exit callback on parent loss, real subprocess exits when its parent is killed.
@@ -81,6 +82,8 @@ so CI treats them as regular gates.
   permission handlers.
 * `runtime` — token file waiting/timeout, runtime payload, trusted IPC sender,
   argument rejection.
+* `dialogs` — folder picker returns the chosen path, `null` on cancel or empty
+  selection, and requests `openDirectory`/`createDirectory` with a default path.
 * `backend` — python resolution (venv/PATH/explicit), command env (including
   `APS_PARENT_PID`), health polling success/timeout, real child process
   start → health → stop, crash reporting, missing-interpreter reporting.
@@ -93,31 +96,48 @@ so CI treats them as regular gates.
 
 ### Renderer
 
-* `i18n` — identical key sets, no empty strings, fallbacks, direction mapping.
+* `i18n` — identical key sets, no empty strings, fallbacks, direction mapping,
+  locale-aware date formatting.
+* `preferences` — defaults for missing/malformed storage, save/load round-trip,
+  system theme resolution, document root (`data-theme`, `lang`, `dir`).
 * `client` — token header, error envelope → `ApiError`, network failure, timeout
-  abort, 204 handling, JSON body on create.
-* `App` — connected state, create flow, validation, delete flow, Arabic RTL
-  switch (`dir=rtl`, translated labels), offline banner.
+  abort, 204 handling, JSON body on create, list query parameters, correct verbs
+  for update/duplicate/open.
+* `App` — dashboard empty state, navigation, backend status/version, create,
+  validation, edit, rename from details, duplicate, delete with confirmation,
+  open (records last-opened), search filtering, no-results state, Arabic RTL
+  switch, theme persistence, offline banner.
+
+The renderer tests run against `tests/helpers/fakeApi.ts`, an in-memory HTTP
+server that implements the same routes, validation and error envelopes as the
+backend, so the UI exercises the real `fetch` path and real client code.
 
 ### Contracts
 
 * Regenerates types into a temp directory and fails if committed output differs.
 * Every schema title is exported from `src/generated/index.ts`.
 
-## 4. Manual verification performed (Phase 0)
+## 4. Manual verification performed (Phase 1)
 
-* `npm run dev` equivalent: backend on 12001, Vite on 12000, app loaded in a
-  browser through the workspace proxy.
-* Project created from the UI, appeared in the list with language/day/status chips.
-* Language toggle switched every string to Arabic, header/footer mirrored, inputs
-  right-aligned, `dir="rtl"` applied.
-* Backend stopped → offline banner with retry; restart → reconnect.
+* Backend on `127.0.0.1:8756`, Vite dev server proxying `/api` and `/health`,
+  application loaded in a browser at desktop width.
+* Dashboard rendered with stat cards and an empty state.
+* "Create your first project" opened the dialog; a project was created and the
+  view switched to the project grid with a success toast.
+* Language switch to Arabic mirrored the whole layout (sidebar right, controls
+  reversed, logical spacing preserved), dates rendered in Arabic.
+* Theme toggle switched to dark mode; the preference persisted in
+  `localStorage` under `aps.preferences`.
+* Project details dialog opened from the card, showed metadata and actions, and
+  stamped "last opened" (toast + updated dashboard).
+* Settings view reported backend status, address, platform, schema versions
+  (`0001, 0002`) and application version.
 
 ## 5. Windows verification
 
-Phase 0 was verified on Linux only. The Windows checklist below must be run on
-the target machine before Phase 1 is accepted; results belong in the Phase 0
-report.
+Phases 0 and 1 were verified on Linux only. The Windows checklist below must be
+run on the target machine before the release is accepted; results belong in the
+phase report.
 
 | Step | Command | Expected |
 | --- | --- | --- |
@@ -126,7 +146,7 @@ report.
 | Build | `npm run build` | `apps\desktop\dist`, `apps\renderer\dist` |
 | Handshake | `npm run smoke:api` | JSON report `"ok": true` |
 | Full window | `npm run smoke:desktop` | report includes renderer checks, `dir` = `ltr` |
-| Interactive | `npm run dev` | window opens, create project, switch to Arabic (RTL), quit cleanly |
+| Interactive | `npm run dev` | window opens, create/edit/duplicate/delete a project, switch to Arabic (RTL), toggle dark theme, quit cleanly |
 | Orphan check | close the window, then `Get-Process python` | no backend process left behind |
 | Arabic rendering | switch language | no tofu boxes, numbers/labels aligned RTL |
 
@@ -134,7 +154,6 @@ report.
 
 | Phase | New tests |
 | --- | --- |
-| 1 | IPC contract tests, packaging smoke test, startup/shutdown timing |
 | 2 | Planner CRUD, ordering, migration upgrade paths, project import/export |
 | 3 | Provider adapters against fake HTTP servers, routing fallbacks, schema repair, cancellation |
 | 4 | Content/trainer/exercise/quiz generators, glossary consistency, Arabic output |
@@ -166,9 +185,10 @@ on demand:
 | `desktop-smoke` | ubuntu + xvfb | `npm run smoke:api`, `xvfb-run npm run smoke:desktop` |
 | `windows` | windows-latest | backend pytest, typecheck, vitest, build (no GUI) |
 
-All six jobs are green on `feature/phase-0-verification`. The CI runs caught
-four defects that local Linux runs could not: CRLF in generated contracts on
-Windows, an empty virtualenv on a fresh clone, a `file://` CORS refusal and
-absolute asset URLs that left the packaged window blank.
+All six jobs were green on `main` after the Phase 0 verification merge
+(`233a1a6`). The CI runs caught four defects that local Linux runs could not:
+CRLF in generated contracts on Windows, an empty virtualenv on a fresh clone, a
+`file://` CORS refusal and absolute asset URLs that left the packaged window
+blank.
 
 Planned additions: coverage gate (≥80%), nightly dependency audit.

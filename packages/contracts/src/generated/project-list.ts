@@ -9,16 +9,22 @@ export interface ProjectList {
   total: number;
   limit: number;
   offset: number;
+  query?: string | null;
 }
 export interface Project {
-  title: string;
+  name: string;
   description?: string;
-  language?: 'en' | 'ar';
+  main_subject?: string;
+  presentation_language?: 'en' | 'ar' | 'mixed';
+  interface_language?: 'en' | 'ar';
   target_audience?: string;
-  duration_days?: number;
+  training_level?: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+  training_days?: number;
+  location?: string;
   id: string;
   status?: 'draft' | 'in_progress' | 'complete';
   schema_version?: string;
   created_at: string;
   updated_at: string;
+  last_opened_at?: string | null;
 }
