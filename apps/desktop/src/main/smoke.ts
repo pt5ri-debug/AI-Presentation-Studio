@@ -84,6 +84,15 @@ interface RendererProbe {
 
 const RENDERER_SCRIPT = `(async () => {
   const config = await window.aps.getRuntimeConfig();
+  const waitForHeading = async (timeoutMs) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const heading = document.querySelector("h1");
+      if (heading && heading.textContent.trim()) return heading.textContent;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return document.querySelector("h1")?.textContent ?? "";
+  };
   const call = async (path, withToken) => {
     const headers = withToken ? { "x-app-token": config.appToken } : {};
     try {
@@ -97,7 +106,7 @@ const RENDERER_SCRIPT = `(async () => {
     bridge: typeof window.aps.getRuntimeConfig === "function",
     title: document.title,
     dir: document.documentElement.dir,
-    heading: document.querySelector("h1")?.textContent ?? "",
+    heading: await waitForHeading(5000),
     health: await call("/health", true),
     unauthorized: await call("/api/v1/projects", false),
     authorized: await call("/api/v1/projects", true),

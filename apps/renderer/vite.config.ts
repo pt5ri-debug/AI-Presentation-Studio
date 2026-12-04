@@ -42,6 +42,9 @@ function devContentSecurityPolicy(): Plugin {
 }
 
 export default defineConfig({
+  // The packaged window loads the bundle from file://, so asset URLs must be
+  // relative; "/assets/..." resolves to the filesystem root and renders blank.
+  base: "./",
   plugins: [react(), devContentSecurityPolicy()],
   server: {
     host: "127.0.0.1",
