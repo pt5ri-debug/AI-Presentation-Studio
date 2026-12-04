@@ -106,9 +106,11 @@ ignores the key, so the same manifest works on older versions.
 npm run dev
 ```
 
-`scripts/dev.mjs` starts the backend on a free loopback port, waits for
-`/health/live`, starts the Vite dev server and launches Electron with the API
-URL and application token injected through the environment.
+Run it from the repository root. `scripts/dev.mjs` starts the backend on a free
+loopback port, waits for `/health/live`, starts the Vite dev server, waits for it,
+builds the desktop bundle and launches Electron with the API URL and application
+token injected through the environment. Arguments are forwarded to Electron, so
+containers without a Chromium sandbox can use `npm run dev -- --no-sandbox`.
 
 To work on the interface in a plain browser (no Electron), run the backend and
 then the Vite dev server; Vite proxies `/api` and `/health` to
@@ -141,6 +143,7 @@ The backend prints its URL and writes its API token to `<data-dir>/app_token`
 
 ```bash
 npm test                 # desktop + renderer + contracts (Vitest)
+npm run test:scripts     # dev orchestrator platform logic (node:test)
 npm run backend:test     # Pytest (backend), includes the real-server smoke suite
 npm run typecheck        # TypeScript, all workspaces
 npm run lint             # ruff check + format check

@@ -58,6 +58,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:scripts
       - run: npm run build
 
   contracts:
@@ -129,4 +130,5 @@ jobs:
         run: python -m pytest
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:scripts
       - run: npm run build

@@ -15,6 +15,7 @@ lifecycle, HTTP, SQLite and text direction.
 | Contract drift | Vitest | `packages/contracts/tests` |
 | Backend over real HTTP | Pytest (spawns `python run.py`) | `backend/tests/test_smoke_server.py` |
 | Desktop end-to-end | Electron smoke modes | `apps/desktop/src/main/smoke.ts`, `apps/desktop/scripts/smoke.mjs` |
+| Dev orchestrator | node:test | `scripts/dev-platform.test.mjs` |
 | Lint / types | ruff, tsc | CI |
 
 ## 2. Current coverage (Phase 1)
@@ -25,7 +26,8 @@ lifecycle, HTTP, SQLite and text direction.
 | `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
 | `apps/renderer/tests` | 34 | i18n completeness, preferences, API client (queries, verbs, 204, errors), App flows, project workflows, search, RTL, theme persistence |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
-| **Total** | **160** | |
+| `scripts/dev-platform.test.mjs` | 9 | npm/Electron command resolution per platform, process-tree termination |
+| **Total** | **169** | |
 
 Commands:
 

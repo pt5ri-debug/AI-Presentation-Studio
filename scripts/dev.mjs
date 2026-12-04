@@ -3,12 +3,19 @@
  * Development orchestrator: starts the FastAPI backend on a free loopback port,
  * waits until it is healthy, then launches the Vite dev server and Electron with
  * the backend URL and application token wired through the environment.
+ *
+ * Run it from the repository root: `npm run dev`.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { electronBinary, killTree, npmInvocation } from "./dev-platform.mjs";
+
+const require = createRequire(import.meta.url);
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const backendDir = join(repoRoot, "backend");
@@ -45,7 +52,7 @@ function freePort() {
   });
 }
 
-async function waitForHealth(url, timeoutMs = 30_000) {
+async function waitForUrl(url, { label = url, timeoutMs = 60_000 } = {}) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -54,11 +61,11 @@ async function waitForHealth(url, timeoutMs = 30_000) {
         return;
       }
     } catch {
-      // Backend is still starting.
+      // Still starting.
     }
     await new Promise((done) => setTimeout(done, 250));
   }
-  throw new Error(`Backend did not become healthy at ${url}`);
+  throw new Error(`${label} did not become reachable at ${url}`);
 }
 
 function readToken(path, timeoutMs = 10_000) {
@@ -75,11 +82,19 @@ function readToken(path, timeoutMs = 10_000) {
   throw new Error(`Timed out waiting for ${path}`);
 }
 
-function launch(name, command, args, options = {}) {
-  const child = spawn(command, args, { stdio: "inherit", ...options });
+function track(child) {
   children.add(child);
+  child.on("exit", () => children.delete(child));
+  return child;
+}
+
+function launch(name, command, args, options = {}) {
+  const child = track(spawn(command, args, { stdio: "inherit", ...options }));
+  child.on("error", (error) => {
+    log(`${name} could not start: ${error.message}`);
+    void shutdown(1);
+  });
   child.on("exit", (code) => {
-    children.delete(child);
     if (!shuttingDown && name !== "electron") {
       log(`${name} exited with code ${code}; shutting down.`);
       void shutdown(code ?? 1);
@@ -88,18 +103,37 @@ function launch(name, command, args, options = {}) {
   return child;
 }
 
+/** Runs a build step to completion; a non-zero exit aborts the orchestration. */
+function runOnce(name, command, args, options = {}) {
+  return new Promise((resolveRun, reject) => {
+    const child = track(spawn(command, args, { stdio: "inherit", ...options }));
+    child.on("error", (error) => reject(new Error(`${name} could not start: ${error.message}`)));
+    child.on("exit", (code) => {
+      if (code === 0) {
+        resolveRun();
+      } else {
+        reject(new Error(`${name} exited with code ${code}`));
+      }
+    });
+  });
+}
+
 async function shutdown(code = 0) {
   if (shuttingDown) {
     return;
   }
   shuttingDown = true;
   for (const child of children) {
-    child.kill("SIGTERM");
+    killTree(child, { spawn });
   }
   setTimeout(() => process.exit(code), 500);
 }
 
 async function main() {
+  if (resolve(process.cwd()) !== repoRoot) {
+    log(`note: start from the repository root (${repoRoot})`);
+  }
+
   const port = await freePort();
   const healthUrl = `http://127.0.0.1:${port}/health/live`;
   const apiBaseUrl = `http://127.0.0.1:${port}`;
@@ -121,30 +155,55 @@ async function main() {
     },
   });
 
-  await waitForHealth(healthUrl);
+  await waitForUrl(healthUrl, { label: "backend" });
   const token = readToken(join(dataDir, "app_token"));
   log("backend healthy; starting renderer and desktop shell");
 
   const rendererUrl = `http://127.0.0.1:${RENDERER_PORT}`;
-  launch("renderer", "npm", ["run", "dev", "-w", "@aps/renderer", "--", "--port", String(RENDERER_PORT)], {
+  const renderer = npmInvocation([
+    "run",
+    "dev",
+    "-w",
+    "@aps/renderer",
+    "--",
+    "--port",
+    String(RENDERER_PORT),
+    "--strictPort",
+  ]);
+  launch("renderer", renderer.command, renderer.args, {
     cwd: repoRoot,
+    shell: renderer.shell,
     env: { ...process.env, VITE_API_BASE_URL: apiBaseUrl, VITE_APP_TOKEN: token },
   });
 
-  launch("desktop-build", "npm", ["run", "build", "-w", "@aps/desktop"], { cwd: repoRoot });
-
-  await new Promise((done) => setTimeout(done, 1_500));
-
-  launch("electron", "npx", ["electron", join("apps", "desktop", "dist", "main", "main.cjs")], {
+  const build = npmInvocation(["run", "build", "-w", "@aps/desktop"]);
+  await runOnce("desktop build", build.command, build.args, {
     cwd: repoRoot,
-    env: {
-      ...process.env,
-      APS_RENDERER_URL: rendererUrl,
-      // Reuse the backend above instead of spawning a second one.
-      APS_API_BASE_URL: apiBaseUrl,
-      APS_APP_TOKEN: token,
-    },
+    shell: build.shell,
   });
+
+  await waitForUrl(rendererUrl, { label: "renderer" });
+
+  // Extra arguments are forwarded to Electron, e.g. `npm run dev -- --no-sandbox`.
+  const electronArgs = [
+    join("apps", "desktop", "dist", "main", "main.cjs"),
+    ...process.argv.slice(2),
+  ];
+  launch(
+    "electron",
+    electronBinary(repoRoot, { loadPackage: () => require("electron") }),
+    electronArgs,
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        APS_RENDERER_URL: rendererUrl,
+        // Reuse the backend above instead of spawning a second one.
+        APS_API_BASE_URL: apiBaseUrl,
+        APS_APP_TOKEN: token,
+      },
+    },
+  );
 
   process.on("SIGINT", () => void shutdown(0));
   process.on("SIGTERM", () => void shutdown(0));
