@@ -1,4 +1,4 @@
-import type { Project, ProjectCreate, ProjectList, ErrorResponse } from "@aps/contracts";
+import type { Project, ProjectCreate, ProjectList, ProjectUpdate, ErrorResponse } from "@aps/contracts";
 
 export interface ApiClientConfig {
   baseUrl: string;
@@ -22,6 +22,15 @@ export interface MetaInfo {
   supported_languages: string[];
   ai_tasks: string[];
   ai_provider_kinds: string[];
+}
+
+export type ProjectSort = "updated" | "created" | "name" | "recent";
+
+export interface ProjectQuery {
+  search?: string;
+  sort?: ProjectSort;
+  limit?: number;
+  offset?: number;
 }
 
 export class ApiError extends Error {
@@ -59,14 +68,51 @@ export class ApiClient {
     return this.request<MetaInfo>("/api/v1/meta");
   }
 
-  async listProjects(): Promise<ProjectList> {
-    return this.request<ProjectList>("/api/v1/projects");
+  async listProjects(query: ProjectQuery = {}): Promise<ProjectList> {
+    const params = new URLSearchParams();
+    if (query.search) {
+      params.set("search", query.search);
+    }
+    if (query.sort) {
+      params.set("sort", query.sort);
+    }
+    if (query.limit !== undefined) {
+      params.set("limit", String(query.limit));
+    }
+    if (query.offset !== undefined) {
+      params.set("offset", String(query.offset));
+    }
+    const suffix = params.size > 0 ? `?${params.toString()}` : "";
+    return this.request<ProjectList>(`/api/v1/projects${suffix}`);
+  }
+
+  async getProject(projectId: string): Promise<Project> {
+    return this.request<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}`);
   }
 
   async createProject(payload: ProjectCreate): Promise<Project> {
     return this.request<Project>("/api/v1/projects", {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  }
+
+  async updateProject(projectId: string, payload: ProjectUpdate): Promise<Project> {
+    return this.request<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async openProject(projectId: string): Promise<Project> {
+    return this.request<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}/open`, {
+      method: "POST",
+    });
+  }
+
+  async duplicateProject(projectId: string): Promise<Project> {
+    return this.request<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}/duplicate`, {
+      method: "POST",
     });
   }
 

@@ -46,10 +46,19 @@ apps/desktop/src
   preload/   preload.ts
   shared/    ipc.ts (channel names + payload types)
 apps/renderer/src
-  api/       typed HTTP client
-  components/ Header, ProjectForm, ProjectList
-  i18n/      en/ar dictionaries, direction helpers
-  styles/    design tokens + layout
+  api/       typed HTTP client (ApiClient, ApiError, query/sort types)
+  components/
+    layout/  Sidebar, TopBar
+    dashboard/  DashboardView (stats, recent projects)
+    projects/   ProjectsView, ProjectCard, ProjectFormDialog,
+                ProjectDetailsDialog, ConfirmDeleteDialog
+    settings/   SettingsView (theme, language, backend info)
+    ui/         Button, Dialog, Field, EmptyState, StatusPill, Toast, Icons
+  hooks/     useProjectList, useRecentProjects, useBackendHealth, useDebouncedValue
+  state/     preferences (theme + locale) persistence and document application
+  i18n/      en/ar dictionaries, direction helpers, date formatting
+  runtime.ts preload bridge access (runtime config, folder picker)
+  styles/    design tokens, light/dark themes, logical-property layout
 packages/contracts
   schemas/   JSON Schema exported from Pydantic
   src/generated/  TypeScript interfaces (do not edit)
@@ -89,7 +98,45 @@ Dependency direction is strictly inward: `api → services → domain → db/cor
 * `before-quit` defers shutdown until the backend exits, preventing orphaned
   Python processes on Windows.
 
-## 5. Contracts
+### IPC surface
+
+The renderer holds no privileges beyond these two channels; both reject extra
+arguments and untrusted sender frames:
+
+| Channel | Payload | Purpose |
+| --- | --- | --- |
+| `runtime:config` | `RuntimeConfigPayload` | API base URL, application token, platform, version |
+| `dialog:choose-directory` | none | native folder picker; returns the chosen path or `null` |
+
+`dialog:choose-directory` (`apps/desktop/src/main/dialogs.ts`) is the only path
+by which the renderer learns about the filesystem, and it only ever receives a
+path string the user explicitly picked.
+
+## 5. Renderer composition
+
+```
+App
+├── Sidebar            navigation, backend status, version
+├── TopBar             page title, language switch, theme toggle
+├── view               DashboardView | ProjectsView | SettingsView
+├── dialogs            ProjectFormDialog | ProjectDetailsDialog | ConfirmDeleteDialog
+└── Toast              success/error feedback
+```
+
+* `App` owns view selection, search/sort state, the open dialog and the toast.
+* Data flows through hooks (`useProjectList`, `useRecentProjects`,
+  `useBackendHealth`); every mutation calls the API and then refetches, so the
+  SQLite store stays the single source of truth.
+* `ApiClient` is the only module that talks HTTP; it maps error envelopes to
+  `ApiError` and distinguishes network failures (`status === 0`).
+* Preferences (`theme`, `locale`) live in `localStorage` under `aps.preferences`,
+  are validated on read, and are applied to `<html>` (`data-theme`, `lang`,
+  `dir`) so CSS and screen readers follow the choice.
+* All copy comes from `i18n`; `en` and `ar` key sets must stay identical (tested).
+  Layout uses logical properties (`margin-inline-*`, `inset-inline-*`) so RTL
+  needs no per-component overrides.
+
+## 6. Contracts
 
 Pydantic models are the single source of truth:
 
@@ -100,7 +147,7 @@ Pydantic model → backend/scripts/export_schemas.py → packages/contracts/sche
 
 A Vitest test regenerates into a temp directory and fails on drift.
 
-## 6. Error handling and logging
+## 7. Error handling and logging
 
 * `AppError(code, message, status_code, details)` for expected failures.
 * Unhandled exceptions are logged with the request id and returned as a generic
@@ -108,15 +155,16 @@ A Vitest test regenerates into a temp directory and fails on drift.
 * Logging is structured JSON (`event`, `request_id`, `duration_ms`) with secret
   masking for tokens; log files rotate per app session (Phase 7).
 
-## 7. Data layer
+## 8. Data layer
 
 * SQLite in WAL mode, `foreign_keys=ON`, `busy_timeout` set, `row_factory=Row`.
 * `Database.connection()` yields autocommit connections; `transaction()` commits
   or rolls back.
-* `schema_migrations` records applied versions; `0001_initial.sql` creates
-  `projects`. New migrations are additive files.
+* `schema_migrations` records applied versions. `0001_initial.sql` created
+  `projects`; `0002_projects_v2.sql` rebuilds it with the Phase 1 fields
+  (see [DATA_MODEL.md](DATA_MODEL.md)). New migrations are additive files.
 
-## 8. Extensibility points
+## 9. Extensibility points
 
 | Concern | Extension point |
 | --- | --- |
@@ -126,7 +174,8 @@ A Vitest test regenerates into a temp directory and fails on drift.
 | Exporters | `PPTXExporter`, `PDFExporter` behind a common interface |
 | UI screens | Renderer route table; each screen owns its API client calls |
 
-## 9. Deliberate non-goals in Phase 0
+## 10. Deliberate non-goals in Phase 1
 
-No AI calls, no PPTX/PDF generation, no installer. Contracts and seams exist so
-these land without restructuring.
+No AI calls, no PPTX/PDF generation, no installer, no application menu or window
+state persistence yet. Contracts and seams exist so these land without
+restructuring.

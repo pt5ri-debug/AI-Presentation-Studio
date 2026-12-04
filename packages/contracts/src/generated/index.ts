@@ -11,4 +11,5 @@ export type { ProviderHealth } from './ai-provider-health';
 export type { ErrorResponse } from './error';
 export type { ProjectCreate } from './project-create';
 export type { ProjectList } from './project-list';
+export type { ProjectUpdate } from './project-update';
 export type { Project } from './project';

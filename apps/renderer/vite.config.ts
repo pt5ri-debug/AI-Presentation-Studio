@@ -41,6 +41,12 @@ function devContentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * Browser-based development (`vite` in a plain browser) proxies the local API so
+ * the page and the API share an origin and no CORS entry is needed.
+ */
+const backendOrigin = process.env.VITE_BACKEND_ORIGIN ?? "http://127.0.0.1:8756";
+
 export default defineConfig({
   // The packaged window loads the bundle from file://, so asset URLs must be
   // relative; "/assets/..." resolves to the filesystem root and renders blank.
@@ -51,6 +57,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: [".prod-runtime.all-hands.dev", "localhost", "127.0.0.1"],
+    proxy: {
+      "/api": { target: backendOrigin, changeOrigin: false },
+      "/health": { target: backendOrigin, changeOrigin: false },
+    },
   },
   build: {
     outDir: "dist",

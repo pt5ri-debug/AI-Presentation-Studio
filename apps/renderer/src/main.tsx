@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
 
   createRoot(container).render(
     <StrictMode>
-      <App client={client} />
+      <App client={client} platform={runtime.platform} appVersion={runtime.appVersion} />
     </StrictMode>,
   );
 }

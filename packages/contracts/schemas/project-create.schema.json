@@ -2,7 +2,7 @@
   "additionalProperties": false,
   "description": "Payload accepted when creating a training project.",
   "properties": {
-    "title": {
+    "name": {
       "maxLength": 200,
       "minLength": 1,
       "type": "string"
@@ -12,7 +12,21 @@
       "maxLength": 4000,
       "type": "string"
     },
-    "language": {
+    "main_subject": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "presentation_language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "interface_language": {
       "default": "en",
       "enum": [
         "en",
@@ -25,15 +39,30 @@
       "maxLength": 500,
       "type": "string"
     },
-    "duration_days": {
-      "default": 1,
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "training_days": {
+      "default": 5,
       "maximum": 60,
       "minimum": 1,
       "type": "integer"
+    },
+    "location": {
+      "default": "",
+      "maxLength": 1000,
+      "type": "string"
     }
   },
   "required": [
-    "title"
+    "name"
   ],
   "type": "object",
   "title": "ProjectCreate",

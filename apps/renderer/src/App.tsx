@@ -1,146 +1,357 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Project, ProjectCreate } from "@aps/contracts";
+import type { Project, ProjectCreate, ProjectUpdate } from "@aps/contracts";
 
-import { ApiClient, ApiError, type HealthStatus } from "./api/client";
-import { Header, type BackendStatus } from "./components/Header";
-import { ProjectForm } from "./components/ProjectForm";
-import { ProjectList } from "./components/ProjectList";
-import { directionFor, translate, type Locale } from "./i18n";
+import { ApiClient, ApiError, type ProjectSort } from "./api/client";
+import { DashboardView } from "./components/dashboard/DashboardView";
+import { Sidebar, type View } from "./components/layout/Sidebar";
+import { TopBar } from "./components/layout/TopBar";
+import { ConfirmDeleteDialog } from "./components/projects/ConfirmDeleteDialog";
+import { ProjectDetailsDialog } from "./components/projects/ProjectDetailsDialog";
+import { ProjectFormDialog, type FormMode } from "./components/projects/ProjectFormDialog";
+import { ProjectsView } from "./components/projects/ProjectsView";
+import { SettingsView } from "./components/settings/SettingsView";
+import { Button } from "./components/ui/Button";
+import { Toast, type ToastMessage, type ToastTone } from "./components/ui/Toast";
+import {
+  useBackendHealth,
+  useDebouncedValue,
+  useProjectList,
+  useRecentProjects,
+} from "./hooks/useProjects";
+import { translate, type Locale } from "./i18n";
+import {
+  applyPreferences,
+  loadPreferences,
+  savePreferences,
+  type Preferences,
+  type Theme,
+} from "./state/preferences";
 
-interface AppProps {
+export interface AppProps {
   client: ApiClient;
-  initialLocale?: Locale;
+  /** Platform label reported by the desktop shell (e.g. "win32"). */
+  platform?: string;
+  /** Shell version; the backend version wins once health responds. */
+  appVersion?: string;
+  /** Injected in tests so a case starts from a known theme and language. */
+  initialPreferences?: Preferences;
+  storage?: Storage;
 }
 
-type BackendState = { kind: "checking" } | { kind: "online"; health: HealthStatus } | { kind: "offline"; message: string };
+type DialogState =
+  | { kind: "none" }
+  | { kind: "form"; mode: FormMode; project: Project | null }
+  | { kind: "delete"; project: Project }
+  | { kind: "details"; project: Project };
 
-export function App({ client, initialLocale = "en" }: AppProps) {
-  const [locale, setLocale] = useState<Locale>(initialLocale);
-  const [backend, setBackend] = useState<BackendState>({ kind: "checking" });
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+const VIEW_TITLE_KEY: Record<View, string> = {
+  dashboard: "dashboardTitle",
+  projects: "projectsTitle",
+  settings: "settingsTitle",
+};
+
+const VIEW_SUBTITLE_KEY: Record<View, string> = {
+  dashboard: "dashboardSubtitle",
+  projects: "projectsSubtitle",
+  settings: "settingsSubtitle",
+};
+
+export function App({
+  client,
+  platform = "web",
+  appVersion: shellVersion = "—",
+  initialPreferences,
+  storage,
+}: AppProps) {
+  const [preferences, setPreferences] = useState<Preferences>(
+    () => initialPreferences ?? loadPreferences(storage),
+  );
+  const [view, setView] = useState<View>("dashboard");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<ProjectSort>("updated");
+  const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const t = useMemo(() => (key: string) => translate(locale, key), [locale]);
+  const locale = preferences.locale;
+  const t = useCallback(
+    (key: string, values?: Record<string, string | number>) => translate(locale, key, values),
+    [locale],
+  );
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = directionFor(locale);
-  }, [locale]);
-
-  const refresh = useCallback(async () => {
-    setBackend({ kind: "checking" });
-    try {
-      const health = await client.health();
-      const list = await client.listProjects();
-      setBackend({ kind: "online", health });
-      setProjects(list.items);
-      setTotal(list.total);
-    } catch (error) {
-      setBackend({
-        kind: "offline",
-        message: error instanceof Error ? error.message : String(error),
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [client]);
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const projects = useProjectList(client, { search: debouncedSearch, sort, limit: 200 });
+  const recent = useRecentProjects(client, 5);
+  const { status, schema, refresh: refreshHealth } = useBackendHealth(client);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    applyPreferences(preferences);
+    savePreferences(preferences, storage);
+  }, [preferences, storage]);
 
-  const handleCreate = async (payload: ProjectCreate) => {
-    setBusy(true);
+  useEffect(() => {
+    document.title = `${translate(locale, VIEW_TITLE_KEY[view])} · ${translate(locale, "appName")}`;
+  }, [locale, view]);
+
+  const notify = useCallback((tone: ToastTone, message: string) => {
+    setToast({ id: Date.now(), tone, message });
+  }, []);
+
+  const reloadAll = useCallback(async () => {
+    await Promise.all([projects.reload(), recent.reload()]);
+  }, [projects, recent]);
+
+  const closeDialog = useCallback(() => {
+    setDialog({ kind: "none" });
     setFormError(null);
-    try {
-      const created = await client.createProject(payload);
-      setProjects((current) => [created, ...current]);
-      setTotal((current) => current + 1);
-    } catch (error) {
-      const code = error instanceof ApiError ? ` (${error.code})` : "";
-      setFormError(`${translate(locale, "formError")}${code}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  }, []);
 
-  const handleDelete = async (projectId: string) => {
-    try {
-      await client.deleteProject(projectId);
-      setProjects((current) => current.filter((project) => project.id !== projectId));
-      setTotal((current) => Math.max(0, current - 1));
-    } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : translate(locale, "formError"));
-    }
-  };
+  const describeError = useCallback(
+    (error: unknown, fallbackKey: string): string => {
+      if (error instanceof ApiError) {
+        return error.isNetworkError ? t("networkError") : error.message;
+      }
+      return error instanceof Error ? error.message : t(fallbackKey);
+    },
+    [t],
+  );
 
-  const status: BackendStatus =
-    backend.kind === "online"
-      ? { kind: "online", version: backend.health.version }
-      : backend.kind === "offline"
-        ? { kind: "offline", message: backend.message }
-        : { kind: "checking" };
+  const handleCreate = useCallback(
+    async (payload: ProjectCreate) => {
+      setBusy(true);
+      setFormError(null);
+      try {
+        await client.createProject(payload);
+        closeDialog();
+        notify("success", t("createdSuccess"));
+        setView("projects");
+        await reloadAll();
+      } catch (error) {
+        setFormError(describeError(error, "saveFailed"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [client, closeDialog, describeError, notify, reloadAll, t],
+  );
+
+  const handleUpdate = useCallback(
+    async (project: Project, payload: ProjectUpdate, mode: FormMode) => {
+      setBusy(true);
+      setFormError(null);
+      try {
+        const updated = await client.updateProject(project.id, payload);
+        closeDialog();
+        notify("success", t(mode === "rename" ? "renamedSuccess" : "updatedSuccess"));
+        await reloadAll();
+        if (dialog.kind === "details") {
+          setDialog({ kind: "details", project: updated });
+        }
+      } catch (error) {
+        setFormError(describeError(error, "saveFailed"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [client, closeDialog, describeError, dialog.kind, notify, reloadAll, t],
+  );
+
+  const handleDuplicate = useCallback(
+    async (project: Project) => {
+      try {
+        await client.duplicateProject(project.id);
+        notify("success", t("duplicatedSuccess"));
+        await reloadAll();
+      } catch (error) {
+        notify("error", describeError(error, "duplicateFailed"));
+      }
+    },
+    [client, describeError, notify, reloadAll, t],
+  );
+
+  const handleDelete = useCallback(
+    async (project: Project) => {
+      setBusy(true);
+      try {
+        await client.deleteProject(project.id);
+        closeDialog();
+        notify("success", t("deletedSuccess"));
+        await reloadAll();
+      } catch (error) {
+        notify("error", describeError(error, "deleteFailed"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [client, closeDialog, describeError, notify, reloadAll, t],
+  );
+
+  const handleOpen = useCallback(
+    async (project: Project) => {
+      try {
+        const opened = await client.openProject(project.id);
+        setDialog({ kind: "details", project: opened });
+        notify("success", t("openedSuccess"));
+        await reloadAll();
+      } catch (error) {
+        notify("error", describeError(error, "openFailed"));
+      }
+    },
+    [client, describeError, notify, reloadAll, t],
+  );
+
+  const openForm = useCallback((mode: FormMode, project: Project | null) => {
+    setFormError(null);
+    setDialog({ kind: "form", mode, project });
+  }, []);
+
+  const totalDays = useMemo(
+    () => projects.items.reduce((sum, project) => sum + (project.training_days ?? 0), 0),
+    [projects.items],
+  );
+
+  const offline = status.kind === "offline";
+  const appVersion = status.kind === "online" ? status.version : shellVersion;
+
+  const changeTheme = (theme: Theme) => setPreferences((current) => ({ ...current, theme }));
+  const changeLocale = (next: Locale) => setPreferences((current) => ({ ...current, locale: next }));
 
   return (
     <div className="app-shell">
-      <Header
+      <Sidebar
         locale={locale}
-        onLocaleChange={setLocale}
+        view={view}
         status={status}
-        appVersion={backend.kind === "online" ? backend.health.version : "0.1.0"}
+        appVersion={appVersion}
+        onNavigate={setView}
       />
 
-      <main className="app-main">
-        {backend.kind === "offline" && (
-          <section className="banner banner-error" role="alert">
-            <div>
-              <strong>{t("offlineHint")}</strong>
-              <p className="banner-detail">{backend.message}</p>
+      <div className="app-main">
+        <TopBar
+          locale={locale}
+          title={t(VIEW_TITLE_KEY[view])}
+          subtitle={t(VIEW_SUBTITLE_KEY[view])}
+          theme={preferences.theme}
+          onLocaleChange={changeLocale}
+          onThemeChange={changeTheme}
+        />
+
+        <main className="app-content">
+          {offline ? (
+            <div className="banner banner-error" role="alert">
+              <div>
+                <strong>{t("offlineTitle")}</strong>
+                <p className="banner-detail">{t("offlineBody")}</p>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  void refreshHealth();
+                  void reloadAll();
+                }}
+              >
+                {t("retry")}
+              </Button>
             </div>
-            <button type="button" className="ghost" onClick={() => void refresh()}>
-              {t("retry")}
-            </button>
-          </section>
-        )}
+          ) : null}
 
-        {backend.kind === "online" && backend.health.status === "degraded" && (
-          <section className="banner banner-warning" role="status">
-            <strong>{t("statusDegraded")}</strong>
-          </section>
-        )}
+          {view === "dashboard" ? (
+            <DashboardView
+              locale={locale}
+              totalProjects={projects.total}
+              totalDays={totalDays}
+              recent={recent.items}
+              recentLoading={recent.loading}
+              recentError={offline ? null : recent.error}
+              offline={offline}
+              onNew={() => openForm("create", null)}
+              onOpen={(project) => void handleOpen(project)}
+              onViewAll={() => setView("projects")}
+              onRetry={() => {
+                void recent.reload();
+                void refreshHealth();
+              }}
+            />
+          ) : null}
 
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <h2>{t("projects")}</h2>
-              <p>{t("projectsHint")}</p>
-            </div>
-            <span className="panel-counter">
-              {t("totalProjects")}: {total}
-            </span>
-          </div>
+          {view === "projects" ? (
+            <ProjectsView
+              locale={locale}
+              list={projects}
+              search={search}
+              sort={sort}
+              offline={offline}
+              onSearchChange={setSearch}
+              onSortChange={setSort}
+              onNew={() => openForm("create", null)}
+              onRetry={() => void projects.reload()}
+              onOpen={(project) => void handleOpen(project)}
+              onEdit={(project) => openForm("edit", project)}
+              onDuplicate={(project) => void handleDuplicate(project)}
+              onDelete={(project) => setDialog({ kind: "delete", project })}
+            />
+          ) : null}
 
-          <ProjectForm locale={locale} busy={busy} error={formError} onSubmit={handleCreate} />
+          {view === "settings" ? (
+            <SettingsView
+              locale={locale}
+              theme={preferences.theme}
+              status={status}
+              schema={schema}
+              appVersion={appVersion}
+              platform={platform}
+              apiBaseUrl={client.baseUrl}
+              onThemeChange={changeTheme}
+              onLocaleChange={changeLocale}
+            />
+          ) : null}
+        </main>
+      </div>
 
-          {loading ? (
-            <p className="empty-state">{t("loading")}</p>
-          ) : (
-            <ProjectList locale={locale} projects={projects} onDelete={handleDelete} />
-          )}
-        </section>
-      </main>
+      {dialog.kind === "form" ? (
+        <ProjectFormDialog
+          mode={dialog.mode}
+          project={dialog.project}
+          locale={locale}
+          busy={busy}
+          error={formError}
+          onCancel={closeDialog}
+          onCreate={(payload) => void handleCreate(payload)}
+          onUpdate={(payload) => {
+            if (dialog.project) {
+              void handleUpdate(dialog.project, payload, dialog.mode);
+            }
+          }}
+        />
+      ) : null}
 
-      <footer className="app-footer">
-        <span>{t("phase")}</span>
-        {backend.kind === "online" && (
-          <span>
-            {t("schema")} {backend.health.migrations.join(", ")} · {backend.health.environment}
-          </span>
-        )}
-      </footer>
+      {dialog.kind === "delete" ? (
+        <ConfirmDeleteDialog
+          project={dialog.project}
+          locale={locale}
+          busy={busy}
+          onCancel={closeDialog}
+          onConfirm={() => void handleDelete(dialog.project)}
+        />
+      ) : null}
+
+      {dialog.kind === "details" ? (
+        <ProjectDetailsDialog
+          project={dialog.project}
+          locale={locale}
+          onClose={closeDialog}
+          onEdit={(project) => openForm("edit", project)}
+          onRename={(project) => openForm("rename", project)}
+          onDuplicate={(project) => {
+            closeDialog();
+            void handleDuplicate(project);
+          }}
+          onDelete={(project) => setDialog({ kind: "delete", project })}
+        />
+      ) : null}
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} dismissLabel={t("dismiss")} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 
 import { IPC_CHANNELS, assertNoArguments, type RuntimeConfigPayload } from "../shared/ipc";
 import { ManagedBackend, buildBackendCommand } from "./backend";
+import { chooseDirectory } from "./dialogs";
 import {
   buildRuntimePayload,
   isTrustedSender,
@@ -192,6 +193,14 @@ async function bootstrap(): Promise<void> {
       throw new Error("Untrusted renderer requested runtime configuration.");
     }
     return payload;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.chooseDirectory, async (event, ...args: unknown[]) => {
+    assertNoArguments(args);
+    if (!isTrustedSender(event.senderFrame?.url, activePolicy)) {
+      throw new Error("Untrusted renderer requested a directory dialog.");
+    }
+    return chooseDirectory(dialog, app.getPath("documents"));
   });
 
   if (!DEV_SERVER_URL) {

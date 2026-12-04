@@ -28,7 +28,7 @@ integration, live presentation delivery.
 
 | ID | Requirement | Phase | Status |
 | --- | --- | --- | --- |
-| FR-1 | Create, list, open and delete training projects with title, description, audience, language and duration in days. | 0–2 | Partly (create/list/delete) |
+| FR-1 | Create, list, open, edit, rename, duplicate and delete training projects with name, description, subject, audience, training level, presentation/interface language and duration in days; search and sort the list. | 0–1 | **Met (Phase 1)** |
 | FR-2 | Multi-day training planner: per-day themes, sequencing, time budgets. | 2 | Planned |
 | FR-3 | Topic and subtopic tree with ordering and coverage tracking. | 2 | Planned |
 | FR-4 | AI content generation for outline, slide content and explanations with schema-validated output. | 3–4 | Planned |
@@ -43,7 +43,7 @@ integration, live presentation delivery.
 | FR-13 | PDF export with fonts embedded and correct text direction. | 5–7 | Planned |
 | FR-14 | Slide preview and editing before export. | 6 | Planned |
 | FR-15 | Content and design QA: overflow, overlap, missing assets, contrast, RTL/LTR correctness. | 6 | Planned |
-| FR-16 | Local project storage (SQLite + project assets) with migrations and backup/restore. | 0–2 | Partly (schema + projects) |
+| FR-16 | Local project storage (SQLite + project assets) with migrations and backup/restore. | 0–2 | Partly (schema v2 + projects; assets and backup in Phase 2) |
 | FR-17 | Hybrid AI provider management: local Ollama plus cloud adapters, per-task routing, health checks, consent gates. | 3 | Contracts only |
 
 ## 5. Non-functional requirements
@@ -74,6 +74,25 @@ integration, live presentation delivery.
 8. Automated tests: 62 backend, 20 desktop, 18 renderer, 2 contracts — all passing.
 9. Documentation set exists: README, AGENTS, SRS, ARCHITECTURE, DATA_MODEL,
    AI_ROUTING, SLIDE_DESIGN, SECURITY, TEST_PLAN, ROADMAP.
+
+## 6a. Phase 1 acceptance criteria (met)
+
+1. The desktop application offers a dashboard (totals, last opened, recent
+   projects), a project workspace and a settings screen.
+2. Projects can be created, edited, renamed, duplicated, opened and deleted from
+   the UI; deletion requires confirmation.
+3. The project list supports server-side search (name, subject, description) and
+   four sort orders, with pagination metadata.
+4. Schema v2 stores name, description, subject, audience, training level,
+   training days, presentation/interface language, location, status and
+   timestamps; migration `0002` upgrades existing rows.
+5. The interface is fully bilingual: English LTR and Arabic RTL, with identical
+   key sets and no hard-coded strings in components.
+6. Light, dark and system themes are available and persisted per user.
+7. The native folder picker is the only filesystem surface exposed to the
+   renderer, and it returns a path string only.
+8. Every screen handles loading, empty, error and offline states.
+9. Automated tests: 87 backend, 37 desktop, 34 renderer, 2 contracts — all green.
 
 ## 7. Final acceptance (Phase 7)
 

@@ -28,20 +28,32 @@ Verification outcome (branch `feature/phase-0-verification`):
 * Open: the Windows GUI run and the full-window smoke must be executed on the
   target machine (checklist in TEST_PLAN.md).
 
-## Phase 1 — Desktop application hardening
+## Phase 1 — Desktop application (complete)
 
-* Application menu, keyboard shortcuts, window state persistence.
-* Crash handling and a diagnostics screen (logs, backend status, versions).
-* Backend port/token retry and graceful recovery when Python fails to start.
-* Auto-update scaffolding decision (deferred to Phase 7).
-* Tests: IPC contracts, startup failure paths, window state.
+Deliverables: full project management in the desktop application — dashboard,
+project workspace with create/edit/rename/duplicate/open/delete, server-side
+search and four sort orders, schema v2 with migration `0002`, native folder
+picker over IPC, settings screen (light/dark/system theme, interface language,
+backend and schema information), complete English LTR / Arabic RTL interface,
+loading/empty/error/offline states, and 160 automated tests.
+
+Exit criteria: every project workflow works through the UI, the schema upgrades
+existing databases, both languages render correctly in both directions, and all
+suites, lint and typecheck pass.
+
+Deferred to a later phase (previously listed under Phase 1 hardening):
+
+* Application menu and keyboard shortcuts.
+* Window state persistence (size, position, maximised).
+* Diagnostics screen (log viewer, backend restart action).
+* Additional backend start retries and a recovery dialog when Python fails.
 
 ## Phase 2 — Training planner
 
 * Day planner (themes, timings), module/topic/subtopic tree with ordering.
 * Learning-objective drafts per day.
 * Project import/export (zip with manifest), duplicate project.
-* Migrations 0002+: `training_days`, `modules`, `topics`, `subtopics`, `objectives`.
+* Migrations 0003+: `training_days`, `modules`, `topics`, `subtopics`, `objectives`.
 * Tests: planner CRUD, ordering invariants, migration upgrades, round-trip export.
 
 ## Phase 3 — AI intelligence

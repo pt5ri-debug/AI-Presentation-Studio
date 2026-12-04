@@ -118,7 +118,7 @@ def test_health_is_public_and_reports_migrations(server: dict[str, Any]) -> None
     assert status == 200
     assert body["status"] == "ready"
     assert body["database"] is True
-    assert body["migrations"] == ["0001"]
+    assert body["migrations"] == ["0001", "0002"]
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["x-frame-options"] == "DENY"
     assert headers["x-request-id"]
@@ -149,16 +149,19 @@ def test_project_lifecycle_over_http(server: dict[str, Any]) -> None:
         token=token,
         method="POST",
         payload={
-            "title": "أساسيات الأمن السيبراني",
+            "name": "أساسيات الأمن السيبراني",
             "description": "Five day training programme",
-            "language": "ar",
+            "main_subject": "أمن الشبكات",
+            "presentation_language": "ar",
+            "interface_language": "ar",
             "target_audience": "IT staff",
-            "duration_days": 5,
+            "training_level": "beginner",
+            "training_days": 5,
         },
     )
     assert status == 201
-    assert created["language"] == "ar"
-    assert created["duration_days"] == 5
+    assert created["presentation_language"] == "ar"
+    assert created["training_days"] == 5
     project_id = created["id"]
 
     status, _, listing = _request(f"{base_url}/api/v1/projects", token=token)
@@ -168,7 +171,33 @@ def test_project_lifecycle_over_http(server: dict[str, Any]) -> None:
 
     status, _, fetched = _request(f"{base_url}/api/v1/projects/{project_id}", token=token)
     assert status == 200
-    assert fetched["title"] == created["title"]
+    assert fetched["name"] == created["name"]
+
+    status, _, updated = _request(
+        f"{base_url}/api/v1/projects/{project_id}",
+        token=token,
+        method="PUT",
+        payload={
+            "name": "أساسيات الأمن السيبراني — محدث",
+            "description": created["description"],
+            "main_subject": created["main_subject"],
+            "presentation_language": "ar",
+            "interface_language": "ar",
+            "target_audience": created["target_audience"],
+            "training_level": "beginner",
+            "training_days": 6,
+            "location": "",
+        },
+    )
+    assert status == 200
+    assert updated["name"].endswith("محدث")
+    assert updated["training_days"] == 6
+
+    status, _, duplicate = _request(
+        f"{base_url}/api/v1/projects/{project_id}/duplicate", token=token, method="POST"
+    )
+    assert status == 201
+    assert duplicate["id"] != project_id
 
     status, _, _ = _request(
         f"{base_url}/api/v1/projects/{project_id}", token=token, method="DELETE"
@@ -186,7 +215,7 @@ def test_invalid_payload_returns_structured_validation_error(server: dict[str, A
         f"{base_url}/api/v1/projects",
         token=server["token"],
         method="POST",
-        payload={"title": "", "duration_days": 0},
+        payload={"name": "", "training_days": 0},
     )
 
     assert status == 422

@@ -101,31 +101,92 @@ describe("ApiClient", () => {
     }
   });
 
+  it("builds list queries with search, sort and paging", async () => {
+    let receivedUrl = "";
+    const server = await startServer((request, response) => {
+      receivedUrl = request.url ?? "";
+      sendJson(response, 200, { items: [], total: 0, limit: 10, offset: 0, query: "net" });
+    });
+
+    try {
+      const client = new ApiClient({ baseUrl: server.url, token: "t" });
+      await client.listProjects({ search: "net", sort: "recent", limit: 10, offset: 20 });
+      const url = new URL(receivedUrl, "http://127.0.0.1");
+      expect(url.pathname).toBe("/api/v1/projects");
+      expect(url.searchParams.get("search")).toBe("net");
+      expect(url.searchParams.get("sort")).toBe("recent");
+      expect(url.searchParams.get("limit")).toBe("10");
+      expect(url.searchParams.get("offset")).toBe("20");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("sends updates, duplicates and opens with the right verbs", async () => {
+    const seen: string[] = [];
+    const server = await startServer((request, response) => {
+      seen.push(`${request.method} ${request.url}`);
+      sendJson(response, 200, { id: "abc", name: "x" });
+    });
+
+    try {
+      const client = new ApiClient({ baseUrl: server.url, token: "t" });
+      await client.updateProject("abc", { name: "x" });
+      await client.duplicateProject("abc");
+      await client.openProject("abc");
+      expect(seen).toEqual([
+        "PUT /api/v1/projects/abc",
+        "POST /api/v1/projects/abc/duplicate",
+        "POST /api/v1/projects/abc/open",
+      ]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("treats 204 responses as empty successes", async () => {
+    const server = await startServer((_request, response) => {
+      response.writeHead(204);
+      response.end();
+    });
+
+    try {
+      const client = new ApiClient({ baseUrl: server.url, token: "t" });
+      await expect(client.deleteProject("abc")).resolves.toBeUndefined();
+    } finally {
+      await server.close();
+    }
+  });
+
   it("creates projects with a JSON body", async () => {
     let receivedBody = "";
     const server = await startServer((_request, response, body) => {
       receivedBody = body;
       sendJson(response, 201, {
         id: "p1",
-        title: "Course",
-        language: "ar",
-        duration_days: 3,
+        name: "Course",
+        presentation_language: "ar",
+        training_days: 3,
         status: "draft",
-        schema_version: "1",
+        schema_version: "2",
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
+        last_opened_at: null,
       });
     });
 
     try {
       const client = new ApiClient({ baseUrl: server.url, token: "t" });
       const project = await client.createProject({
-        title: "Course",
-        language: "ar",
-        duration_days: 3,
+        name: "Course",
+        presentation_language: "ar",
+        training_days: 3,
       });
       expect(project.id).toBe("p1");
-      expect(JSON.parse(receivedBody)).toMatchObject({ title: "Course", language: "ar" });
+      expect(JSON.parse(receivedBody)).toMatchObject({
+        name: "Course",
+        presentation_language: "ar",
+      });
     } finally {
       await server.close();
     }

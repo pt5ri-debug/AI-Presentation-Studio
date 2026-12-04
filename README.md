@@ -5,18 +5,25 @@ presentations with AI assistance. The application plans a curriculum, generates
 scientific content, trainer notes, exercises, quizzes, diagrams and slide
 layouts, then exports PowerPoint and PDF.
 
-**Status: Phase 0 (foundation) complete and verified.** The desktop shell, local
-backend, shared contracts, documentation, CI and test suites are in place.
-Content generation, presentation rendering and packaging are planned in later
+**Status: Phase 1 (desktop application) complete.** Phase 0 delivered the shell,
+the local backend, contracts, CI and tests. Phase 1 turns that foundation into a
+usable desktop application: a dashboard, full project management (create, edit,
+rename, duplicate, open, delete, search, sort), a settings screen with theme and
+interface-language switching, English LTR and Arabic RTL throughout, and a
+native folder picker for project locations.
+
+AI content generation, presentation rendering and packaging arrive in later
 phases — see [ROADMAP.md](docs/ROADMAP.md).
 
 | Area | State |
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 72 backend, 34 desktop, 18 renderer, 2 contracts |
+| Tests | 85 backend, 37 desktop, 34 renderer, 2 contracts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
+| Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
+| Themes | light, dark, follow system (persisted) |
 | CI | `.github/workflows/ci.yml`, six jobs, all green |
 | Windows GUI runtime | **not yet verified** — see [TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification) |
 
@@ -36,13 +43,25 @@ React renderer (sandboxed) ──HTTP+token─────┘
 ```
 
 * `apps/desktop` — Electron main process, preload bridge, window hardening.
-* `apps/renderer` — React + TypeScript UI (English LTR / Arabic RTL).
+* `apps/renderer` — React + TypeScript UI (English LTR / Arabic RTL): dashboard,
+  project workspace, settings.
 * `packages/contracts` — TypeScript types generated from the backend JSON Schema.
 * `backend` — FastAPI service, SQLite migrations, repositories, AI contracts.
 * `docs` — requirements, architecture, data model, routing, design, security, tests.
 
 Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 [DATA_MODEL.md](docs/DATA_MODEL.md) · [SECURITY.md](docs/SECURITY.md).
+
+## What the application does today
+
+| Screen | Capability |
+| --- | --- |
+| Dashboard | Project and training-day totals, last opened, five most recent projects |
+| Projects | Search (name, subject, description), sort (modified, newest, name, recently opened), grid of project cards |
+| Project dialog | Name, description, main subject, target audience, training level, training days, presentation and interface language, project folder |
+| Project actions | Open (records last-opened), edit, rename, duplicate, delete with confirmation |
+| Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
+| Everywhere | English LTR and Arabic RTL, keyboard-operable dialogs, offline banner, toasts |
 
 ## Prerequisites
 
@@ -91,6 +110,17 @@ npm run dev
 `/health/live`, starts the Vite dev server and launches Electron with the API
 URL and application token injected through the environment.
 
+To work on the interface in a plain browser (no Electron), run the backend and
+then the Vite dev server; Vite proxies `/api` and `/health` to
+`VITE_BACKEND_ORIGIN` (default `http://127.0.0.1:8756`), so the page and the API
+share an origin:
+
+```bash
+cd backend && APS_PORT=8756 .venv/bin/python run.py     # terminal 1
+VITE_APP_TOKEN=$(cat <data-dir>/app_token) \
+  npm run dev -w @aps/renderer -- --port 5173           # terminal 2
+```
+
 Manual alternative:
 
 ```bash
@@ -118,7 +148,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 72 backend tests, 32 desktop tests, 18 renderer tests,
+Current results: 85 backend tests, 37 desktop tests, 34 renderer tests,
 2 contract tests, plus the two smoke runs. See [TEST_PLAN.md](docs/TEST_PLAN.md).
 
 `npm run smoke:api` starts the real backend through the real Electron main

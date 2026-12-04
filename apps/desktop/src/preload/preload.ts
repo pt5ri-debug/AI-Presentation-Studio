@@ -9,6 +9,9 @@ import { IPC_CHANNELS, type RuntimeConfigPayload } from "../shared/ipc";
 const bridge = {
   getRuntimeConfig: (): Promise<RuntimeConfigPayload> =>
     ipcRenderer.invoke(IPC_CHANNELS.runtimeConfig),
+  /** Native folder picker; resolves to null when the user cancels. */
+  chooseProjectDirectory: (): Promise<string | null> =>
+    ipcRenderer.invoke(IPC_CHANNELS.chooseDirectory),
 };
 
 contextBridge.exposeInMainWorld("aps", bridge);
