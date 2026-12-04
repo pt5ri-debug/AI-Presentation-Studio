@@ -1,10 +1,16 @@
 import type { Project } from "@aps/contracts";
 
+import {
+  createPlannerState,
+  handlePlannerRoute,
+  type PlannerState,
+} from "./fakePlanner";
 import { sendJson, startServer, type RunningServer } from "./http";
 
 export interface FakeApi {
   url: string;
   projects: Project[];
+  planner: PlannerState;
   calls: Array<{ method: string; path: string; body: string }>;
   close: () => Promise<void>;
 }
@@ -39,6 +45,7 @@ export function makeProject(overrides: Partial<Project> = {}): Project {
 /** In-memory stand-in for the FastAPI service, with the same semantics. */
 export async function startFakeApi(initial: Project[] = []): Promise<FakeApi> {
   const projects: Project[] = [...initial];
+  const planner = createPlannerState();
   const calls: FakeApi["calls"] = [];
 
   const server: RunningServer = await startServer((request, response, body) => {
@@ -173,12 +180,30 @@ export async function startFakeApi(initial: Project[] = []): Promise<FakeApi> {
       }
     }
 
+    const plannerResult = handlePlannerRoute(
+      planner,
+      method,
+      url.pathname,
+      url.searchParams,
+      body,
+    );
+    if (plannerResult) {
+      if (plannerResult.payload === undefined) {
+        response.writeHead(plannerResult.status);
+        response.end();
+      } else {
+        sendJson(response, plannerResult.status, plannerResult.payload);
+      }
+      return;
+    }
+
     sendJson(response, 404, { error: { code: "not_found", message: "Unknown route" } });
   });
 
   return {
     url: server.url,
     projects,
+    planner,
     calls,
     close: server.close,
   };

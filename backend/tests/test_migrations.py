@@ -38,8 +38,8 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     applied = db.initialize()
 
-    assert applied == ["0001", "0002"]
-    assert db.schema_versions() == ["0001", "0002"]
+    assert applied == ["0001", "0002", "0003"]
+    assert db.schema_versions() == ["0001", "0002", "0003"]
     assert db.health()
 
     with db.connection() as conn:
@@ -49,7 +49,18 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
         }
         journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
 
-    assert {"projects", "app_settings", "schema_migrations"} <= tables
+    assert {
+        "projects",
+        "app_settings",
+        "schema_migrations",
+        "training_plans",
+        "training_days",
+        "training_sessions",
+        "topics",
+        "learning_objectives",
+        "plan_revisions",
+        "plan_validation_results",
+    } <= tables
     assert journal_mode.lower() == "wal"
 
 
@@ -72,7 +83,7 @@ def test_migration_0002_upgrades_phase0_rows(tmp_path: Path) -> None:
         )
 
     upgraded = Database(tmp_path / "studio.db")
-    assert upgraded.initialize() == ["0002"]
+    assert upgraded.initialize() == ["0002", "0003"]
     with upgraded.connection() as conn:
         row = dict(conn.execute("SELECT * FROM projects").fetchone())
 
@@ -90,7 +101,7 @@ def test_initialize_is_idempotent(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     db.initialize()
     assert db.initialize() == []
-    assert db.schema_versions() == ["0001", "0002"]
+    assert db.schema_versions() == ["0001", "0002", "0003"]
 
 
 def test_modified_migration_is_rejected(tmp_path: Path) -> None:
@@ -156,5 +167,5 @@ def test_apply_migrations_requires_connection(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     with db.connection() as conn:
         conn.execute("BEGIN")
-        assert apply_migrations(conn, discover_migrations()) == ["0001", "0002"]
+        assert apply_migrations(conn, discover_migrations()) == ["0001", "0002", "0003"]
         conn.execute("COMMIT")

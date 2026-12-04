@@ -179,3 +179,43 @@ A Vitest test regenerates into a temp directory and fails on drift.
 No AI calls, no PPTX/PDF generation, no installer, no application menu or window
 state persistence yet. Contracts and seams exist so these land without
 restructuring.
+
+## 11. Training planner (Phase 2)
+
+The planner is a vertical slice that follows the same layering as projects:
+
+```
+app/domain/schemas/training_plan.py      Pydantic models + TIME_PATTERN, MAX_DEPTH
+app/domain/repositories/training_plans.py SQLite access, transactional tree writes
+app/services/time_allocation.py          pure minute accounting (shared)
+app/services/plan_validation.py          pure rule engine (ERROR / WARNING)
+app/services/training_plans.py           use cases, detail assembly, approval gate
+app/api/v1/routes/training_plans.py      HTTP surface (37 endpoints)
+```
+
+Key decisions:
+
+* **One aggregate read.** `GET /plans/{id}` returns the whole tree plus
+  `allocation` and `validation`, so the renderer never has to stitch state and
+  the client cannot display a stale total.
+* **Mutations return the aggregate.** Every write (day, session, topic,
+  objective, activity, reorder, move) responds with the refreshed
+  `TrainingPlanDetail`. The UI replaces state in one step.
+* **Revision per structural write.** `_touch_plan` recomputes
+  `planned_total_minutes`, bumps `revision` and appends a JSON snapshot inside
+  the same transaction. `PUT /plans/{id}` accepts `expected_revision` for
+  optimistic concurrency and answers 409 when stale.
+* **Allocation and validation are pure functions.** `plan_allocation(days)` and
+  `validate_plan(detail)` take models only; the API, the approval gate and the
+  tests share them, so a rule cannot drift between layers.
+* **Deleting is guarded, not silent.** Deleting a day with sessions, a session
+  with topics, or a topic with subtopics/objectives answers 409 with
+  `details.requires_confirmation`; the same call with `?confirm=true` proceeds.
+* **Time is wall-clock text.** `HH:MM` strings keep SQLite sorting simple and
+  match what trainers type. Minute arithmetic lives in `time_allocation.py`.
+
+Renderer: `components/planner/` contains `PlannerView` (state, dialogs, API
+calls), `PlannerPanels` (overview, time, validation), `PlannerEditors` (days,
+topic tree, objectives) and `PlannerForms` (dialog bodies). The planner is a
+top-level view (`navPlanner`) with its own project selector, and project details
+offers a shortcut into it.

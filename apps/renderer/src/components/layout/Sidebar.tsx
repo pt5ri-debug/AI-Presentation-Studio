@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 
 import { translate, type Locale } from "../../i18n";
 import { StatusPill, type BackendState } from "../ui/StatusPill";
-import { DashboardIcon, ProjectsIcon, SettingsIcon } from "../ui/Icons";
+import { CalendarIcon, DashboardIcon, ProjectsIcon, SettingsIcon } from "../ui/Icons";
 
-export type View = "dashboard" | "projects" | "settings";
+export type View = "dashboard" | "projects" | "planner" | "settings";
 
 interface SidebarProps {
   locale: Locale;
@@ -19,6 +19,7 @@ export function Sidebar({ locale, view, status, appVersion, onNavigate }: Sideba
   const items: Array<{ id: View; label: string; icon: ReactNode }> = [
     { id: "dashboard", label: t("navDashboard"), icon: <DashboardIcon /> },
     { id: "projects", label: t("navProjects"), icon: <ProjectsIcon /> },
+    { id: "planner", label: t("navPlanner"), icon: <CalendarIcon /> },
     { id: "settings", label: t("navSettings"), icon: <SettingsIcon /> },
   ];
 

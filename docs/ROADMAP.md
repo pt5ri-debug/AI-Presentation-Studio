@@ -48,13 +48,23 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * Diagnostics screen (log viewer, backend restart action).
 * Additional backend start retries and a recovery dialog when Python fails.
 
-## Phase 2 — Training planner
+## Phase 2 — Training planner — DONE
 
-* Day planner (themes, timings), module/topic/subtopic tree with ordering.
-* Learning-objective drafts per day.
-* Project import/export (zip with manifest), duplicate project.
-* Migrations 0003+: `training_days`, `modules`, `topics`, `subtopics`, `objectives`.
-* Tests: planner CRUD, ordering invariants, migration upgrades, round-trip export.
+* [x] Migration `0003_training_planner.sql`: plans, days, sessions, topics,
+      objectives, activities, revisions, validation results.
+* [x] Day planner with working hours, session types and trainer notes.
+* [x] Topic/subtopic tree with unlimited depth (capped at 6), reordering,
+      cross-session moves and cycle rejection.
+* [x] Learning objectives per topic with Bloom levels and measurable outcomes.
+* [x] Time allocation (instructional, breaks, unallocated, utilisation) and a
+      validation engine that gates approval.
+* [x] Plan lifecycle: draft → under review → approved, duplicate, archive,
+      restore, delete, revision history.
+* [x] Renderer planner view with six tabs, dialogs and Arabic/English strings.
+* [x] Tests: 141 backend, 41 renderer (ordering invariants, confirmation
+      guards, Arabic round-trip, approval gate).
+* [ ] Deferred to later phases: project import/export (zip with manifest) and
+      slide-bound themes — they depend on the content engine.
 
 ## Phase 3 — AI intelligence
 

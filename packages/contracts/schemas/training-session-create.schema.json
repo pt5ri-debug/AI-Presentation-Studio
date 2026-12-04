@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "start_time": {
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "type": "string"
+    },
+    "end_time": {
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "type": "string"
+    },
+    "session_type": {
+      "default": "lecture",
+      "enum": [
+        "lecture",
+        "practical_demonstration",
+        "workshop",
+        "case_study",
+        "group_discussion",
+        "assessment",
+        "review",
+        "break"
+      ],
+      "type": "string"
+    },
+    "trainer_notes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "title",
+    "start_time",
+    "end_time"
+  ],
+  "type": "object",
+  "title": "TrainingSessionCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/training-session-create.schema.json"
+}

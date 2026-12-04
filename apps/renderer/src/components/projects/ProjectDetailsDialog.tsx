@@ -13,6 +13,7 @@ interface ProjectDetailsDialogProps {
   onRename: (project: Project) => void;
   onDuplicate: (project: Project) => void;
   onDelete: (project: Project) => void;
+  onOpenPlanner: (project: Project) => void;
 }
 
 export function ProjectDetailsDialog({
@@ -23,6 +24,7 @@ export function ProjectDetailsDialog({
   onRename,
   onDuplicate,
   onDelete,
+  onOpenPlanner,
 }: ProjectDetailsDialogProps) {
   const t = (key: string, values?: Record<string, string | number>) =>
     translate(locale, key, values);
@@ -62,6 +64,9 @@ export function ProjectDetailsDialog({
           </Button>
           <Button variant="ghost" onClick={() => onRename(project)}>
             {t("rename")}
+          </Button>
+          <Button variant="primary" onClick={() => onOpenPlanner(project)}>
+            {t("plannerCreatePlan")}
           </Button>
           <Button variant="secondary" icon={<EditIcon width={16} height={16} />} onClick={() => onEdit(project)}>
             {t("edit")}

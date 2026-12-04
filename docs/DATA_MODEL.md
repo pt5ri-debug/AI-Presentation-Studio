@@ -76,14 +76,48 @@ Field notes:
 | `POST /api/v1/projects/{id}/duplicate` | copies the row as `"<name> (copy)"` with a new id, empty `last_opened_at` |
 | `DELETE /api/v1/projects/{id}` | 204; child data removal arrives with the child tables |
 
-## 4. Planned entities (Phases 2–6)
+## 4. Training planner schema (v3, Phase 2)
+
+Migration `0003_training_planner.sql` adds the planner tree. Every child row
+cascades from its parent, so deleting a project removes the whole plan.
 
 ```
-projects 1─n training_days 1─n modules 1─n topics 1─n subtopics
-projects 1─n slides            (order, layout, content JSON, notes)
-projects 1─n objectives        (day, bloom_level, statement, assessment)
-projects 1─n exercises         (instructions, solution, difficulty)
-projects 1─n quiz_questions    (type, options, answer, explanation, points)
+projects 1─n training_plans 1─n training_days 1─n training_sessions 1─n topics 1─n topics (parent_id)
+                                                   training_sessions 1─n session_activities
+                                                   topics 1─n learning_objectives
+training_plans 1─n plan_revisions          (revision, change_summary, JSON snapshot)
+training_plans 1─n plan_validation_results (level, code, message, path)
+```
+
+| Table | Purpose | Key columns |
+| --- | --- | --- |
+| `training_plans` | Programme header | `project_id`, `title`, `main_subject`, `training_level`, `training_language`, `total_training_days`, `daily_training_hours`, `planned_total_minutes`, `status`, `revision`, `archived_at` |
+| `training_days` | One training day | `plan_id`, `day_number`, `scheduled_date`, `start_time`, `end_time`, `objectives`, `summary`, `position` |
+| `training_sessions` | Time-boxed block inside a day | `day_id`, `title`, `start_time`, `end_time`, `session_type`, `trainer_notes`, `position` |
+| `topics` | Topic / subtopic tree | `session_id`, `parent_id` (self-reference), `title`, `estimated_minutes`, `is_flexible`, `difficulty`, `priority`, `prerequisites`, `completion_status`, `position` |
+| `learning_objectives` | Measurable objectives per topic | `topic_id`, `description`, `measurable_outcome`, `bloom_level`, `assessment_method`, `priority`, `position` |
+| `session_activities` | Practical activities / exercises per session | `session_id`, `title`, `kind`, `duration_minutes`, `position` |
+| `plan_revisions` | Append-only history | `plan_id`, `revision`, `change_summary`, `snapshot` (JSON) |
+| `plan_validation_results` | Last validation run | `plan_id`, `level`, `code`, `message`, `path` |
+
+Invariants enforced in the database and the repository:
+
+* `topics.parent_id` references `topics(id)` with `ON DELETE CASCADE`; the
+  service rejects cycles, cross-session parents and nesting deeper than
+  `MAX_DEPTH` (6).
+* `(plan_id, revision)` is unique; every structural write increments the plan
+  revision and appends a snapshot in the same transaction.
+* Sessions must sit inside their day's working hours and may not overlap; the
+  repository rejects both before writing.
+* `position` is 0-based and contiguous per sibling group; reorder payloads must
+  list every sibling exactly once.
+
+## 5. Planned entities (Phases 3–6)
+
+```
+training_plans 1─n slides      (order, layout, content JSON, notes)
+training_plans 1─n exercises   (instructions, solution, difficulty)
+training_plans 1─n quiz_questions (type, options, answer, explanation, points)
 projects 1─n assets            (kind, relative_path, mime, checksum, source)
 projects 1─n references        (title, authors, year, url, doi, verified)
 projects 1─n ai_jobs           (task, provider, status, tokens, cost, error)
@@ -91,17 +125,17 @@ projects 1─n qa_findings       (rule, severity, slide_id, message, resolved)
 providers                      (kind, base_url, model, encrypted_secret_ref)
 ```
 
-All child tables carry `project_id` with `ON DELETE CASCADE`, an explicit
-`order_index`, and `schema_version` where the JSON payload shape may evolve.
+All child tables carry their owning key with `ON DELETE CASCADE`, an explicit
+`position`, and `schema_version` where the JSON payload shape may evolve.
 
-## 5. Content payloads
+## 6. Content payloads
 
 Slide content, trainer notes and quiz bodies are stored as validated JSON
 (JSON Schema from Pydantic models) rather than free text, so the renderer,
 exporter and QA engine share one contract. Unknown fields are rejected
 (`extra="forbid"`) to prevent silent drift.
 
-## 6. Versioning and compatibility
+## 7. Versioning and compatibility
 
 | Change | Action |
 | --- | --- |
@@ -109,7 +143,7 @@ exporter and QA engine share one contract. Unknown fields are rejected
 | Change semantics of an existing field | bump `SCHEMA_VERSION`, add upgrade path |
 | Remove field | keep column, stop writing, migrate later |
 
-## 7. Backup and restore (Phase 2)
+## 8. Backup and restore (Phase 3)
 
 A project export is a zip containing `project.json` (row + children), the
 `assets/` tree and a manifest with schema versions. Import validates the manifest

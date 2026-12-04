@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "parent_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "estimated_minutes": {
+      "default": 0,
+      "maximum": 6000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "is_flexible": {
+      "default": false,
+      "type": "boolean"
+    },
+    "difficulty": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "prerequisites": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "trainer_notes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "completion_status": {
+      "default": "not_started",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "complete"
+      ],
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "type": "object",
+  "title": "TopicCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/topic-create.schema.json"
+}
