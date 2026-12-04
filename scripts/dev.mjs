@@ -6,14 +6,21 @@
  *
  * Run it from the repository root: `npm run dev`.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { electronBinary, killTree, npmInvocation } from "./dev-platform.mjs";
+import {
+  PYTHON_SUPPORTED,
+  electronBinary,
+  killTree,
+  npmInvocation,
+  pythonPath,
+  pythonVersionSupported,
+} from "./dev-platform.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -29,15 +36,34 @@ function log(message) {
   console.log(`[dev] ${message}`);
 }
 
-function pythonPath() {
-  const venv =
-    process.platform === "win32"
-      ? join(backendDir, ".venv", "Scripts", "python.exe")
-      : join(backendDir, ".venv", "bin", "python");
-  if (existsSync(venv)) {
-    return venv;
+function probe(python, code) {
+  const result = spawnSync(python, ["-c", code], { encoding: "utf8" });
+  return {
+    ok: result.status === 0,
+    stdout: (result.stdout ?? "").trim(),
+    stderr: (result.stderr ?? "").trim(),
+  };
+}
+
+/** A stale or mismatched virtualenv fails deep inside pydantic; catch it here. */
+function checkBackendPython(python) {
+  const version = probe(python, "import sys; sys.stdout.write('%d.%d' % sys.version_info[:2])");
+  if (!version.ok) {
+    throw new Error(`Backend interpreter ${python} could not be started.`);
   }
-  return process.platform === "win32" ? "python.exe" : "python3";
+  if (!pythonVersionSupported(version.stdout)) {
+    throw new Error(
+      `Backend interpreter is Python ${version.stdout}; this project supports Python ${PYTHON_SUPPORTED}.\n` +
+        "Install Python 3.13, delete backend/.venv, then run `npm run backend:install`.",
+    );
+  }
+  const deps = probe(python, "import pydantic_core");
+  if (!deps.ok) {
+    throw new Error(
+      `Backend dependencies are not importable with ${python}: ${deps.stderr.split("\n").pop()}\n` +
+        "Delete backend/.venv and run `npm run backend:install` again.",
+    );
+  }
 }
 
 function freePort() {
@@ -138,8 +164,11 @@ async function main() {
   const healthUrl = `http://127.0.0.1:${port}/health/live`;
   const apiBaseUrl = `http://127.0.0.1:${port}`;
 
+  const python = pythonPath(backendDir);
+  checkBackendPython(python);
+
   log(`starting backend on ${apiBaseUrl} (data: ${dataDir})`);
-  launch("backend", pythonPath(), ["run.py"], {
+  launch("backend", python, ["run.py"], {
     cwd: backendDir,
     env: {
       ...process.env,

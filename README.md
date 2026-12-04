@@ -69,7 +69,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | --- | --- |
 | Node.js | 20.19+ (24.x tested) |
 | npm | 10+ (12.x tested; see the install note below) |
-| Python | 3.11+ (3.13 tested) |
+| Python | 3.11 – 3.13 (3.13 recommended; 3.14+ has no `pydantic-core` wheels yet) |
 | Git | 2.40+ |
 
 Windows is the target platform; development also works on macOS and Linux.

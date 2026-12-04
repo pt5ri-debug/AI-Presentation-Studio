@@ -47,6 +47,55 @@ export function electronBinary(
   return found;
 }
 
+export const PYTHON_MIN = [3, 11];
+export const PYTHON_MAX = [3, 13];
+export const PYTHON_SUPPORTED = `${PYTHON_MIN.join(".")}–${PYTHON_MAX.join(".")}`;
+
+/**
+ * pydantic 2.10 pins pydantic-core, which ships compiled wheels only for the
+ * CPython versions available at release time. Outside this range pip falls back
+ * to a source build and the environment ends up without the compiled extension.
+ */
+export function pythonVersionSupported(text) {
+  const match = /^(\d+)\.(\d+)/.exec(String(text).trim());
+  if (!match) {
+    return false;
+  }
+  const version = [Number(match[1]), Number(match[2])];
+  return compareVersions(version, PYTHON_MIN) >= 0 && compareVersions(version, PYTHON_MAX) <= 0;
+}
+
+function compareVersions(left, right) {
+  return left[0] - right[0] || left[1] - right[1];
+}
+
+/**
+ * The backend runs from its own virtualenv; falling back to a system
+ * interpreter only ever produces `ModuleNotFoundError`, so fail with the fix.
+ */
+export function pythonPath(
+  backendDir,
+  { platform = process.platform, env = process.env, exists = existsSync } = {},
+) {
+  if (env.APS_PYTHON) {
+    return env.APS_PYTHON;
+  }
+  const venv = join(
+    backendDir,
+    ".venv",
+    platform === "win32" ? "Scripts" : "bin",
+    platform === "win32" ? "python.exe" : "python",
+  );
+  if (exists(venv)) {
+    return venv;
+  }
+  throw new Error(
+    `Backend virtual environment not found at ${venv}.\n` +
+      "Run `npm run backend:install` once, then start again " +
+      "(or set APS_PYTHON to an interpreter with backend/requirements-dev.txt installed).",
+  );
+}
+
 /** Windows has no POSIX signals, so terminate the whole process tree instead. */
 export function killTree(child, { platform = process.platform, spawn } = {}) {
   if (child.exitCode !== null || child.signalCode !== null) {
