@@ -3,15 +3,26 @@
 Each phase ends with: tests green, docs updated, feature branch committed, pull
 request opened, owner review before merge.
 
-## Phase 0 — Foundation (complete)
+## Phase 0 — Foundation (complete, verified)
 
 Deliverables: monorepo scaffold, FastAPI backend (health/meta/projects), SQLite
 migrations, token auth, structured logging, typed contracts pipeline, Electron
 shell with hardened window and backend supervisor, React shell with EN/AR i18n,
-documentation set, 102 automated tests.
+documentation set, GitHub Actions CI, 124 automated tests and three smoke layers.
 
 Exit criteria: app launches end-to-end; project CRUD works through the UI;
 lint, typecheck and all suites pass.
+
+Verification outcome (branch `feature/phase-0-verification`):
+
+* Clean clone install, typecheck, build, tests, lint and the headless desktop
+  smoke all pass.
+* Fixed during verification: npm 12 blocked the Electron install script (binary
+  missing), a force-killed shell left an orphaned backend, `file://` navigation
+  was trusted outside the bundle, `will-redirect` was unguarded, and a missing
+  Python interpreter crashed the main process instead of showing an error.
+* Open: the Windows GUI run and the full-window smoke must be executed on the
+  target machine (checklist in TEST_PLAN.md).
 
 ## Phase 1 — Desktop application hardening
 

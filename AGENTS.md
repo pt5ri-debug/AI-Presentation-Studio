@@ -6,7 +6,7 @@ Guidance for AI agents and contributors. Keep it short, accurate and current.
 
 | Task | Command |
 | --- | --- |
-| Install JS deps | `npm install` |
+| Install JS deps | `npm install` (or `npm ci` on a clean clone) |
 | Install Python deps | `npm run backend:install` |
 | Run app | `npm run dev` |
 | All JS tests | `npm test` |
@@ -17,6 +17,8 @@ Guidance for AI agents and contributors. Keep it short, accurate and current.
 | Regenerate contracts | `npm run contracts:generate` |
 | Build desktop bundles | `npm run build -w @aps/desktop` |
 | Build renderer | `npm run build -w @aps/renderer` |
+| Desktop smoke, no display | `npm run smoke:api` |
+| Full window smoke | `npm run smoke:desktop` (needs a display or `xvfb-run -a`) |
 
 Single test: `node scripts/python.mjs test -- -k create` for pytest
 (`cd backend && .venv/bin/python -m pytest tests/test_projects_api.py -k create`
@@ -55,6 +57,20 @@ scripts        dev orchestrator
 8. **No new dependencies** without a clear justification recorded in the PR.
 
 ## Gotchas
+
+* **npm 12 blocks install scripts by default.** Electron downloads its binary in
+  a `postinstall`; the root `package.json` lists `electron` and `esbuild` under
+  `allowScripts` (RFC npm/rfcs#868). If `node_modules/electron/dist` is missing,
+  run `npm rebuild electron`. Add new packages there only after review.
+* **CI runs on GitHub Actions** (`.github/workflows/ci.yml`): backend 3.11+3.13,
+  frontend, contract drift, xvfb desktop smoke, and a Windows job without GUI.
+  Reproduce a red job locally with the same commands before pushing.
+* **Smoke modes.** `APS_SMOKE=backend` runs the main-process/backend handshake
+  and exits with a JSON report; `APS_SMOKE=full` also loads the window. Both exit
+  non-zero on failure. In containers without a Chromium SUID sandbox add
+  `-- --no-sandbox` (never in CI or production).
+* **Backend lifetime.** The backend gets `APS_PARENT_PID` and exits by itself
+  when the shell disappears; do not remove the watchdog or the setting.
 
 * The Electron main process reads the backend token from `<data-dir>/app_token`;
   the backend writes it at startup, so the token is read *after* `/health/live`.

@@ -5,10 +5,20 @@ presentations with AI assistance. The application plans a curriculum, generates
 scientific content, trainer notes, exercises, quizzes, diagrams and slide
 layouts, then exports PowerPoint and PDF.
 
-**Status: Phase 0 (foundation) complete.** The desktop shell, local backend,
-shared contracts, documentation and test suites are in place. Content
-generation, presentation rendering and packaging are planned in later phases —
-see [ROADMAP.md](ROADMAP.md).
+**Status: Phase 0 (foundation) complete and verified.** The desktop shell, local
+backend, shared contracts, documentation, CI and test suites are in place.
+Content generation, presentation rendering and packaging are planned in later
+phases — see [ROADMAP.md](docs/ROADMAP.md).
+
+| Area | State |
+| --- | --- |
+| Install (`npm ci` + `pip install -r requirements-dev.txt`) | verified on Linux, clean clone |
+| Typecheck / build / lint | verified |
+| Tests | 72 backend, 32 desktop, 18 renderer, 2 contracts |
+| Desktop smoke (Electron + Python handshake) | verified headless |
+| Full window smoke (renderer + preload bridge) | runs on Windows/macOS or `xvfb-run` |
+| CI | `.github/workflows/ci.yml` (Ubuntu + Windows, no GUI) |
+| Windows GUI runtime | **not yet verified** — see [TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification) |
 
 ## Architecture at a glance
 
@@ -34,7 +44,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Tool | Version |
 | --- | --- |
 | Node.js | 20.19+ (24.x tested) |
-| npm | 10+ |
+| npm | 10+ (12.x tested; see the install note below) |
 | Python | 3.11+ (3.13 tested) |
 | Git | 2.40+ |
 
@@ -52,6 +62,19 @@ npm run backend:install
 
 `npm run backend:install` creates `backend/.venv` and installs
 `backend/requirements-dev.txt` using the platform-appropriate interpreter.
+
+**npm 12+ install note.** Recent npm releases block dependency lifecycle
+scripts unless they are explicitly allowed. Electron downloads its binary from
+a `postinstall` script, so a blocked install leaves the app unable to launch
+(`Electron failed to install correctly`). The root `package.json` therefore
+contains:
+
+```json
+"allowScripts": { "electron": true, "esbuild": true }
+```
+
+If you installed before that entry existed, run `npm rebuild electron`. npm 10
+ignores the key, so the same manifest works on older versions.
 
 ## Run the application
 
@@ -83,13 +106,21 @@ The backend prints its URL and writes its API token to `<data-dir>/app_token`
 
 ```bash
 npm test                 # desktop + renderer + contracts (Vitest)
-npm run backend:test     # Pytest (backend)
+npm run backend:test     # Pytest (backend), includes the real-server smoke suite
 npm run typecheck        # TypeScript, all workspaces
 npm run lint             # ruff check + format check
+npm run smoke:api        # Electron main process <-> Python backend handshake
+npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 62 backend tests, 20 desktop tests, 18 renderer tests,
-2 contract tests. See [TEST_PLAN.md](docs/TEST_PLAN.md).
+Current results: 72 backend tests, 32 desktop tests, 18 renderer tests,
+2 contract tests, plus the two smoke runs. See [TEST_PLAN.md](docs/TEST_PLAN.md).
+
+`npm run smoke:api` starts the real backend through the real Electron main
+process and asserts health, token rejection and token acceptance. It needs no
+display. `npm run smoke:desktop` additionally loads the renderer and checks the
+preload bridge, document direction and API access from inside the page; on
+headless Linux run it under `xvfb-run -a`.
 
 ## Contracts
 
@@ -108,6 +139,22 @@ the committed types drift from the schemas.
 * SQLite database and API token live under the application data directory.
 * Nothing is uploaded anywhere; cloud AI providers are opt-in per project.
 * User documents are never sent to a provider without explicit consent.
+
+## Windows verification
+
+The application targets Windows but the Phase 0 verification ran on Linux. To
+validate on a Windows machine, follow
+[TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification):
+
+```powershell
+npm ci
+npm run backend:install
+npm run typecheck; npm test; npm run backend:test
+npm run build
+npm run smoke:api
+npm run smoke:desktop
+npm run dev
+```
 
 ## Packaging
 
