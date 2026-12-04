@@ -10,6 +10,7 @@ Guidance for AI agents and contributors. Keep it short, accurate and current.
 | Install Python deps | `npm run backend:install` |
 | Run app | `npm run dev` |
 | All JS tests | `npm test` |
+| Dev-script tests | `npm run test:scripts` (node:test) |
 | Backend tests | `npm run backend:test` |
 | Typecheck | `npm run typecheck` |
 | Lint + format check | `npm run lint` |
@@ -95,6 +96,12 @@ scripts        dev orchestrator
 * jsdom provides its own `AbortController`, which Node's `fetch` rejects. The
   renderer test setup bridges that mismatch — do not "fix" it in `ApiClient`.
 * Vitest must be v3 with Vite 6; v2 pulls its own Vite copy and breaks typings.
+* **Windows spawns.** `npm`/`npx` are `.cmd` shims there and `spawn()` cannot
+  execute them without a shell, so `scripts/dev.mjs` resolves commands through
+  `scripts/dev-platform.mjs` (npm's own entry point via `npm_execpath`, Electron's
+  binary from the package export). Never call `spawn("npm", …)` directly.
+* `npm run dev` must be started from the repository root; extra arguments are
+  forwarded to Electron (`npm run dev -- --no-sandbox` in containers).
 * The Vite dev server proxies `/api` and `/health` to `VITE_BACKEND_ORIGIN`
   (default `http://127.0.0.1:8756`) so a plain browser shares an origin with the
   API. Set `VITE_APP_TOKEN` to the backend's `app_token` when developing in a
