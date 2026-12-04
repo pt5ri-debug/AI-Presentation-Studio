@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     log_backup_count: int = Field(default=3, ge=1)
     cors_origins: list[str] = Field(default_factory=list)
     request_timeout_seconds: float = Field(default=120.0, gt=0)
+    # Set by the desktop shell so the backend can exit if the shell dies.
+    parent_pid: int | None = Field(default=None, ge=1)
 
     @property
     def resolved_data_dir(self) -> Path:

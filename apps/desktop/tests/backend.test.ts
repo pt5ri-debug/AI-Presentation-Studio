@@ -68,6 +68,7 @@ describe("backend command", () => {
       APS_PORT: "8756",
       APS_DATA_DIR: "/tmp/aps-data",
       APS_ENVIRONMENT: "test",
+      APS_PARENT_PID: String(process.pid),
       PYTHONUNBUFFERED: "1",
     });
   });
@@ -151,6 +152,22 @@ describe("ManagedBackend", () => {
     await managed.stop();
     expect(managed.running).toBe(false);
     await expect(fetch(`http://127.0.0.1:${port}/health/live`)).rejects.toThrow();
+  });
+
+  it("surfaces a missing interpreter instead of crashing the main process", async () => {
+    const port = await findFreePort();
+    const managed = new ManagedBackend(
+      {
+        command: "aps-python-that-does-not-exist",
+        args: ["run.py"],
+        cwd: process.cwd(),
+        env: process.env,
+      },
+      { healthUrl: `http://127.0.0.1:${port}/health/live`, timeoutMs: 500, stopTimeoutMs: 300 },
+    );
+
+    await expect(managed.start()).rejects.toThrow(/Unable to launch the local backend/);
+    expect(managed.lastExitReason).toContain("failed to start");
   });
 
   it("reports a crash instead of hanging", async () => {

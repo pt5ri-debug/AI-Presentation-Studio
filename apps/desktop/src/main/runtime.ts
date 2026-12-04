@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 import type { RuntimeConfigPayload } from "../shared/ipc";
+import { isAllowedNavigation, type NavigationPolicy } from "./security";
 
 export interface FileWaitOptions {
   timeoutMs?: number;
@@ -41,18 +42,10 @@ export function buildRuntimePayload(input: {
   };
 }
 
-/** Only the bundled renderer may read runtime configuration. */
-export function isTrustedSender(frameUrl: string | undefined, origins: string[]): boolean {
+/** Only the bundled renderer (or the dev server) may read runtime configuration. */
+export function isTrustedSender(frameUrl: string | undefined, policy: NavigationPolicy): boolean {
   if (!frameUrl) {
     return false;
   }
-  try {
-    const url = new URL(frameUrl);
-    if (url.protocol === "file:") {
-      return origins.includes("file://");
-    }
-    return origins.includes(url.origin);
-  } catch {
-    return false;
-  }
+  return isAllowedNavigation(frameUrl, policy);
 }

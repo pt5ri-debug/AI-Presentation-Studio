@@ -1,0 +1,108 @@
+import type { WebContents } from "electron";
+
+import type { RuntimeConfigPayload } from "../shared/ipc";
+
+/**
+ * Phase 0 smoke checks. `backend` mode exercises the main-process handshake with
+ * the Python backend and needs no display; `full` mode additionally loads the
+ * bundled renderer and asserts the preload bridge and CSP-protected API calls.
+ */
+export type SmokeMode = "backend" | "full";
+
+export interface SmokeCheck {
+  name: string;
+  ok: boolean;
+  detail?: string;
+}
+
+export interface SmokeReport {
+  mode: SmokeMode;
+  ok: boolean;
+  checks: SmokeCheck[];
+}
+
+export function summarize(mode: SmokeMode, checks: SmokeCheck[]): SmokeReport {
+  return { mode, ok: checks.every((check) => check.ok), checks };
+}
+
+async function status(url: string, token?: string): Promise<number> {
+  const headers: Record<string, string> = token ? { "x-app-token": token } : {};
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(5_000) });
+  return response.status;
+}
+
+export async function probeBackend(payload: RuntimeConfigPayload): Promise<SmokeCheck[]> {
+  const checks: SmokeCheck[] = [];
+  try {
+    const response = await fetch(`${payload.apiBaseUrl}/health`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    const body = (await response.json()) as { status?: string; database?: boolean };
+    checks.push({
+      name: "backend health is ready",
+      ok: response.status === 200 && body.status === "ready" && body.database === true,
+      detail: `${response.status} ${JSON.stringify(body)}`,
+    });
+  } catch (error) {
+    checks.push({ name: "backend health is ready", ok: false, detail: String(error) });
+  }
+
+  const unauthorized = await status(`${payload.apiBaseUrl}/api/v1/projects`).catch(() => 0);
+  checks.push({
+    name: "API rejects requests without the token",
+    ok: unauthorized === 401,
+    detail: `status ${unauthorized}`,
+  });
+
+  const authorized = await status(
+    `${payload.apiBaseUrl}/api/v1/projects`,
+    payload.appToken,
+  ).catch(() => 0);
+  checks.push({
+    name: "API accepts requests with the token",
+    ok: authorized === 200,
+    detail: `status ${authorized}`,
+  });
+
+  return checks;
+}
+
+interface RendererProbe {
+  bridge: boolean;
+  title: string;
+  dir: string;
+  heading: string;
+  health: number;
+  unauthorized: number;
+  authorized: number;
+}
+
+const RENDERER_SCRIPT = `(async () => {
+  const config = await window.aps.getRuntimeConfig();
+  const call = async (path, withToken) => {
+    const headers = withToken ? { "x-app-token": config.appToken } : {};
+    const response = await fetch(config.apiBaseUrl + path, { headers });
+    return response.status;
+  };
+  return {
+    bridge: typeof window.aps.getRuntimeConfig === "function",
+    title: document.title,
+    dir: document.documentElement.dir,
+    heading: document.querySelector("h1")?.textContent ?? "",
+    health: await call("/health", true),
+    unauthorized: await call("/api/v1/projects", false),
+    authorized: await call("/api/v1/projects", true),
+  };
+})()`;
+
+export async function probeRenderer(contents: WebContents): Promise<SmokeCheck[]> {
+  const probe = (await contents.executeJavaScript(RENDERER_SCRIPT, true)) as RendererProbe;
+  return [
+    { name: "preload bridge is exposed", ok: probe.bridge === true },
+    { name: "renderer mounted the app shell", ok: probe.heading.trim().length > 0, detail: probe.heading },
+    { name: "document has a text direction", ok: probe.dir === "ltr" || probe.dir === "rtl", detail: probe.dir },
+    { name: "renderer reaches the backend", ok: probe.health === 200, detail: `status ${probe.health}` },
+    { name: "renderer is rejected without the token", ok: probe.unauthorized === 401, detail: `status ${probe.unauthorized}` },
+    { name: "renderer is authorised with the token", ok: probe.authorized === 200, detail: `status ${probe.authorized}` },
+  ];
+}

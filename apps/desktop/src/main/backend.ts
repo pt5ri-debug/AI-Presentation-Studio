@@ -52,6 +52,8 @@ export function buildBackendCommand(options: BackendLaunchOptions): BackendComma
       APS_PORT: String(options.port),
       APS_DATA_DIR: options.dataDir,
       APS_ENVIRONMENT: options.environment,
+      // Lets the backend exit by itself if this process dies without cleanup.
+      APS_PARENT_PID: String(process.pid),
       PYTHONUNBUFFERED: "1",
       PYTHONIOENCODING: "utf-8",
     },
@@ -133,6 +135,15 @@ export class ManagedBackend {
     });
     this.child = child;
 
+    // Without a listener a spawn failure (missing python) is an unhandled
+    // 'error' event that would crash the main process instead of surfacing.
+    const spawnState: { error: Error | null } = { error: null };
+    child.on("error", (error: Error) => {
+      spawnState.error = error;
+      this.exitReason = `failed to start: ${error.message}`;
+      this.child = null;
+    });
+
     const sink = (chunk: Buffer) => {
       this.logStream?.write(chunk);
     };
@@ -147,7 +158,15 @@ export class ManagedBackend {
       await waitForHealth(this.options.healthUrl, { timeoutMs: this.options.timeoutMs });
     } catch (error) {
       await this.stop();
+      if (spawnState.error) {
+        throw new Error(
+          `Unable to launch the local backend with "${this.command.command}": ${spawnState.error.message}`,
+        );
+      }
       throw error;
+    }
+    if (spawnState.error) {
+      throw new Error(`Unable to launch the local backend: ${spawnState.error.message}`);
     }
   }
 

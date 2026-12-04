@@ -1,10 +1,12 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { afterAll, describe, expect, it } from "vitest";
 
 import { buildRuntimePayload, isTrustedSender, waitForFileContents } from "../src/main/runtime";
+import { createNavigationPolicy } from "../src/main/security";
 import { assertNoArguments } from "../src/shared/ipc";
 
 const scratchDirs: string[] = [];
@@ -57,12 +59,19 @@ describe("runtime helpers", () => {
     });
   });
 
-  it("accepts only trusted IPC senders", () => {
-    const origins = ["file://", "http://127.0.0.1:5173"];
-    expect(isTrustedSender("file:///app/index.html", origins)).toBe(true);
-    expect(isTrustedSender("http://127.0.0.1:5173/", origins)).toBe(true);
-    expect(isTrustedSender("https://evil.example.com/", origins)).toBe(false);
-    expect(isTrustedSender(undefined, origins)).toBe(false);
+  it("accepts only trusted IPC senders", async () => {
+    const dir = await scratch();
+    const rendererFile = join(dir, "index.html");
+    const policy = createNavigationPolicy({
+      rendererFile,
+      devServerUrl: "http://127.0.0.1:5173",
+    });
+
+    expect(isTrustedSender(pathToFileURL(rendererFile).href, policy)).toBe(true);
+    expect(isTrustedSender("http://127.0.0.1:5173/", policy)).toBe(true);
+    expect(isTrustedSender("file:///etc/passwd", policy)).toBe(false);
+    expect(isTrustedSender("https://evil.example.com/", policy)).toBe(false);
+    expect(isTrustedSender(undefined, policy)).toBe(false);
   });
 
   it("rejects IPC arguments", () => {
