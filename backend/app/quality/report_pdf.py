@@ -82,7 +82,7 @@ def render_quality_report(report: QualityReportPreview, output_path: Path) -> No
         pdf.setFillColor(HexColor(color))
         pdf.setFont(bold, 9)
         pdf.drawString(
-            MARGIN, state["y"], f"{index}. [{item.severity}] {_shaped(item.title, "rtl")}"
+            MARGIN, state["y"], f"{index}. [{item.severity}] {_shaped(item.title, 'rtl')}"
         )
         state["y"] -= LINE_HEIGHT
         meta = f"{item.category} · {item.detection_method} · {item.confidence} · {item.status}"
