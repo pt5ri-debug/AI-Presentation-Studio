@@ -1,0 +1,361 @@
+{
+  "$defs": {
+    "CardSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ChartSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "object"
+    },
+    "ChartSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "column",
+          "enum": [
+            "bar",
+            "column",
+            "line",
+            "pie",
+            "doughnut",
+            "area",
+            "scatter"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 60,
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/ChartSeries"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "unit": {
+          "default": "",
+          "maxLength": 40,
+          "type": "string"
+        },
+        "show_legend": {
+          "default": true,
+          "type": "boolean"
+        },
+        "show_labels": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ColumnSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "group": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "DiagramSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "flow",
+          "enum": [
+            "flow",
+            "hierarchy",
+            "timeline",
+            "comparison",
+            "relationship"
+          ],
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/DiagramNode"
+          },
+          "maxItems": 40,
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/DiagramEdge"
+          },
+          "maxItems": 60,
+          "type": "array"
+        },
+        "direction": {
+          "default": "ltr",
+          "enum": [
+            "ltr",
+            "rtl"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "caption": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "alt": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "TableSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "column_align": {
+          "items": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "caption": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bullets": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/ColumnSpec"
+      },
+      "maxItems": 3,
+      "type": "array"
+    },
+    "cards": {
+      "items": {
+        "$ref": "#/$defs/CardSpec"
+      },
+      "maxItems": 6,
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array"
+    },
+    "table": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TableSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "chart": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ChartSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "diagram": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DiagramSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "image": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ImageRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quote": {
+      "default": "",
+      "maxLength": 40000,
+      "type": "string"
+    },
+    "answer": {
+      "default": "",
+      "maxLength": 40000,
+      "type": "string"
+    },
+    "note": {
+      "default": "",
+      "maxLength": 40000,
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "SlideBody",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-body.schema.json"
+}

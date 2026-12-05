@@ -82,6 +82,27 @@ import type {
   TrainerGuide,
   TrainerGuideUpdate,
   VersionComparison,
+  Asset,
+  AssetList,
+  ExportList,
+  ExportRecord,
+  GenerateRequest,
+  JobRecord,
+  PlanRequest,
+  PresentationCreate,
+  PresentationDetail,
+  PresentationList,
+  PresentationUpdate,
+  Slide,
+  SlideCreate,
+  SlidePlan,
+  SlideUpdate,
+  Theme,
+  ThemeCreate,
+  ThemeList,
+  ThemeUpdate,
+  VersionList,
+  VersionRecord,
 } from "@aps/contracts";
 
 export interface ApiClientConfig {
@@ -97,6 +118,15 @@ export interface HealthStatus {
   version: string;
   environment: string;
   uptime_seconds: number;
+}
+
+export interface PresentationLayoutSummary {
+  key: string;
+  name: string;
+  description: string;
+  chrome: boolean;
+  slots: Array<{ kind: string; x: number; y: number; w: number; h: number }>;
+  supports: string[];
 }
 
 export interface MetaInfo {
@@ -1055,6 +1085,238 @@ export class ApiClient {
     );
   }
 
+
+  // ---------------------------------------------------------------- presentations
+  async listPresentationLayouts(): Promise<PresentationLayoutSummary[]> {
+    return this.request<PresentationLayoutSummary[]>("/api/v1/presentations/layouts");
+  }
+
+  async listPresentationThemes(projectId?: string): Promise<ThemeList> {
+    const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<ThemeList>(`/api/v1/presentations/themes${suffix}`);
+  }
+
+  async createPresentationTheme(payload: ThemeCreate): Promise<Theme> {
+    return this.request<Theme>("/api/v1/presentations/themes", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePresentationTheme(themeId: string, payload: ThemeUpdate): Promise<Theme> {
+    return this.request<Theme>(`/api/v1/presentations/themes/${encodeURIComponent(themeId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deletePresentationTheme(themeId: string): Promise<void> {
+    await this.request<void>(`/api/v1/presentations/themes/${encodeURIComponent(themeId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async listPresentations(projectId: string, includeArchived = false): Promise<PresentationList> {
+    return this.request<PresentationList>(
+      `/api/v1/presentations?project_id=${encodeURIComponent(projectId)}&include_archived=${includeArchived}`,
+    );
+  }
+
+  async createPresentation(payload: PresentationCreate): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>("/api/v1/presentations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPresentation(presentationId: string): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}`,
+    );
+  }
+
+  async updatePresentation(
+    presentationId: string,
+    payload: PresentationUpdate,
+  ): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deletePresentation(presentationId: string): Promise<void> {
+    await this.request<void>(`/api/v1/presentations/${encodeURIComponent(presentationId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async archivePresentation(presentationId: string, archived = true): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/archive?archived=${archived}`,
+      { method: "POST" },
+    );
+  }
+
+  async planPresentation(
+    presentationId: string,
+    payload: PlanRequest = {},
+  ): Promise<SlidePlan> {
+    return this.request<SlidePlan>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/plan`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async storedPresentationPlan(presentationId: string): Promise<SlidePlan | null> {
+    return this.request<SlidePlan | null>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/plan`,
+    );
+  }
+
+  async generatePresentation(
+    presentationId: string,
+    payload: GenerateRequest = {},
+  ): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/generate`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async previewPresentation(presentationId: string): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/preview`,
+      { method: "POST" },
+    );
+  }
+
+  async addPresentationSlide(presentationId: string, payload: SlideCreate): Promise<Slide> {
+    return this.request<Slide>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/slides`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updatePresentationSlide(slideId: string, payload: SlideUpdate): Promise<Slide> {
+    return this.request<Slide>(`/api/v1/presentations/slides/${encodeURIComponent(slideId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deletePresentationSlide(slideId: string): Promise<void> {
+    await this.request<void>(`/api/v1/presentations/slides/${encodeURIComponent(slideId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async duplicatePresentationSlide(slideId: string): Promise<Slide> {
+    return this.request<Slide>(
+      `/api/v1/presentations/slides/${encodeURIComponent(slideId)}/duplicate`,
+      { method: "POST" },
+    );
+  }
+
+  async reorderPresentationSlides(presentationId: string, slideIds: string[]): Promise<Slide[]> {
+    return this.request<Slide[]>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/slides/reorder`,
+      { method: "POST", body: JSON.stringify({ slide_ids: slideIds }) },
+    );
+  }
+
+  async listPresentationAssets(presentationId: string): Promise<AssetList> {
+    return this.request<AssetList>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/assets`,
+    );
+  }
+
+  async uploadPresentationAsset(
+    presentationId: string,
+    file: File,
+    topicId?: string,
+  ): Promise<Asset> {
+    const form = new FormData();
+    form.append("file", file);
+    const suffix = topicId ? `?topic_id=${encodeURIComponent(topicId)}` : "";
+    return this.request<Asset>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/assets${suffix}`,
+      { method: "POST", body: form },
+    );
+  }
+
+  async deletePresentationAsset(assetId: string): Promise<void> {
+    await this.request<void>(`/api/v1/presentations/assets/${encodeURIComponent(assetId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async exportPresentationPptx(presentationId: string): Promise<ExportRecord> {
+    return this.request<ExportRecord>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/exports/pptx`,
+      { method: "POST", body: JSON.stringify({}) },
+    );
+  }
+
+  async exportPresentationPdf(presentationId: string): Promise<ExportRecord> {
+    return this.request<ExportRecord>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/exports/pdf`,
+      { method: "POST", body: JSON.stringify({}) },
+    );
+  }
+
+  async listPresentationExports(presentationId: string): Promise<ExportList> {
+    return this.request<ExportList>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/exports`,
+    );
+  }
+
+  async downloadPresentationExport(exportId: string): Promise<Blob> {
+    const response = await fetch(
+      new URL(
+        `/api/v1/presentations/exports/${encodeURIComponent(exportId)}/download`,
+        this.config.baseUrl,
+      ),
+      { headers: { "x-app-token": this.config.token } },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "download_failed", "The export could not be downloaded.");
+    }
+    return response.blob();
+  }
+
+  async listPresentationVersions(presentationId: string): Promise<VersionList> {
+    return this.request<VersionList>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/versions`,
+    );
+  }
+
+  async savePresentationVersion(
+    presentationId: string,
+    description = "Manual save",
+  ): Promise<VersionRecord> {
+    return this.request<VersionRecord>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/versions?description=${encodeURIComponent(description)}`,
+      { method: "POST" },
+    );
+  }
+
+  async restorePresentationVersion(
+    presentationId: string,
+    version: number,
+  ): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/versions/restore`,
+      { method: "POST", body: JSON.stringify({ version }) },
+    );
+  }
+
+  async listPresentationJobs(presentationId: string): Promise<JobRecord[]> {
+    return this.request<JobRecord[]>(
+      `/api/v1/presentations/${encodeURIComponent(presentationId)}/jobs`,
+    );
+  }
+
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(
@@ -1068,7 +1330,7 @@ export class ApiClient {
         ...init,
         signal: controller.signal,
         headers: {
-          "content-type": "application/json",
+          ...(init.body instanceof FormData ? {} : { "content-type": "application/json" }),
           "x-app-token": this.config.token,
           ...(init.headers ?? {}),
         },

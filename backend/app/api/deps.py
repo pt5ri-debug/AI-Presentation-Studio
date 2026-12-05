@@ -10,6 +10,7 @@ from app.domain.repositories.projects import ProjectRepository
 from app.domain.repositories.training_plans import TrainingPlanRepository
 from app.services.ai import AIService
 from app.services.content.service import ContentService
+from app.services.presentations import PresentationService
 from app.services.projects import ProjectService
 from app.services.training_plans import TrainingPlanService
 from fastapi import Request
@@ -40,6 +41,10 @@ def get_ai_service(request: Request) -> AIService:
 
 def get_content_service(request: Request) -> ContentService:
     return request.app.state.content
+
+
+def get_presentation_service(request: Request) -> PresentationService:
+    return request.app.state.presentations
 
 
 async def require_app_token(request: Request) -> None:

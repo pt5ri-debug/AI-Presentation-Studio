@@ -38,8 +38,8 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     applied = db.initialize()
 
-    assert applied == ["0001", "0002", "0003", "0004", "0005"]
-    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005"]
+    assert applied == ["0001", "0002", "0003", "0004", "0005", "0006"]
+    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005", "0006"]
     assert db.health()
 
     with db.connection() as conn:
@@ -99,7 +99,7 @@ def test_migration_0002_upgrades_phase0_rows(tmp_path: Path) -> None:
         )
 
     upgraded = Database(tmp_path / "studio.db")
-    assert upgraded.initialize() == ["0002", "0003", "0004", "0005"]
+    assert upgraded.initialize() == ["0002", "0003", "0004", "0005", "0006"]
     with upgraded.connection() as conn:
         row = dict(conn.execute("SELECT * FROM projects").fetchone())
 
@@ -117,7 +117,7 @@ def test_initialize_is_idempotent(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     db.initialize()
     assert db.initialize() == []
-    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005"]
+    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005", "0006"]
 
 
 def test_modified_migration_is_rejected(tmp_path: Path) -> None:
@@ -189,5 +189,6 @@ def test_apply_migrations_requires_connection(tmp_path: Path) -> None:
             "0003",
             "0004",
             "0005",
+            "0006",
         ]
         conn.execute("COMMIT")

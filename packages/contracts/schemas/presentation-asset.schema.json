@@ -1,0 +1,105 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "presentation_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "filename": {
+      "type": "string"
+    },
+    "mime_type": {
+      "type": "string"
+    },
+    "byte_size": {
+      "type": "integer"
+    },
+    "width_px": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "height_px": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "enum": [
+        "user_upload",
+        "verified_external",
+        "ai_generated",
+        "unverified"
+      ],
+      "type": "string"
+    },
+    "attribution": {
+      "default": "",
+      "type": "string"
+    },
+    "license": {
+      "default": "",
+      "type": "string"
+    },
+    "verification": {
+      "enum": [
+        "verified",
+        "user_provided",
+        "ai_generated",
+        "unverified"
+      ],
+      "type": "string"
+    },
+    "topic_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "url": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "presentation_id",
+    "project_id",
+    "filename",
+    "mime_type",
+    "byte_size",
+    "source",
+    "verification",
+    "created_at"
+  ],
+  "type": "object",
+  "title": "Asset",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-asset.schema.json"
+}

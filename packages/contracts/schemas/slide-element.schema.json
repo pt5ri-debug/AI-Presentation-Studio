@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "text",
+        "image",
+        "shape",
+        "table",
+        "chart",
+        "diagram",
+        "footer"
+      ],
+      "type": "string"
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "w": {
+      "type": "number"
+    },
+    "h": {
+      "type": "number"
+    },
+    "z_index": {
+      "default": 0,
+      "type": "integer"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "x",
+    "y",
+    "w",
+    "h"
+  ],
+  "type": "object",
+  "title": "SlideElement",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-element.schema.json"
+}

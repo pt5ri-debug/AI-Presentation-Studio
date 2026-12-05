@@ -99,19 +99,35 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * Arabic/English generation with direction-aware content.
 * Tests: generator schemas, glossary consistency, answer-key validation.
 
-## Phase 5 — Visual and PowerPoint engine
+## Phase 5 — Visual and PowerPoint engine (complete)
 
-* Diagram spec → SVG renderer, tables, image placement.
-* Design system implementation (masters, layouts, theme tokens).
-* PptxGenJS exporter with speaker notes; PDF exporter with embedded fonts.
-* Tests: layout constraint checks, PPTX structural validation, PDF font checks.
+* [x] 28 declarative layouts with slot geometry for 16:9 and 4:3.
+* [x] Ten built-in themes plus project themes; theme tokens drive fonts, colours
+      and chrome.
+* [x] Diagram specs rendered as native shapes: flow, workflow, timeline,
+      hierarchy, cycle and matrix, mirrored for RTL.
+* [x] Tables from markdown, split with repeated headers; charts only from numeric
+      data (column, bar, line, pie, area).
+* [x] Image assets: validated uploads, metadata, per-topic attachment.
+* [x] Planning for program, day, session and topic scopes with coverage counts
+      and explicit warnings; a slide budget never deletes content silently.
+* [x] Slide editing, reorder, duplicate, delete, recomposition, version history
+      and restore.
+* [x] PPTX export through python-pptx: native editable text, tables, charts,
+      shapes and speaker notes.
+* [x] PDF export through ReportLab with embedded DejaVu fonts and RTL shaping;
+      LibreOffice conversion is used when available.
+* [x] Presentation API and renderer screen with EN/AR strings.
+* [x] Tests: 335 backend and 58 renderer tests, including layout geometry,
+      composition overflow, PPTX structure/notes, PDF validation and API flows.
 
 ## Phase 6 — Quality assurance and editing
 
-* Slide preview and editing (text, notes, order, layout switch).
-* QA engine: overflow, overlap, missing assets, contrast, direction, answer keys.
-* Fix suggestions and bulk re-generation of failing slides.
-* Tests: rule coverage, editor round-trip, regression on a reference deck.
+* [x] Slide editing (text, notes, order, layout switch) shipped with Phase 5.
+* [ ] Slide preview rendering in the renderer (HTML canvas of the element model).
+* [ ] QA engine: contrast, answer keys, cross-slide consistency and fix suggestions.
+* [ ] Bulk re-generation of failing slides.
+* [ ] Tests: rule coverage, editor round-trip, regression on a reference deck.
 
 ## Phase 7 — Packaging and release
 

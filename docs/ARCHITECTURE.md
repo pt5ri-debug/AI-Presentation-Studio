@@ -170,8 +170,8 @@ A Vitest test regenerates into a temp directory and fails on drift.
 | --- | --- |
 | AI providers | `backend/app/ai/providers/*` implementing `AIProvider` (Phase 3) |
 | Task routing | `AI_ROUTING.md` matrix + router service |
-| Slide layouts | `backend/app/presentation/layouts/*` (Phase 5) |
-| Exporters | `PPTXExporter`, `PDFExporter` behind a common interface |
+| Slide layouts | `backend/app/presentation/layouts.py` (Phase 5) |
+| Exporters | `app/presentation/pptx_renderer.py` and `pdf_export.py` behind the service |
 | UI screens | Renderer route table; each screen owns its API client calls |
 
 ## 10. Deliberate non-goals in Phase 1
@@ -261,3 +261,53 @@ Renderer: `components/ai/AIStudioView.tsx` is a top-level view (`navAI`) with
 six panels — local engine, providers, execution mode, consent, usage, recent
 tasks. It uses the generated contract types, so a backend field rename breaks
 `npm run typecheck` before it breaks a user.
+
+## 13. Presentation engine (Phase 5)
+
+A presentation is a plan plus an editable slide model. Content comes from an
+approved Phase 4 package; layout, theme and export are deterministic and do not
+call AI.
+
+```
+app/presentation/layouts.py     28 layout definitions: slot geometry, chrome, constraints
+app/presentation/themes.py      ten built-in themes and token validation
+app/presentation/diagrams.py    diagram specs (flow, workflow, timeline, hierarchy, cycle, matrix)
+app/presentation/typography.py  font fitting and RTL-aware alignment
+app/presentation/composition.py slide composition: title, body, bullets, cards, columns,
+                                tables, charts, diagrams, images, footer chrome
+app/presentation/charts.py      chart specs and numeric validation
+app/presentation/tables.py      markdown tables, splitting and header repetition
+app/presentation/media.py       image validation, sizing and placement
+app/presentation/storage.py     managed asset and export paths
+app/presentation/planning.py    plan generation for program/day/session/topic scopes
+app/presentation/pptx_renderer.py  python-pptx writer: native text, tables, charts, shapes, notes
+app/presentation/pdf_export.py     ReportLab writer with embedded DejaVu fonts and RTL shaping
+app/domain/repositories/presentations.py  all SQL for the nine presentation tables
+app/services/presentations.py   use cases: CRUD, plan, generate, slides, assets, exports, versions
+app/api/v1/routes/presentations.py  REST surface under /api/v1/presentations
+```
+
+Key decisions:
+
+* **Editable output is the contract.** Slides store a layout and a `SlideBody`;
+  composition turns that into positioned elements, and both renderers read the
+  same elements. Nothing is rasterised into a picture.
+* **Diagrams are native shapes.** Flow, timeline and hierarchy nodes are drawn
+  as PowerPoint shapes (and ReportLab shapes in PDF), so users can edit them and
+  RTL mirroring is a coordinate transform rather than an image flip.
+* **Charts require numbers.** A chart is rejected unless its series are numeric;
+  the API never fabricates data to fill a visual.
+* **The planner never deletes content silently.** A slide budget trims optional
+  visual slides and reports a warning with the coverage counts.
+* **PDF is a first-class export.** ReportLab embeds DejaVu Sans/Serif so Arabic
+  and Latin render without system fonts; LibreOffice conversion is optional.
+* **Exports are rows plus files.** A failed render leaves a `failed` row with a
+  message instead of a missing download.
+* **Versions are snapshots.** Restore writes a new version; history is never
+  rewritten.
+
+Renderer: `components/presentation/PresentationView.tsx` is a top-level view
+(`navPresentations`). It loads projects, packages, themes and layouts, creates a
+deck from a package, plans or generates slides, edits titles, bullets, notes and
+layout, reorders/duplicates/deletes slides, uploads images, saves and restores
+versions, and downloads PPTX/PDF. All payloads use the generated contract types.
