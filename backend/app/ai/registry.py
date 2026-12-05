@@ -7,7 +7,7 @@ explicitly instead of pretending to work.
 
 from __future__ import annotations
 
-from app.ai.contracts import ProviderKind
+from app.ai.contracts import LOCAL_GENERATION_TIMEOUT_SECONDS, ProviderKind
 from app.ai.providers.base import ProviderAdapter
 from app.ai.providers.llama_cpp import LlamaCppAdapter, shutdown_models
 from app.ai.providers.openai import DEFAULT_BASE_URL as OPENAI_BASE_URL
@@ -39,6 +39,8 @@ class ProviderManager:
             )
         target_model = model or provider.default_model
         timeout = provider.timeout_seconds
+        if provider.kind is ProviderKind.LLAMA_CPP:
+            timeout = max(timeout, LOCAL_GENERATION_TIMEOUT_SECONDS)
 
         if provider.kind is ProviderKind.LLAMA_CPP:
             settings = self.repo.get_settings()

@@ -27,6 +27,7 @@ class Reply:
     error: Exception | None = None
     reasoning_content: str | None = None
     finish_reason: str = "stop"
+    stream_delay: float = 0.0
 
 
 class NativeLlama:
@@ -44,8 +45,8 @@ class NativeLlama:
         path.write_bytes(payload)
         return path
 
-    def respond(self, text: str, *, delay: float = 0.0) -> None:
-        self.replies.append(Reply(text=text, delay=delay))
+    def respond(self, text: str, *, delay: float = 0.0, stream_delay: float = 0.0) -> None:
+        self.replies.append(Reply(text=text, delay=delay, stream_delay=stream_delay))
 
     def fail(self, error: Exception | None = None, *, delay: float = 0.0) -> None:
         self.replies.append(Reply(delay=delay, error=error or RuntimeError("native failure")))
@@ -89,7 +90,7 @@ class NativeLlama:
                 if reply.error is not None:
                     raise reply.error
                 if stream:
-                    return self._stream(reply.text)
+                    return self._stream(reply)
                 message: dict[str, Any] = {"role": "assistant", "content": reply.text}
                 if reply.reasoning_content is not None:
                     message["reasoning_content"] = reply.reasoning_content
@@ -125,6 +126,8 @@ class NativeLlama:
                     time.sleep(reply.delay)
                 if reply.error is not None:
                     raise reply.error
+                if stream:
+                    return self._stream_plain(reply)
                 return {
                     "choices": [{"text": reply.text, "finish_reason": reply.finish_reason}],
                     "usage": {
@@ -134,9 +137,41 @@ class NativeLlama:
                     },
                 }
 
-            def _stream(self, text: str) -> Any:
-                for word in text.split(" "):
-                    yield {"choices": [{"delta": {"content": f"{word} "}}]}
+            def _stream(self, reply: Reply) -> Any:
+                words = reply.text.split(" ")
+                for index, word in enumerate(words):
+                    if reply.stream_delay:
+                        time.sleep(reply.stream_delay)
+                    if word:
+                        suffix = " " if index < len(words) - 1 else ""
+                        yield {"choices": [{"delta": {"content": f"{word}{suffix}"}}]}
+                if reply.reasoning_content:
+                    yield {"choices": [{"delta": {"reasoning_content": reply.reasoning_content}}]}
+                yield {
+                    "choices": [{"delta": {}, "finish_reason": reply.finish_reason}],
+                    "usage": {
+                        "prompt_tokens": 12,
+                        "completion_tokens": 34,
+                        "total_tokens": 46,
+                    },
+                }
+
+            def _stream_plain(self, reply: Reply) -> Any:
+                words = reply.text.split(" ")
+                for index, word in enumerate(words):
+                    if reply.stream_delay:
+                        time.sleep(reply.stream_delay)
+                    if word:
+                        suffix = " " if index < len(words) - 1 else ""
+                        yield {"choices": [{"text": f"{word}{suffix}"}]}
+                yield {
+                    "choices": [{"text": "", "finish_reason": reply.finish_reason}],
+                    "usage": {
+                        "prompt_tokens": 12,
+                        "completion_tokens": 34,
+                        "total_tokens": 46,
+                    },
+                }
 
             def close(self) -> None:
                 return None

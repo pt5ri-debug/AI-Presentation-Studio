@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from app.ai.consent import ConsentManager
-from app.ai.contracts import ProviderKind
+from app.ai.contracts import LOCAL_GENERATION_TIMEOUT_SECONDS, ProviderKind
 from app.ai.jobs import JobManager
 from app.ai.local_models import discover_gguf_models, resolve_model_path
 from app.ai.orchestrator import AIOrchestrator
@@ -111,7 +111,7 @@ class AIService:
             label="GGUF models (llama.cpp)",
             base_url=None,
             default_model=None,
-            timeout_seconds=600.0,
+            timeout_seconds=3600.0,
             max_retries=0,
             enabled=True,
             credential_ref=None,
@@ -147,13 +147,16 @@ class AIService:
                 raise SecretStoreUnavailable()
             self.secrets.set_secret(provider_id, payload.api_key)
 
+        timeout_seconds = payload.timeout_seconds
+        if is_local_kind(payload.kind):
+            timeout_seconds = max(timeout_seconds, LOCAL_GENERATION_TIMEOUT_SECONDS)
         return self.repo.create_provider(
             provider_id=provider_id,
             kind=str(payload.kind),
             label=payload.label,
             base_url=payload.base_url or DEFAULT_BASE_URLS.get(payload.kind),
             default_model=payload.default_model,
-            timeout_seconds=payload.timeout_seconds,
+            timeout_seconds=timeout_seconds,
             max_retries=payload.max_retries,
             enabled=payload.enabled,
             credential_ref=credential_ref if payload.api_key else None,

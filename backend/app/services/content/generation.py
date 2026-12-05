@@ -32,6 +32,18 @@ logger = logging.getLogger(__name__)
 
 CONTENT_SCOPES = ("program", "day", "session", "topic", "section")
 
+SCOPE_MAX_TOKENS = {
+    "program": 8192,
+    "day": 8192,
+    "session": 8192,
+    "topic": 4096,
+    "section": 2048,
+    "objectives": 2048,
+    "guide": 4096,
+    "learner_materials": 4096,
+    "assessment": 4096,
+}
+
 TOPIC_FIELDS = (
     "title",
     "introduction",
@@ -132,7 +144,7 @@ class ContentGenerationService:
             provider_id=request.provider_id,
             model=request.model,
             temperature=0.3,
-            max_tokens=8192,
+            max_tokens=SCOPE_MAX_TOKENS.get(request.scope, 4096),
             json_schema=SCOPE_SCHEMAS[request.scope],
             idempotency_key=f"content-job-{job.id}",
         )
@@ -199,7 +211,14 @@ class ContentGenerationService:
                 )
             elif job.progress < 50:
                 self.repo.update_job(
-                    job.id, {"progress": 50, "message": "The AI provider is writing content."}
+                    job.id,
+                    {
+                        "progress": 50,
+                        "message": (
+                            "The AI provider is writing content. "
+                            "CPU generation can take several minutes."
+                        ),
+                    },
                 )
 
     def _fail_job(self, job_id: str, code: str, message: str) -> None:

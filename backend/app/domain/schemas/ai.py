@@ -75,7 +75,7 @@ class AIProviderCreate(StrictModel):
     label: str = Field(min_length=1, max_length=MAX_LABEL)
     base_url: str | None = Field(default=None, max_length=MAX_URL)
     default_model: str | None = Field(default=None, max_length=MAX_MODEL_NAME)
-    timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    timeout_seconds: float = Field(default=120.0, gt=0, le=3600)
     max_retries: int = Field(default=2, ge=0, le=5)
     enabled: bool = True
     # Accepted on write only; persisted to the OS credential store, never returned.
@@ -88,7 +88,7 @@ class AIProviderUpdate(StrictModel):
     label: str | None = Field(default=None, min_length=1, max_length=MAX_LABEL)
     base_url: str | None = Field(default=None, max_length=MAX_URL)
     default_model: str | None = Field(default=None, max_length=MAX_MODEL_NAME)
-    timeout_seconds: float | None = Field(default=None, gt=0, le=600)
+    timeout_seconds: float | None = Field(default=None, gt=0, le=3600)
     max_retries: int | None = Field(default=None, ge=0, le=5)
     enabled: bool | None = None
     api_key: str | None = Field(default=None, max_length=4096)
@@ -166,7 +166,7 @@ class AISettingsUpdate(StrictModel):
     allow_cloud_fallback: bool | None = None
     local_only_locked: bool | None = None
     max_context_chars: int | None = Field(default=None, gt=0, le=200_000)
-    request_timeout_seconds: float | None = Field(default=None, gt=0, le=600)
+    request_timeout_seconds: float | None = Field(default=None, gt=0, le=3600)
     locale: Language | None = None
     local_models_dir: str | None = Field(default=None, max_length=MAX_URL)
     local_context_window: int | None = Field(default=None, ge=512, le=1_048_576)
@@ -280,7 +280,7 @@ class AITaskCreate(StrictModel):
     temperature: float = Field(default=0.3, ge=0, le=2)
     max_tokens: int = Field(default=2048, ge=1, le=32768)
     json_schema: dict[str, object] | None = None
-    timeout_seconds: float | None = Field(default=None, gt=0, le=600)
+    timeout_seconds: float | None = Field(default=None, gt=0, le=3600)
     idempotency_key: str | None = Field(default=None, max_length=120)
     # Verified against discovered provider metadata before any call is made.
     required_capabilities: list[Capability] = Field(default_factory=list, max_length=4)

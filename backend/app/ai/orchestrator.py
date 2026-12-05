@@ -14,7 +14,12 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.ai.consent import ConsentManager
-from app.ai.contracts import GenerationRequest, GenerationResult
+from app.ai.contracts import (
+    LOCAL_GENERATION_TIMEOUT_SECONDS,
+    GenerationRequest,
+    GenerationResult,
+    ProviderKind,
+)
 from app.ai.errors import (
     ProviderError,
     ProviderResponseError,
@@ -93,7 +98,11 @@ class AIOrchestrator:
             "provider_id": plan.provider.id,
             "model": plan.model,
         }
-        settings = self.repo.get_settings()
+        timeout_seconds = payload.timeout_seconds
+        if timeout_seconds is None:
+            timeout_seconds = plan.provider.timeout_seconds
+            if plan.provider.kind is ProviderKind.LLAMA_CPP:
+                timeout_seconds = max(timeout_seconds, LOCAL_GENERATION_TIMEOUT_SECONDS)
         return self.jobs.create(
             {
                 "project_id": payload.project_id,
@@ -105,7 +114,7 @@ class AIOrchestrator:
                 "prompt_version": template.active_version if template else None,
                 "idempotency_key": payload.idempotency_key,
                 "request_json": json.dumps(request_payload, ensure_ascii=False),
-                "timeout_seconds": payload.timeout_seconds or settings.request_timeout_seconds,
+                "timeout_seconds": timeout_seconds,
                 "max_attempts": max(1, plan.provider.max_retries + 1),
             }
         )
@@ -145,7 +154,12 @@ class AIOrchestrator:
                 self._complete(task, plan, outcome.result)
                 return
             last_error = outcome.error
-            if not (outcome.retryable and attempt < task.max_attempts):
+            retryable = outcome.retryable
+            if plan.provider.is_local and outcome.error_category == "timeout":
+                # A local timeout already consumed the full generation budget;
+                # repeating it would make the user wait twice as long.
+                retryable = False
+            if not (retryable and attempt < task.max_attempts):
                 break
             await self._sleep(self.retry_base_delay * (2 ** (attempt - 1)))
 
@@ -200,7 +214,12 @@ class AIOrchestrator:
                 plan,
                 attempt,
                 run_started,
-                ProviderTimeoutError(details={"provider_id": plan.provider.id}),
+                ProviderTimeoutError(
+                    "The AI provider did not finish within "
+                    f"{_format_duration(task.timeout_seconds)}. "
+                    "Try a smaller model or a smaller generation scope.",
+                    details={"provider_id": plan.provider.id},
+                ),
             )
         except ProviderError as exc:
             return self._record_failure(task, plan, attempt, run_started, exc)
@@ -427,6 +446,12 @@ class _Outcome:
         self.error_category = error_category
         self.error_message = error_message
         self.retryable = retryable
+
+
+def _format_duration(seconds: float) -> str:
+    if seconds >= 60:
+        return f"{int(seconds // 60)} minutes"
+    return f"{seconds:g} seconds"
 
 
 def _request_json(repo: AIRepository, task_id: str) -> str:

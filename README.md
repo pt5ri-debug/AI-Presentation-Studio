@@ -216,6 +216,11 @@ Ollama service is needed.
 4. Pick the model in **Selected model**. Context window, GPU layers and CPU
    threads are saved next to the model choice.
 
+CPU generation can take several minutes per topic. The task is given a one-hour
+budget, shows a progress message while it writes, and can be cancelled from the
+content screen. Cancelling or timing out stops the native loop instead of
+leaving it running in the background.
+
 Folder scans are bounded: they stop after 500 models, ten directory levels or
 eight seconds, so selecting a large folder cannot block or exhaust the backend.
 

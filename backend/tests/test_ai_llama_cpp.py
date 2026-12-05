@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 
 import pytest
@@ -100,7 +101,7 @@ async def test_successful_inference_returns_text_and_measured_usage(
     assert sent["messages"][0] == {"role": "system", "content": "You are a trainer."}
     assert sent["messages"][1]["content"] == "Explain recursion"
     assert sent["max_tokens"] == 256
-    assert sent["stream"] is False
+    assert sent["stream"] is True
 
 
 async def test_json_schema_requests_json_object_output(
@@ -156,6 +157,22 @@ async def test_prompt_larger_than_context_is_reported_clearly(native_llama: Nati
         await adapter.generate(_request(prompt="x" * 4_000))
 
     assert native_llama.requests == []
+
+
+async def test_timeout_stops_the_native_loop_before_the_next_call(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond("one two three four five six", stream_delay=0.2)
+    adapter.timeout = 0.3
+
+    with pytest.raises(ProviderTimeoutError):
+        await adapter.generate(_request())
+
+    native_llama.respond("next")
+    adapter.timeout = 5.0
+    result = await asyncio.wait_for(adapter.generate(_request()), timeout=2.0)
+
+    assert result.text == "next"
 
 
 async def test_native_context_error_is_reported_as_context_too_large(

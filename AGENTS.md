@@ -153,6 +153,11 @@ scripts        dev orchestrator
   write unvalidated model output to a table.
 * **Jobs.** Long calls go through `AIJobRunner` (attempts, timeout, cancel,
   persisted runs) — do not `await` a generation inside a request handler.
+* **Local generation is slow by design.** The task timeout comes from the
+  provider, with a one-hour floor for `llama_cpp`; content scopes cap
+  `max_tokens` so a topic cannot ask for a whole program's output. A local
+  timeout is never retried, and the streaming loop checks a cancellation event
+  between chunks so a timeout or user cancel releases the model lock.
 * **Secrets.** Only `SecretStore` touches keys. `ai_providers` stores
   `credential_ref` and `has_credential`; never log, echo or return a key.
 * **Local models stay local.** `app/ai/local_models.py` owns `.gguf` discovery
