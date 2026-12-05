@@ -97,6 +97,47 @@ Phase 0 verification tightened three of these controls:
 5. Sanitise any HTML rendered from content; prefer plain text and structured blocks.
 6. Keep dependencies minimal and pinned; review new packages before adding.
 
+## 5a. AI engine security (Phase 3)
+
+Threats considered: an API key leaking into the database, logs or a response; a
+prompt injection steering the app into running code; a user's document leaving
+the machine without consent.
+
+Controls implemented:
+
+* **Keys never persist in SQLite.** `POST /api/v1/ai/providers` accepts `api_key`
+  once; `SecretStore` writes it to the OS keyring under
+  `ai-presentation-studio/<provider-id>` and the row keeps only `credential_ref`
+  plus `has_credential`. No endpoint returns the key — `GET` answers
+  `has_credential: true|false`.
+* **Declared dependency.** `keyring` and `httpx` are pinned in
+  `backend/requirements.txt`, so a clean install has a real credential backend
+  instead of silently importing nothing.
+* **No plaintext fallback.** If the keyring backend is missing or fails,
+  `KeyringSecretStore.is_available()` reports false and the store refuses to
+  write; it does not silently fall back to a file. Tests use an in-memory store
+  selected by `AI_SECRET_BACKEND=memory`.
+* **Consent is a server-side gate.** `app/ai/router.py` refuses a cloud provider
+  unless an unrevoked, unexpired `ai_consent_records` row matches the scope, and
+  refuses *everything* cloud when `local_only_locked` is set. The UI cannot
+  bypass it because the check is not in the renderer.
+* **Model output is data.** The orchestrator parses JSON and validates it against
+  a Pydantic schema. Nothing from a model is executed, fetched, imported or used
+  to build SQL. Prompts are never written to logs; only task ids, provider ids,
+  error categories and latencies are.
+* **Prompt injection is contained.** User text is wrapped in explicit
+  `<<<CONTENT_START>>>`/`<<<CONTENT_END>>>` delimiters by `app/ai/prompts.py`;
+  the renderer strips those delimiters from interpolated values so content cannot
+  forge the boundary. A model that ignores the instruction still cannot do more
+  than return bad text, which validation rejects.
+* **Bounded blast radius.** Each provider has a timeout and a retry cap
+  (`timeout_seconds`, `max_retries` with CHECK constraints), jobs can be
+  cancelled, and only one generation per provider runs at a time, so a runaway
+  model cannot exhaust a 16 GB machine.
+
+Residual: a compromised OS account can read the keyring entry, and a malicious
+custom `base_url` can receive whatever the user consents to send.
+
 ## 6. Reporting
 
 Report a vulnerability privately to the project owner. Do not open a public issue
@@ -124,5 +165,6 @@ reproduction steps.
   traversal) before use.
 * The app token protects against other local users/processes but not against a
   compromised OS account.
-* Cloud provider adapters are not implemented yet; the consent model is defined
-  in AI_ROUTING.md and must be enforced before those adapters ship.
+* Cloud provider adapters exist as of Phase 3; the consent model in AI_ROUTING.md
+  is enforced at the router, so the remaining risk is a compromised local process
+  holding the app token, not an unguarded upload path.

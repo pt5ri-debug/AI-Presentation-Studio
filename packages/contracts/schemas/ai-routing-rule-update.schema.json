@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": [
+        "local_only",
+        "cloud_only",
+        "hybrid",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "provider_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "allow_fallback": {
+      "default": false,
+      "type": "boolean"
+    },
+    "max_context_chars": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 200000,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "enabled": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "type": "object",
+  "title": "RoutingRuleUpdate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-routing-rule-update.schema.json"
+}

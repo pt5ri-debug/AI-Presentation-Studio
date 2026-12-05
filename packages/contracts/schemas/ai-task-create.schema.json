@@ -1,0 +1,184 @@
+{
+  "$defs": {
+    "TaskKind": {
+      "enum": [
+        "outline",
+        "content",
+        "research",
+        "objectives",
+        "trainer_notes",
+        "exercises",
+        "quiz",
+        "diagram",
+        "qa_review",
+        "translation"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "task": {
+      "$ref": "#/$defs/TaskKind"
+    },
+    "prompt": {
+      "anyOf": [
+        {
+          "maxLength": 20000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "template_key": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "template_variables": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "locale": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar"
+      ],
+      "type": "string"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "local_only",
+            "cloud_only",
+            "hybrid",
+            "manual"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "provider_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "temperature": {
+      "default": 0.3,
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "max_tokens": {
+      "default": 2048,
+      "maximum": 32768,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "json_schema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "timeout_seconds": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 600.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "idempotency_key": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "required_capabilities": {
+      "items": {
+        "enum": [
+          "chat",
+          "json",
+          "streaming",
+          "vision",
+          "tools"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "type": "array"
+    }
+  },
+  "required": [
+    "task"
+  ],
+  "type": "object",
+  "title": "AITaskCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-task-create.schema.json"
+}

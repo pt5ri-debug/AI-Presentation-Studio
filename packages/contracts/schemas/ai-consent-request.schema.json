@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "scope": {
+      "const": "cloud_generation",
+      "default": "cloud_generation",
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "purpose": {
+      "maxLength": 300,
+      "minLength": 3,
+      "type": "string"
+    },
+    "data_summary": {
+      "maxLength": 2000,
+      "minLength": 3,
+      "type": "string"
+    },
+    "granted": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "provider_id",
+    "purpose",
+    "data_summary"
+  ],
+  "type": "object",
+  "title": "ConsentRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-consent-request.schema.json"
+}

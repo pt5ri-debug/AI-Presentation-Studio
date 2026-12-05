@@ -13,7 +13,27 @@
 5. **One heavy model at a time.** A per-provider semaphore serialises generation
    so 16 GB machines do not swap.
 
-## 2. Contracts (implemented in Phase 0)
+## 2. Implementation map (Phase 3)
+
+| Module | Responsibility |
+| --- | --- |
+| `app/ai/contracts.py` | `TaskKind`, `ProviderKind`, `GenerationRequest/Result`, `ProviderHealth`, `AIProvider` protocol |
+| `app/ai/providers/base.py` | shared HTTP plumbing, capability defaults, `health()` |
+| `app/ai/providers/ollama.py` | `/api/tags`, `/api/chat`, streaming off by default |
+| `app/ai/providers/openai.py` | OpenAI-compatible `/models`, `/chat/completions`, JSON mode |
+| `app/ai/registry.py` | builds an adapter from a stored provider row |
+| `app/ai/router.py` | resolves task → provider, verifies capabilities, applies fallbacks |
+| `app/ai/orchestrator.py` | prompt → provider call → JSON extraction → validation → repair |
+| `app/ai/validator.py` | Pydantic validation, coercion report, error summarisation |
+| `app/ai/jobs.py` | `AIJobRunner`: submit, run, retry, timeout, cancel, drain |
+| `app/ai/consent.py` | consent records, scope checks, local-only lock |
+| `app/ai/secrets.py` | `SecretStore` (keyring / memory), no plaintext fallback |
+| `app/ai/prompts.py` | template rendering, locale selection, delimiter stripping |
+| `app/ai/usage.py` | token/cost accounting per run |
+| `app/services/ai.py` | use cases that the HTTP layer calls |
+| `app/api/v1/routes/ai.py` | `/api/v1/ai/*` surface |
+
+## 3. Contracts (implemented in Phase 0)
 
 `backend/app/ai/contracts.py` defines:
 
@@ -28,7 +48,7 @@
 The same shapes are exported to TypeScript, so the renderer can render progress
 and diagnostics without duplicating definitions.
 
-## 3. Routing matrix (Phase 3 target)
+## 4. Routing matrix (implemented)
 
 | Task | Default provider | Fallback | Notes |
 | --- | --- | --- | --- |
@@ -43,10 +63,23 @@ and diagnostics without duplicating definitions.
 | QA review | Local (small) | — | Deterministic rules first, model second |
 | Translation (ar↔en) | Local | Cloud | Preserves terminology glossary |
 
-Routing rules are data, not code: a task → provider preference list resolved by
-`AIRouter`, with per-project overrides.
+Routing rules are data, not code: rows in `ai_routing_rules` give each task a
+provider preference list, and `AIRouter` walks it. `POST /api/v1/ai/tasks/preview`
+returns the decision (provider, model, why, whether it leaves the device) without
+calling a model, so the UI can explain a route before it happens.
 
-## 4. Prompt and schema discipline
+Resolution order for one task:
+
+1. `ai_user_preferences.mode` — `local_only` skips every cloud provider,
+   `cloud_only` skips local ones, `manual` requires an explicit provider.
+2. `local_only_locked` — when set, the run is refused unless a local provider
+   exists, regardless of consent.
+3. Task rule → ordered provider ids, filtered by `enabled` and health.
+4. Capability check (`json`, `vision`, `streaming`) against the pinned model.
+5. Fallback: the next provider in the list, but a cloud fallback also needs
+   `allow_cloud_fallback` **and** an active consent record for the project.
+
+## 5. Prompt and schema discipline
 
 * System prompts are versioned files under `backend/app/ai/prompts/`.
 * Each task declares its response schema; the router passes it to providers that
@@ -56,7 +89,7 @@ Routing rules are data, not code: a task → provider preference list resolved b
 * Long jobs are chunked (per day, per module) with idempotent job records so a
   crash resumes instead of duplicating content.
 
-## 5. Privacy controls
+## 6. Privacy controls
 
 * The UI shows which provider handled each task and whether the content left the device.
 * Cloud adapters refuse to run when the project has not recorded consent.
@@ -64,7 +97,7 @@ Routing rules are data, not code: a task → provider preference list resolved b
 * API keys live in the OS credential store via a `SecretStore` abstraction; the
   database only stores a reference.
 
-## 6. Failure handling
+## 7. Failure handling
 
 | Failure | Behaviour |
 | --- | --- |
@@ -73,3 +106,9 @@ Routing rules are data, not code: a task → provider preference list resolved b
 | Invalid JSON | One repair attempt with the validation error, then fail the job |
 | Timeout / cancellation | Job marked cancelled, partial output discarded |
 | Rate limit (cloud) | Exponential backoff with jitter, then fallback |
+
+Error categories are stable strings (`provider_unavailable`, `model_missing`,
+`invalid_json`, `validation_failed`, `timeout`, `cancelled`, `consent_required`,
+`rate_limited`, `unauthorized`, `context_too_long`). Each failed attempt is
+written to `ai_task_runs` with its category, message and latency, and the task's
+`attempts`/`max_attempts` drive the retry decision in `AIJobRunner`.

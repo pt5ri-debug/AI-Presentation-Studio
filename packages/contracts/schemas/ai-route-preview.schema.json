@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "ProviderKind": {
+      "enum": [
+        "ollama",
+        "openai",
+        "anthropic",
+        "azure_openai",
+        "custom"
+      ],
+      "type": "string"
+    },
+    "TaskKind": {
+      "enum": [
+        "outline",
+        "content",
+        "research",
+        "objectives",
+        "trainer_notes",
+        "exercises",
+        "quiz",
+        "diagram",
+        "qa_review",
+        "translation"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the router would do for a task, without running anything.",
+  "properties": {
+    "task": {
+      "$ref": "#/$defs/TaskKind"
+    },
+    "mode": {
+      "enum": [
+        "local_only",
+        "cloud_only",
+        "hybrid",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "provider_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "provider_kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "requires_consent": {
+      "default": false,
+      "type": "boolean"
+    },
+    "consent_granted": {
+      "default": false,
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "task",
+    "mode"
+  ],
+  "type": "object",
+  "title": "RoutePreview",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-route-preview.schema.json"
+}

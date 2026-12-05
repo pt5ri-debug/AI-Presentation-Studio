@@ -1,0 +1,152 @@
+{
+  "$defs": {
+    "PromptTemplate": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskKind"
+        },
+        "locale": {
+          "enum": [
+            "en",
+            "ar"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "active_version": {
+          "type": "integer"
+        },
+        "version": {
+          "$ref": "#/$defs/PromptVersion"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "task",
+        "locale",
+        "label",
+        "active_version",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "PromptVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "template_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "system_prompt": {
+          "type": "string"
+        },
+        "user_template": {
+          "type": "string"
+        },
+        "response_schema": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "template_id",
+        "version",
+        "system_prompt",
+        "user_template",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "TaskKind": {
+      "enum": [
+        "outline",
+        "content",
+        "research",
+        "objectives",
+        "trainer_notes",
+        "exercises",
+        "quiz",
+        "diagram",
+        "qa_review",
+        "translation"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/PromptTemplate"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "type": "object",
+  "title": "PromptTemplateList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-prompt-template-list.schema.json"
+}

@@ -4,6 +4,79 @@ import { describe, expect, it } from "vitest";
 import { ApiClient, ApiError } from "../src/api/client";
 import { sendJson, startServer } from "./helpers/http";
 
+describe("ApiClient AI endpoints", () => {
+  it("sends AI payloads as JSON and reads typed responses", async () => {
+    const seen: Array<{ method: string; path: string; body: string; token: string }> = [];
+    const server = await startServer((request, response, body) => {
+      seen.push({
+        method: request.method ?? "GET",
+        path: request.url ?? "",
+        body,
+        token: String(request.headers["x-app-token"] ?? ""),
+      });
+      sendJson(response, 200, {
+        id: "task-1",
+        task: "content",
+        mode: "local_only",
+        status: "pending",
+        request_text: "Explain loops",
+        timeout_seconds: 120,
+        attempts: 0,
+        max_attempts: 1,
+        created_at: "2026-01-01T00:00:00+00:00",
+        updated_at: "2026-01-01T00:00:00+00:00",
+      });
+    });
+
+    try {
+      const client = new ApiClient({ baseUrl: server.url, token: "tok" });
+      const task = await client.createAITask({
+        task: "content",
+        prompt: "Explain loops",
+        mode: "local_only",
+      });
+
+      expect(task.id).toBe("task-1");
+      expect(seen[0]?.method).toBe("POST");
+      expect(seen[0]?.path).toBe("/api/v1/ai/tasks");
+      expect(seen[0]?.token).toBe("tok");
+      expect(JSON.parse(seen[0]?.body ?? "{}")).toMatchObject({
+        task: "content",
+        prompt: "Explain loops",
+        mode: "local_only",
+      });
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("surfaces consent_required details from the backend", async () => {
+    const server = await startServer((_request, response) => {
+      sendJson(response, 403, {
+        error: {
+          code: "consent_required",
+          message: "Cloud processing requires your consent.",
+          details: { provider_id: "cloud", data_summary: "Prompt text only." },
+          request_id: "r1",
+        },
+      });
+    });
+
+    try {
+      const client = new ApiClient({ baseUrl: server.url, token: "tok" });
+      const error = (await client
+        .createAITask({ task: "content", prompt: "x", mode: "cloud_only" })
+        .catch((caught: unknown) => caught)) as ApiError;
+
+      expect(error.code).toBe("consent_required");
+      expect(error.status).toBe(403);
+      expect(error.details.data_summary).toBe("Prompt text only.");
+    } finally {
+      await server.close();
+    }
+  });
+});
+
 describe("ApiClient", () => {
   it("sends the app token and parses health", async () => {
     let receivedToken = "";

@@ -66,14 +66,30 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * [ ] Deferred to later phases: project import/export (zip with manifest) and
       slide-bound themes — they depend on the content engine.
 
-## Phase 3 — AI intelligence
+## Phase 3 — AI intelligence — DONE
 
-* Provider adapters: Ollama (default), OpenAI-compatible, Azure OpenAI, Anthropic.
-* `AIRouter` with task→provider preferences, health checks, fallbacks, retries.
-* Job queue with progress, cancellation and resume; one heavy model at a time.
-* Consent gate for cloud providers, secret storage abstraction.
-* Tests: adapters against fake servers, routing fallbacks, invalid JSON repair,
-  cancellation, consent enforcement.
+* [x] Provider adapters behind one `AIProvider` protocol: Ollama (default) and
+      OpenAI-compatible (OpenAI, Azure OpenAI, local gateways). Anthropic is
+      reachable through the OpenAI-compatible adapter only where the endpoint
+      accepts that shape; a native adapter is not shipped.
+* [x] `AIRouter` with task→provider preference, capability checks, health
+      checks, ordered fallbacks and per-task overrides.
+* [x] Job queue (`AIJobRunner`) with attempts, retries, timeout, cancellation
+      and persisted run history; one in-flight generation per provider.
+* [x] Structured output: JSON extraction, Pydantic validation, one repair
+      attempt with the validation error, then a typed failure.
+* [x] Consent gate for cloud providers, revocable records, local-only lock.
+* [x] Secret storage abstraction (`keyring` on Windows, in-memory in tests);
+      API keys never enter SQLite or an API response.
+* [x] Prompt templates with EN/AR locales, versions and injection delimiters.
+* [x] Migration `0004_ai_intelligence.sql` (ten tables).
+* [x] API surface: providers, models, settings, routing, prompts, consent,
+      tasks (create/get/list/cancel/preview), usage, Ollama status/refresh.
+* [x] Renderer "AI engine" view: local engine status, providers, execution mode,
+      consent records, usage summary, recent tasks; EN/AR.
+* [x] Tests: 250 backend, 52 renderer, 37 desktop, 2 contracts, 13 scripts.
+* [ ] Deferred: streaming token output, embeddings/semantic search, cost budget
+      alerts, and native Anthropic adapter.
 
 ## Phase 4 — Content and trainer engine
 

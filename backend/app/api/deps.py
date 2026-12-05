@@ -8,6 +8,7 @@ from app.core.security import TOKEN_HEADER, tokens_match
 from app.db.engine import Database
 from app.domain.repositories.projects import ProjectRepository
 from app.domain.repositories.training_plans import TrainingPlanRepository
+from app.services.ai import AIService
 from app.services.projects import ProjectService
 from app.services.training_plans import TrainingPlanService
 from fastapi import Request
@@ -30,6 +31,10 @@ def get_training_plan_service(request: Request) -> TrainingPlanService:
         TrainingPlanRepository(request.app.state.db),
         ProjectRepository(request.app.state.db),
     )
+
+
+def get_ai_service(request: Request) -> AIService:
+    return request.app.state.ai
 
 
 async def require_app_token(request: Request) -> None:

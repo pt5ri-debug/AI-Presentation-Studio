@@ -5,24 +5,28 @@ presentations with AI assistance. The application plans a curriculum, generates
 scientific content, trainer notes, exercises, quizzes, diagrams and slide
 layouts, then exports PowerPoint and PDF.
 
-**Status: Phase 1 (desktop application) complete.** Phase 0 delivered the shell,
-the local backend, contracts, CI and tests. Phase 1 turns that foundation into a
-usable desktop application: a dashboard, full project management (create, edit,
-rename, duplicate, open, delete, search, sort), a settings screen with theme and
-interface-language switching, English LTR and Arabic RTL throughout, and a
-native folder picker for project locations.
+**Status: Phase 3 (AI intelligence) complete.** Phase 0 delivered the shell, the
+local backend, contracts, CI and tests. Phase 1 added the desktop application
+(dashboard, project management, settings, EN/AR). Phase 2 added the multi-day
+training planner. Phase 3 adds the AI engine: a local-first provider layer over
+Ollama and OpenAI-compatible endpoints, task routing with fallbacks, a background
+job runner with retries and cancellation, structured-output validation, revocable
+cloud consent, OS-keyring secret storage, and an "AI engine" screen to configure
+it all.
 
-AI content generation, presentation rendering and packaging arrive in later
-phases — see [ROADMAP.md](docs/ROADMAP.md).
+Content generation, slide rendering, PowerPoint/PDF export and packaging arrive
+in later phases — see [ROADMAP.md](docs/ROADMAP.md).
 
 | Area | State |
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 85 backend, 37 desktop, 34 renderer, 2 contracts |
+| Tests | 250 backend, 37 desktop, 52 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
+| Training planner | days, sessions, topic tree, objectives, time allocation, validation, approval |
+| AI engine | Ollama + OpenAI-compatible providers, routing with fallbacks, job queue, consent gate, keyring secrets, usage report |
 | Themes | light, dark, follow system (persisted) |
 | CI | `.github/workflows/ci.yml`, six jobs, all green |
 | Windows GUI runtime | **not yet verified** — see [TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification) |
@@ -38,15 +42,15 @@ without it.
 Electron main process ──spawns──> Python FastAPI backend (127.0.0.1, random port)
         │                                   │
         │ IPC: runtime config only          ├── SQLite (local project store)
-        ▼                                   ├── AI orchestration (later phases)
+        ▼                                   ├── AI orchestration (Ollama / cloud)
 React renderer (sandboxed) ──HTTP+token─────┘
 ```
 
 * `apps/desktop` — Electron main process, preload bridge, window hardening.
 * `apps/renderer` — React + TypeScript UI (English LTR / Arabic RTL): dashboard,
-  project workspace, settings.
+  project workspace, training planner, AI engine, settings.
 * `packages/contracts` — TypeScript types generated from the backend JSON Schema.
-* `backend` — FastAPI service, SQLite migrations, repositories, AI contracts.
+* `backend` — FastAPI service, SQLite migrations, repositories, AI engine.
 * `docs` — requirements, architecture, data model, routing, design, security, tests.
 
 Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
@@ -61,6 +65,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Project dialog | Name, description, main subject, target audience, training level, training days, presentation and interface language, project folder |
 | Project actions | Open (records last-opened), edit, rename, duplicate, delete with confirmation |
 | Training planner | Six tabs: overview, daily planner, topic builder, objectives, time allocation, validation. Days with working hours, sessions with types, unlimited-depth topic tree, Bloom-tagged objectives, revision history, approval gate |
+| AI engine | Local Ollama status and model list, provider list with connection test, add a cloud provider (key stored in the OS keyring), execution mode (local only / hybrid / cloud only / manual), cloud consent records with revoke, usage summary, recent tasks |
 | Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
 | Everywhere | English LTR and Arabic RTL, keyboard-operable dialogs, offline banner, toasts |
 
@@ -152,8 +157,9 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 85 backend tests, 37 desktop tests, 34 renderer tests,
-2 contract tests, plus the two smoke runs. See [TEST_PLAN.md](docs/TEST_PLAN.md).
+Current results: 250 backend tests, 37 desktop tests, 52 renderer tests,
+2 contract tests, 13 dev-script tests, plus the two smoke runs. See
+[TEST_PLAN.md](docs/TEST_PLAN.md).
 
 `npm run smoke:api` starts the real backend through the real Electron main
 process and asserts health, token rejection and token acceptance. It needs no
@@ -173,11 +179,29 @@ This exports JSON Schema to `packages/contracts/schemas` and regenerates the
 TypeScript types in `packages/contracts/src/generated`. A Vitest test fails if
 the committed types drift from the schemas.
 
+## AI engine
+
+The default engine is Ollama on the same machine. Install Ollama, pull a model
+(for example `ollama pull llama3.1:8b`), then open **AI engine** in the app and
+press **Check Ollama**.
+
+* **Execution mode** — `local only` (default) never leaves the machine;
+  `hybrid` allows a cloud fallback; `cloud only` skips local models; `manual`
+  requires an explicit provider per task.
+* **Cloud consent** — a cloud call needs a saved consent record for the project.
+  Revoking it stops future uploads immediately. "Lock to local AI" refuses every
+  cloud call regardless of stored consent.
+* **API keys** — written to the Windows credential store through the `keyring`
+  package and never returned by the API. Set `AI_SECRET_BACKEND=memory` only for
+  tests.
+
 ## Local data
 
 * SQLite database and API token live under the application data directory.
 * Nothing is uploaded anywhere; cloud AI providers are opt-in per project.
 * User documents are never sent to a provider without explicit consent.
+* Model output is treated as data: it is validated against a schema and never
+  executed, fetched or used to build a command.
 
 ## Windows verification
 

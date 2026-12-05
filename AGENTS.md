@@ -29,10 +29,12 @@ on POSIX) and `npx vitest run tests/client.test.ts` inside the workspace.
 
 ```
 apps/desktop   Electron main + preload (TypeScript, bundled with esbuild)
-apps/renderer  React UI (Vite, Vitest, jsdom): components/{layout,dashboard,projects,planner,settings,ui},
+apps/renderer  React UI (Vite, Vitest, jsdom): components/{layout,dashboard,projects,planner,ai,settings,ui},
                hooks/ (data fetching), state/preferences.ts, api/client.ts, i18n/
 packages/contracts  Generated TS types from backend JSON Schema
 backend        FastAPI app: core/, db/, domain/, services/, api/, ai/
+               ai/: contracts, providers/{base,ollama,openai}, registry, router, orchestrator,
+               validator, jobs, prompts, consent, secrets, usage
 docs           SRS, architecture, data model, AI routing, design, security, tests
 scripts        dev orchestrator
 ```
@@ -137,3 +139,21 @@ scripts        dev orchestrator
   supplied fields (`ProjectUpdate` fields are optional, `null` means "unchanged").
   The rename dialog sends `{"name": ...}` only — do not send defaults for
   untouched fields or you will overwrite stored values.
+
+## AI layer conventions (Phase 3)
+
+* **Providers are adapters, not services.** A new provider implements
+  `app.ai.contracts.AIProvider` (list_models, generate, health) and registers in
+  `app/ai/registry.py`. No FastAPI or SQL imports inside `app/ai/providers`.
+* **Route, then generate.** Resolution belongs in `AIRouter`; the orchestrator
+  only executes a decision. Consent and the local-only lock are checked there,
+  never in the renderer.
+* **Structured output.** Each task declares a Pydantic response schema; the
+  orchestrator extracts JSON, validates, repairs once, then fails the job. Never
+  write unvalidated model output to a table.
+* **Jobs.** Long calls go through `AIJobRunner` (attempts, timeout, cancel,
+  persisted runs) — do not `await` a generation inside a request handler.
+* **Secrets.** Only `SecretStore` touches keys. `ai_providers` stores
+  `credential_ref` and `has_credential`; never log, echo or return a key.
+* **Tests use fake servers.** `backend/tests/support/ai_stub.py` serves Ollama and
+  OpenAI shapes; adapters are exercised over real HTTP, not mocks.

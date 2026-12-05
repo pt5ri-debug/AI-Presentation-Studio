@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +18,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
+from app.ai.secrets import MemorySecretStore, SecretStore, default_secret_store
 from app.api.v1.router import api_router
 from app.api.v1.routes import health
 from app.core.config import Settings, get_settings
@@ -25,6 +27,8 @@ from app.core.logging import configure_logging
 from app.core.paths import ensure_private_dir
 from app.core.security import TOKEN_HEADER, ensure_app_token
 from app.db.engine import Database
+from app.domain.repositories.ai import AIRepository
+from app.services.ai import AIService
 
 REQUEST_ID_HEADER = "x-request-id"
 
@@ -68,7 +72,17 @@ def _error_response(
     return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def _secret_store(settings: Settings, override: SecretStore | None) -> SecretStore:
+    if override is not None:
+        return override
+    if settings.ai_secret_backend == "memory":  # noqa: S105 - backend name, not a password
+        return MemorySecretStore()
+    return default_secret_store()
+
+
+def create_app(
+    settings: Settings | None = None, *, secret_store: SecretStore | None = None
+) -> FastAPI:
     settings = settings or get_settings()
     logger = configure_logging(settings)
     ensure_private_dir(settings.resolved_data_dir)
@@ -77,9 +91,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     database = Database(settings.database_path)
     database.initialize()
 
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        yield
+        await application.state.ai.shutdown()
+
     app = FastAPI(
         title="AI Presentation Studio API",
         version=__version__,
+        lifespan=lifespan,
         docs_url=None if settings.is_production else "/api/docs",
         redoc_url=None,
         openapi_url=None if settings.is_production else "/api/openapi.json",
@@ -87,6 +107,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = database
     app.state.app_token = token
+
+    ai = AIService(
+        AIRepository(database),
+        _secret_store(settings, secret_store),
+        retry_base_delay=settings.ai_retry_base_delay,
+    )
+    ai.jobs.max_concurrency = settings.ai_max_concurrency
+    ai.startup()
+    app.state.ai = ai
 
     @app.middleware("http")
     async def request_context(

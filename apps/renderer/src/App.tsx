@@ -10,6 +10,7 @@ import { ProjectDetailsDialog } from "./components/projects/ProjectDetailsDialog
 import { ProjectFormDialog, type FormMode } from "./components/projects/ProjectFormDialog";
 import { ProjectsView } from "./components/projects/ProjectsView";
 import { PlannerView } from "./components/planner/PlannerView";
+import { AIStudioView } from "./components/ai/AIStudioView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { Button } from "./components/ui/Button";
 import { Toast, type ToastMessage, type ToastTone } from "./components/ui/Toast";
@@ -49,6 +50,7 @@ const VIEW_TITLE_KEY: Record<View, string> = {
   dashboard: "dashboardTitle",
   projects: "projectsTitle",
   planner: "plannerTitle",
+  ai: "aiTitle",
   settings: "settingsTitle",
 };
 
@@ -56,6 +58,7 @@ const VIEW_SUBTITLE_KEY: Record<View, string> = {
   dashboard: "dashboardSubtitle",
   projects: "projectsSubtitle",
   planner: "plannerSubtitle",
+  ai: "aiSubtitle",
   settings: "settingsSubtitle",
 };
 
@@ -306,6 +309,10 @@ export function App({
               onProjectChange={setPlannerProjectId}
               onNotify={notify}
             />
+          ) : null}
+
+          {view === "ai" ? (
+            <AIStudioView client={client} locale={locale} onNotify={notify} />
           ) : null}
 
           {view === "settings" ? (

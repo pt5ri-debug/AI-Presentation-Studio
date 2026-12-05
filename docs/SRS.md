@@ -29,9 +29,9 @@ integration, live presentation delivery.
 | ID | Requirement | Phase | Status |
 | --- | --- | --- | --- |
 | FR-1 | Create, list, open, edit, rename, duplicate and delete training projects with name, description, subject, audience, training level, presentation/interface language and duration in days; search and sort the list. | 0–1 | **Met (Phase 1)** |
-| FR-2 | Multi-day training planner: per-day themes, sequencing, time budgets. | 2 | Planned |
-| FR-3 | Topic and subtopic tree with ordering and coverage tracking. | 2 | Planned |
-| FR-4 | AI content generation for outline, slide content and explanations with schema-validated output. | 3–4 | Planned |
+| FR-2 | Multi-day training planner: per-day themes, sequencing, time budgets. | 2 | **Met (Phase 2)** |
+| FR-3 | Topic and subtopic tree with ordering and coverage tracking. | 2 | **Met (Phase 2)** |
+| FR-4 | AI content generation for outline, slide content and explanations with schema-validated output. | 3–4 | Engine met (Phase 3); content generators in Phase 4 |
 | FR-5 | Scientific/technical research assistance with citation capture and user-visible sources. | 3 | Planned |
 | FR-6 | Learning objectives (measurable, Bloom-aligned) per day and module. | 4 | Planned |
 | FR-7 | Trainer notes: delivery guidance, timing, common questions, pitfalls. | 4 | Planned |
@@ -44,7 +44,7 @@ integration, live presentation delivery.
 | FR-14 | Slide preview and editing before export. | 6 | Planned |
 | FR-15 | Content and design QA: overflow, overlap, missing assets, contrast, RTL/LTR correctness. | 6 | Planned |
 | FR-16 | Local project storage (SQLite + project assets) with migrations and backup/restore. | 0–2 | Partly (schema v2 + projects; assets and backup in Phase 2) |
-| FR-17 | Hybrid AI provider management: local Ollama plus cloud adapters, per-task routing, health checks, consent gates. | 3 | Contracts only |
+| FR-17 | Hybrid AI provider management: local Ollama plus cloud adapters, per-task routing, health checks, consent gates. | 3 | **Met (Phase 3)** |
 
 ## 5. Non-functional requirements
 

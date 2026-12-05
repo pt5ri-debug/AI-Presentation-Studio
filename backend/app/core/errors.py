@@ -84,3 +84,27 @@ class StorageError(AppError):
     code = "storage_error"
     status_code = 500
     message = "Local storage operation failed."
+
+
+class ConsentRequiredError(AppError):
+    """Cloud transmission needs an explicit, recorded consent decision."""
+
+    code = "consent_required"
+    status_code = 403
+    message = "Cloud processing requires explicit consent for this provider."
+
+
+class SecretStoreUnavailable(AppError):
+    """No secure credential store is available on this machine."""
+
+    code = "secret_store_unavailable"
+    status_code = 503
+    message = "Secure credential storage is not available on this system."
+
+
+class LocalOnlyEnforced(AppError):
+    """The user locked the application to local AI."""
+
+    code = "local_only_enforced"
+    status_code = 409
+    message = "The application is locked to local AI, so cloud processing is disabled."

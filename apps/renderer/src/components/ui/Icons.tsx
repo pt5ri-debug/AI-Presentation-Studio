@@ -151,3 +151,23 @@ export function CalendarIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function SparkIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 3v4M12 17v4M4.9 7.2l2.8 2.8M16.3 14l2.8 2.8M3 12h4M17 12h4M4.9 16.8l2.8-2.8M16.3 10l2.8-2.8" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  );
+}

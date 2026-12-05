@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "scope": {
+      "const": "cloud_generation",
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "data_summary": {
+      "type": "string"
+    },
+    "granted": {
+      "type": "boolean"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "revoked_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "id",
+    "scope",
+    "provider_id",
+    "purpose",
+    "data_summary",
+    "granted",
+    "decided_at"
+  ],
+  "type": "object",
+  "title": "ConsentRecord",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/ai-consent-record.schema.json"
+}

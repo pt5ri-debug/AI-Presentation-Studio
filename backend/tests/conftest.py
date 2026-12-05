@@ -10,6 +10,7 @@ from app.core.security import TOKEN_HEADER
 from app.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.support.ai_stub import StubServer
 
 
 @pytest.fixture
@@ -19,6 +20,8 @@ def settings(tmp_path) -> Settings:
         data_dir=tmp_path / "data",
         log_to_file=False,
         log_level="WARNING",
+        ai_secret_backend="memory",
+        ai_retry_base_delay=0.0,
     )
 
 
@@ -43,3 +46,12 @@ def api(client: TestClient, auth_headers: dict[str, str]) -> TestClient:
     """Test client with the local application token applied."""
     client.headers.update(auth_headers)
     return client
+
+
+@pytest.fixture
+def stub_server() -> Iterator[StubServer]:
+    server = StubServer()
+    try:
+        yield server
+    finally:
+        server.close()
