@@ -187,6 +187,7 @@ export class ApiError extends Error {
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
+const AI_SCAN_TIMEOUT_MS = 120_000;
 
 /** Thin, typed HTTP client for the local backend. */
 export class ApiClient {
@@ -544,9 +545,11 @@ export class ApiClient {
 
   async refreshLocalModels(providerId?: string): Promise<AIModelList> {
     const suffix = providerId ? `?provider_id=${encodeURIComponent(providerId)}` : "";
-    return this.request<AIModelList>(`/api/v1/ai/local/refresh${suffix}`, {
-      method: "POST",
-    });
+    return this.request<AIModelList>(
+      `/api/v1/ai/local/refresh${suffix}`,
+      { method: "POST" },
+      AI_SCAN_TIMEOUT_MS,
+    );
   }
 
   async getAISettings(): Promise<AISettings> {
@@ -554,10 +557,11 @@ export class ApiClient {
   }
 
   async updateAISettings(payload: AISettingsUpdate): Promise<AISettings> {
-    return this.request<AISettings>("/api/v1/ai/settings", {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
+    return this.request<AISettings>(
+      "/api/v1/ai/settings",
+      { method: "PUT", body: JSON.stringify(payload) },
+      AI_SCAN_TIMEOUT_MS,
+    );
   }
 
   async listAIRouting(): Promise<RoutingRuleList> {
@@ -1590,11 +1594,15 @@ export class ApiClient {
     );
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    timeoutMs?: number,
+  ): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      timeoutMs ?? this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     );
 
     let response: Response;

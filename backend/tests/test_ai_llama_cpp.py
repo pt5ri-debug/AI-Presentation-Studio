@@ -11,6 +11,7 @@ from app.ai.errors import (
     ProviderResponseError,
     ProviderTimeoutError,
 )
+from app.ai.local_models import discover_gguf_models
 from app.ai.providers.llama_cpp import LlamaCppAdapter, loaded_model_names, shutdown_models
 from tests.support.llama_stub import NativeLlama
 
@@ -153,3 +154,25 @@ async def test_shutdown_releases_cached_models(adapter: LlamaCppAdapter) -> None
     shutdown_models()
 
     assert loaded_model_names() == []
+
+
+def test_discovery_skips_noise_directories(tmp_path) -> None:
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "good.gguf").write_bytes(b"GGUF")
+    for noise in ("node_modules", ".git", "__pycache__", "Windows"):
+        (tmp_path / noise).mkdir()
+        (tmp_path / noise / "bad.gguf").write_bytes(b"GGUF")
+
+    models = discover_gguf_models(tmp_path, context_window=4096)
+
+    assert [model.name for model in models] == ["models/good.gguf"]
+
+
+def test_discovery_caps_the_number_of_models(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.ai.local_models.MAX_MODELS", 2)
+    for index in range(5):
+        (tmp_path / f"model-{index}.gguf").write_bytes(b"GGUF")
+
+    models = discover_gguf_models(tmp_path, context_window=4096)
+
+    assert len(models) == 2

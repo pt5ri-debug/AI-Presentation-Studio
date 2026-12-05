@@ -333,7 +333,7 @@ class AIService:
                 fields["local_models_dir"] = None
         settings = self.repo.update_settings(fields)
         if "local_models_dir" in fields or "local_context_window" in fields:
-            with contextlib.suppress(ProviderUnavailableError):
+            with contextlib.suppress(OSError, ProviderUnavailableError):
                 self._refresh_local_models()
         return settings
 

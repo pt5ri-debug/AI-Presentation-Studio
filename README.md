@@ -20,7 +20,7 @@ Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 348 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
+| Tests | 350 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
@@ -162,7 +162,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 348 backend tests, 38 desktop tests, 63 renderer tests,
+Current results: 350 backend tests, 38 desktop tests, 63 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -207,6 +207,9 @@ Ollama service is needed.
 3. Open **AI engine**, choose **Choose models folder**, then press **Scan models**.
 4. Pick the model in **Selected model**. Context window, GPU layers and CPU
    threads are saved next to the model choice.
+
+Folder scans are bounded: they stop after 500 models, ten directory levels or
+eight seconds, so selecting a large folder cannot block or exhaust the backend.
 
 Model paths are confined to the selected folder. The backend rejects `..`
 segments and symlinks that escape it.
