@@ -87,17 +87,18 @@ function isPortFree(port) {
   });
 }
 
-/** Prefer the documented port, but do not fail when another dev server owns it. */
+/** Refuse to run against a stale Vite server; it usually means an old app is open. */
 async function findRendererPort() {
   if (process.env.APS_RENDERER_PORT) {
     return PREFERRED_RENDERER_PORT;
   }
-  for (let port = PREFERRED_RENDERER_PORT; port < PREFERRED_RENDERER_PORT + 20; port += 1) {
-    if (await isPortFree(port)) {
-      return port;
-    }
+  if (await isPortFree(PREFERRED_RENDERER_PORT)) {
+    return PREFERRED_RENDERER_PORT;
   }
-  return freePort();
+  throw new Error(
+    `Port ${PREFERRED_RENDERER_PORT} is already in use. Close the existing dev server and Electron window, then run npm run dev again. ` +
+      "Set APS_RENDERER_PORT to use a different port.",
+  );
 }
 
 async function waitForUrl(url, { label = url, timeoutMs = 60_000 } = {}) {
@@ -143,9 +144,9 @@ function launch(name, command, args, options = {}) {
     void shutdown(1);
   });
   child.on("exit", (code) => {
-    if (!shuttingDown && name !== "electron") {
+    if (!shuttingDown) {
       log(`${name} exited with code ${code}; shutting down.`);
-      void shutdown(code ?? 1);
+      void shutdown(code ?? 0);
     }
   });
   return child;
@@ -211,9 +212,6 @@ async function main() {
   const token = readToken(join(dataDir, "app_token"));
   log("backend healthy; starting renderer and desktop shell");
 
-  if (rendererPort !== PREFERRED_RENDERER_PORT) {
-    log(`renderer port ${PREFERRED_RENDERER_PORT} is busy; using ${rendererPort}`);
-  }
   const rendererUrl = `http://127.0.0.1:${rendererPort}`;
   const renderer = npmInvocation([
     "run",

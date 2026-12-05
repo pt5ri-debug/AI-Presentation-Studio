@@ -57,7 +57,8 @@ def resolve_models_dir(models_dir: str | Path | None) -> Path:
             "Choose a folder that contains GGUF models.",
             details={"field": "local_models_dir"},
         )
-    root = Path(models_dir).expanduser().resolve()
+    # absolute() does not resolve symlinks or touch a network path.
+    root = Path(models_dir).expanduser().absolute()
     if not root.is_dir():
         raise ProviderUnavailableError(
             "The configured GGUF models folder does not exist.",
@@ -82,47 +83,45 @@ def discover_gguf_models(
     models: list[ModelInfo] = []
     entries = 0
     truncated = False
+    stack: list[tuple[Path, int]] = [(root, 0)]
 
-    try:
-        for current, dirs, files in os.walk(root, followlinks=False):
-            if time.monotonic() > deadline:
-                truncated = True
-                break
-            depth = len(Path(current).relative_to(root).parts)
-            dirs[:] = [name for name in dirs if name.lower() not in _SKIP_DIRS]
-            if depth >= MAX_DEPTH:
-                dirs.clear()
-
-            for name in files:
-                entries += 1
-                if entries > MAX_ENTRIES or time.monotonic() > deadline:
-                    truncated = True
-                    break
-                if not name.lower().endswith(MODEL_SUFFIX):
-                    continue
-                path = Path(current) / name
-                try:
-                    if path.is_symlink() or not path.is_file():
+    while stack and not truncated:
+        current, depth = stack.pop()
+        try:
+            with os.scandir(current) as listing:
+                for entry in listing:
+                    entries += 1
+                    if entries > MAX_ENTRIES or time.monotonic() > deadline:
+                        truncated = True
+                        break
+                    name = entry.name
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            if depth < MAX_DEPTH and name.lower() not in _SKIP_DIRS:
+                                stack.append((Path(entry.path), depth + 1))
+                            continue
+                        if not entry.is_file(follow_symlinks=False):
+                            continue
+                        if not name.lower().endswith(MODEL_SUFFIX):
+                            continue
+                        size = entry.stat(follow_symlinks=False).st_size
+                    except OSError:
                         continue
-                    size = path.stat().st_size
-                except OSError:
-                    continue
-                models.append(
-                    ModelInfo(
-                        name=path.relative_to(root).as_posix(),
-                        quantization=quantization_from_name(name),
-                        size_bytes=size,
-                        context_window=context_window,
-                        capabilities=("chat", "json", "streaming"),
+                    relative = (Path(entry.path)).relative_to(root).as_posix()
+                    models.append(
+                        ModelInfo(
+                            name=relative,
+                            quantization=quantization_from_name(name),
+                            size_bytes=size,
+                            context_window=context_window,
+                            capabilities=("chat", "json", "streaming"),
+                        )
                     )
-                )
-                if len(models) >= MAX_MODELS:
-                    truncated = True
-                    break
-            if truncated:
-                break
-    except OSError as exc:
-        logger.warning("GGUF scan stopped at %s: %s", root, exc)
+                    if len(models) >= MAX_MODELS:
+                        truncated = True
+                        break
+        except OSError as exc:
+            logger.warning("GGUF scan skipped %s: %s", current, exc)
 
     if truncated:
         logger.warning(
@@ -135,7 +134,7 @@ def discover_gguf_models(
 
 
 def resolve_model_path(models_dir: str | Path | None, model: str) -> Path:
-    root = resolve_models_dir(models_dir)
+    root = resolve_models_dir(models_dir).resolve()
     normalized = model.replace("\\", "/").lstrip("/")
     candidate = (root / normalized).resolve()
     if root != candidate and root not in candidate.parents:

@@ -80,6 +80,26 @@ def test_local_status_and_refresh(api: TestClient, native_llama: NativeLlama) ->
     ]
 
 
+def test_saving_a_models_folder_never_scans(
+    api: TestClient, native_llama: NativeLlama, monkeypatch, tmp_path
+) -> None:
+    configure_native_api(api, native_llama)
+
+    def fail_scan(*args, **kwargs):
+        raise AssertionError("saving settings must not scan the folder")
+
+    monkeypatch.setattr("app.services.ai.discover_gguf_models", fail_scan)
+    folder = tmp_path / "other-models"
+    folder.mkdir()
+
+    response = api.put("/api/v1/ai/settings", json={"local_models_dir": str(folder)})
+
+    assert response.status_code == 200, response.text
+    status = api.get("/api/v1/ai/local/status").json()
+    assert status["models"] == []
+    assert "Scan models" in status["message"]
+
+
 def test_local_status_reports_missing_models_folder(api: TestClient) -> None:
     status = api.get("/api/v1/ai/local/status")
 
