@@ -1,0 +1,69 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "content_depth": {
+      "default": "standard",
+      "enum": [
+        "concise",
+        "standard",
+        "detailed",
+        "comprehensive"
+      ],
+      "type": "string"
+    },
+    "visual_style": {
+      "default": "clean",
+      "enum": [
+        "clean",
+        "technical",
+        "editorial",
+        "bold"
+      ],
+      "type": "string"
+    },
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "branding_text": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "show_slide_numbers": {
+      "default": true,
+      "type": "boolean"
+    },
+    "include_notes": {
+      "default": true,
+      "type": "boolean"
+    },
+    "preferred_visuals": {
+      "default": true,
+      "type": "boolean"
+    },
+    "slide_size": {
+      "default": "16:9",
+      "enum": [
+        "16:9",
+        "4:3"
+      ],
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "PresentationSettings",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-settings.schema.json"
+}

@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "text": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "CardSpec",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-card.schema.json"
+}

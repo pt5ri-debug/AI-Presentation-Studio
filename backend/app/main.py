@@ -28,8 +28,10 @@ from app.core.paths import ensure_private_dir
 from app.core.security import TOKEN_HEADER, ensure_app_token
 from app.db.engine import Database
 from app.domain.repositories.ai import AIRepository
+from app.domain.repositories.projects import ProjectRepository
 from app.services.ai import AIService
 from app.services.content import build_content_service, build_plan_service
+from app.services.presentations import build_presentation_service
 
 REQUEST_ID_HEADER = "x-request-id"
 
@@ -125,6 +127,14 @@ def create_app(
     content = build_content_service(database, build_plan_service(database), ai)
     content.generation.startup()
     app.state.content = content
+
+    app.state.presentations = build_presentation_service(
+        database,
+        content,
+        build_plan_service(database),
+        ProjectRepository(database),
+        settings.resolved_data_dir,
+    )
 
     @app.middleware("http")
     async def request_context(

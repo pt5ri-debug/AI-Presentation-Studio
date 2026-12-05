@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "group": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "default": "flow",
+      "enum": [
+        "flow",
+        "hierarchy",
+        "timeline",
+        "comparison",
+        "relationship"
+      ],
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/DiagramNode"
+      },
+      "maxItems": 40,
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/DiagramEdge"
+      },
+      "maxItems": 60,
+      "type": "array"
+    },
+    "direction": {
+      "default": "ltr",
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "DiagramSpec",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-diagram.schema.json"
+}

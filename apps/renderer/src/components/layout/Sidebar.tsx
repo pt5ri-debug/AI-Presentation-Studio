@@ -6,12 +6,20 @@ import {
   CalendarIcon,
   ContentIcon,
   DashboardIcon,
+  SlidesIcon,
   ProjectsIcon,
   SettingsIcon,
   SparkIcon,
 } from "../ui/Icons";
 
-export type View = "dashboard" | "projects" | "planner" | "content" | "ai" | "settings";
+export type View =
+  | "dashboard"
+  | "projects"
+  | "planner"
+  | "content"
+  | "presentations"
+  | "ai"
+  | "settings";
 
 interface SidebarProps {
   locale: Locale;
@@ -28,6 +36,7 @@ export function Sidebar({ locale, view, status, appVersion, onNavigate }: Sideba
     { id: "projects", label: t("navProjects"), icon: <ProjectsIcon /> },
     { id: "planner", label: t("navPlanner"), icon: <CalendarIcon /> },
     { id: "content", label: t("navContent"), icon: <ContentIcon /> },
+    { id: "presentations", label: t("navPresentations"), icon: <SlidesIcon /> },
     { id: "ai", label: t("navAI"), icon: <SparkIcon /> },
     { id: "settings", label: t("navSettings"), icon: <SettingsIcon /> },
   ];

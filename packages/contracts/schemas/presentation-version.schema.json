@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "presentation_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "slide_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "presentation_id",
+    "version",
+    "created_at"
+  ],
+  "type": "object",
+  "title": "VersionRecord",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-version.schema.json"
+}

@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "type": "array"
+    },
+    "rows": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "column_align": {
+      "items": {
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "caption": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    }
+  },
+  "required": [
+    "columns"
+  ],
+  "type": "object",
+  "title": "TableSpec",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-table.schema.json"
+}

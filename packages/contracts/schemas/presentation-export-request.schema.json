@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "start_slide": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "end_slide": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quality": {
+      "default": "presentation",
+      "enum": [
+        "print",
+        "presentation"
+      ],
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "ExportRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-export-request.schema.json"
+}

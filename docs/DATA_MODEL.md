@@ -140,15 +140,41 @@ Rules:
 * `local_only_locked` defaults to `0`; the lock is opt-in and, once set, refuses
   every cloud call regardless of stored consent.
 
-## 6. Planned entities (Phases 4–6)
+## 5a. Presentation schema (v6, Phase 5)
+
+Migration `0006_presentations.sql` adds nine tables:
+
+| Table | Purpose | Notable constraints |
+| --- | --- | --- |
+| `presentation_themes` | built-in and project themes | partial unique index on `key` (global and per project), `tokens` JSON, `builtin` |
+| `presentations` | one deck per plan/package | `status` CHECK, `scope` CHECK, `language`/`direction` CHECK, `theme_id`, `theme_key`, slide size, stored plan JSON |
+| `slides` | ordered slide records | index on `(presentation_id, position)`, `layout`, `body` JSON, `notes`, `language`, `direction` |
+| `slide_elements` | positioned element boxes | `kind` CHECK (`text`, `image`, `shape`, `table`, `chart`, `diagram`, `footer`), `x/y/w/h` REAL, `z_index`, `payload` JSON |
+| `presentation_assets` | uploaded or generated images | `source`/`verification` CHECK, `mime_type`, `byte_size`, `stored_name`, optional `width_px`/`height_px` |
+| `slide_sources` | traceability to plan/content rows | `source_type` CHECK, `source_id`, `label` |
+| `presentation_versions` | immutable slide snapshots | `UNIQUE(presentation_id, version)`, `snapshot` JSON |
+| `presentation_exports` | PPTX/PDF export records | `kind` CHECK (`pptx`/`pdf`), `status` CHECK (`completed`/`failed`), `filename`, `stored_name`, `byte_size`, `error` |
+| `presentation_jobs` | plan/generate/export runs | `kind` CHECK, `status` CHECK, `progress` 0–100, `message`, timestamps |
+
+Rules:
+
+* A deck belongs to one plan and optionally one content package; deleting the
+  parent cascades to slides, elements, sources, versions, exports and jobs.
+* Slide positions are contiguous; reorder rewrites them in one transaction.
+* `body` is validated against `SlideBody` (`extra="forbid"`); unsupported
+  chart or table payloads are rejected, never silently dropped.
+* Assets are copied into the private app data directory; only validated PNG,
+  JPEG and WebP uploads are accepted, with size and pixel limits.
+* Exports are files plus rows: the row is created first, then the renderer
+  writes the file and marks the row `completed` or `failed` with an error.
+* Versions are append-only snapshots; restore creates a new version rather than
+  rewriting history.
+
+## 6. Remaining planned entities (Phases 6–7)
 
 ```
-training_plans 1─n slides      (order, layout, content JSON, notes)
-training_plans 1─n exercises   (instructions, solution, difficulty)
-training_plans 1─n quiz_questions (type, options, answer, explanation, points)
-projects 1─n assets            (kind, relative_path, mime, checksum, source)
-projects 1─n references        (title, authors, year, url, doi, verified)
 projects 1─n qa_findings       (rule, severity, slide_id, message, resolved)
+projects 1─n export_bundles    (manifest, checksum, created_at)
 ```
 
 All child tables carry their owning key with `ON DELETE CASCADE`, an explicit

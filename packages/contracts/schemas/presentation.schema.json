@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "PresentationSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "content_depth": {
+          "default": "standard",
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        "visual_style": {
+          "default": "clean",
+          "enum": [
+            "clean",
+            "technical",
+            "editorial",
+            "bold"
+          ],
+          "type": "string"
+        },
+        "training_level": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "target_audience": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "branding_text": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "show_slide_numbers": {
+          "default": true,
+          "type": "boolean"
+        },
+        "include_notes": {
+          "default": true,
+          "type": "boolean"
+        },
+        "preferred_visuals": {
+          "default": true,
+          "type": "boolean"
+        },
+        "slide_size": {
+          "default": "16:9",
+          "enum": [
+            "16:9",
+            "4:3"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "plan_id": {
+      "type": "string"
+    },
+    "package_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "type": "string"
+    },
+    "theme_key": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "planned",
+        "generated",
+        "edited",
+        "exported",
+        "archived"
+      ],
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "program",
+        "day",
+        "session",
+        "topic"
+      ],
+      "type": "string"
+    },
+    "scope_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "include_notes": {
+      "type": "boolean"
+    },
+    "target_slide_count": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "slide_width_in": {
+      "type": "number"
+    },
+    "slide_height_in": {
+      "type": "number"
+    },
+    "settings": {
+      "$ref": "#/$defs/PresentationSettings"
+    },
+    "slide_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "current_version": {
+      "default": 0,
+      "type": "integer"
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "project_id",
+    "plan_id",
+    "title",
+    "language",
+    "direction",
+    "theme_key",
+    "status",
+    "scope",
+    "include_notes",
+    "slide_width_in",
+    "slide_height_in",
+    "settings",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "Presentation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation.schema.json"
+}

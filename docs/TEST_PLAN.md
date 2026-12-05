@@ -165,6 +165,9 @@ phase report.
 | `test_ai_validator.py` | valid/invalid payloads, error summary bounds, coercion report |
 | `test_ai_secrets.py` | keyring write/read/delete, unavailable backend refuses to store |
 | `test_ai_api.py` | every `/api/v1/ai` route, status codes, 404s, validation errors |
+| `test_presentation_engine.py` | layout geometry, themes, planning scopes and budgets, composition, diagrams, charts, tables, assets, versions |
+| `test_presentation_renderers.py` | PPTX structure, notes, native tables/charts/shapes, PDF validation with pypdf, RTL text |
+| `test_presentations_api.py` | CRUD, plan/generate, slide reorder/duplicate/delete, uploads, exports and downloads, EN/AR decks |
 
 ## 6. Planned suites by phase
 
@@ -173,7 +176,7 @@ phase report.
 | 2 | Planner CRUD, ordering, migration upgrade paths, project import/export |
 | 3 | Provider adapters against fake HTTP servers, routing fallbacks, schema repair, cancellation |
 | 4 | Content/trainer/exercise/quiz generators, glossary consistency, Arabic output |
-| 5 | Slide layout constraints, PPTX structural validation (python-pptx), PDF font embedding |
+| 5 (done) | Layout constraints, composition, PPTX structure (python-pptx), PDF validation (pypdf), RTL, API flows |
 | 6 | QA rules (overflow, overlap, missing assets, direction), editor round-trip |
 | 7 | Installer install/uninstall, upgrade from previous version, final acceptance deck |
 

@@ -1,0 +1,1004 @@
+{
+  "$defs": {
+    "CardSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ChartSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "object"
+    },
+    "ChartSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "column",
+          "enum": [
+            "bar",
+            "column",
+            "line",
+            "pie",
+            "doughnut",
+            "area",
+            "scatter"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 60,
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/ChartSeries"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "unit": {
+          "default": "",
+          "maxLength": 40,
+          "type": "string"
+        },
+        "show_legend": {
+          "default": true,
+          "type": "boolean"
+        },
+        "show_labels": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ColumnSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "group": {
+          "default": "",
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "DiagramSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "flow",
+          "enum": [
+            "flow",
+            "hierarchy",
+            "timeline",
+            "comparison",
+            "relationship"
+          ],
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/DiagramNode"
+          },
+          "maxItems": 40,
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/DiagramEdge"
+          },
+          "maxItems": 60,
+          "type": "array"
+        },
+        "direction": {
+          "default": "ltr",
+          "enum": [
+            "ltr",
+            "rtl"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ExportRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "presentation_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "pptx",
+            "pdf"
+          ],
+          "type": "string"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "byte_size": {
+          "default": 0,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "error": {
+          "default": "",
+          "type": "string"
+        },
+        "slide_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "presentation_id",
+        "kind",
+        "filename",
+        "status",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "caption": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "alt": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "PresentationSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "content_depth": {
+          "default": "standard",
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        "visual_style": {
+          "default": "clean",
+          "enum": [
+            "clean",
+            "technical",
+            "editorial",
+            "bold"
+          ],
+          "type": "string"
+        },
+        "training_level": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "target_audience": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "branding_text": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "show_slide_numbers": {
+          "default": true,
+          "type": "boolean"
+        },
+        "include_notes": {
+          "default": true,
+          "type": "boolean"
+        },
+        "preferred_visuals": {
+          "default": true,
+          "type": "boolean"
+        },
+        "slide_size": {
+          "default": "16:9",
+          "enum": [
+            "16:9",
+            "4:3"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Slide": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "presentation_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "layout": {
+          "enum": [
+            "title",
+            "course_overview",
+            "agenda",
+            "section_divider",
+            "objectives",
+            "topic_intro",
+            "concept",
+            "text_image",
+            "image_focus",
+            "two_column",
+            "cards",
+            "process_flow",
+            "workflow",
+            "timeline",
+            "hierarchy",
+            "procedure",
+            "technical_diagram",
+            "chart",
+            "table",
+            "case_study",
+            "exercise",
+            "group_activity",
+            "quiz",
+            "assessment",
+            "takeaways",
+            "summary",
+            "references",
+            "closing"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "type": "string"
+        },
+        "subtitle": {
+          "default": "",
+          "type": "string"
+        },
+        "body": {
+          "$ref": "#/$defs/SlideBody"
+        },
+        "notes": {
+          "default": "",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "enum": [
+            "en",
+            "ar",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        "direction": {
+          "default": "ltr",
+          "enum": [
+            "ltr",
+            "rtl"
+          ],
+          "type": "string"
+        },
+        "source_kind": {
+          "default": "manual",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/SlideElement"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "presentation_id",
+        "position",
+        "layout",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "SlideBody": {
+      "additionalProperties": false,
+      "properties": {
+        "bullets": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ColumnSpec"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/CardSpec"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chart": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChartSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "diagram": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagramSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quote": {
+          "default": "",
+          "maxLength": 40000,
+          "type": "string"
+        },
+        "answer": {
+          "default": "",
+          "maxLength": 40000,
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 40000,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SlideElement": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "image",
+            "shape",
+            "table",
+            "chart",
+            "diagram",
+            "footer"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "z_index": {
+          "default": 0,
+          "type": "integer"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "type": "object"
+    },
+    "TableSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "column_align": {
+          "items": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "caption": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "type": "object"
+    },
+    "Theme": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "tokens": {
+          "$ref": "#/$defs/ThemeTokens"
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "builtin": {
+          "default": false,
+          "type": "boolean"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "id",
+        "key"
+      ],
+      "type": "object"
+    },
+    "ThemeTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "default": "#1F6FEB",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "secondary": {
+          "default": "#7B5CF0",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "accent": {
+          "default": "#12805C",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "background": {
+          "default": "#FFFFFF",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "surface": {
+          "default": "#F4F6FB",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "text": {
+          "default": "#131A2A",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "muted": {
+          "default": "#4D5872",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "heading_font": {
+          "default": "Segoe UI Semibold",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "body_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "arabic_heading_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "arabic_body_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "title_size": {
+          "default": 34,
+          "maximum": 48,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "heading_size": {
+          "default": 24,
+          "maximum": 36,
+          "minimum": 14,
+          "type": "integer"
+        },
+        "body_size": {
+          "default": 17,
+          "maximum": 28,
+          "minimum": 11,
+          "type": "integer"
+        },
+        "caption_size": {
+          "default": 11,
+          "maximum": 16,
+          "minimum": 8,
+          "type": "integer"
+        },
+        "show_slide_numbers": {
+          "default": true,
+          "type": "boolean"
+        },
+        "footer_text": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "chart_colors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "plan_id": {
+      "type": "string"
+    },
+    "package_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "type": "string"
+    },
+    "theme_key": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "planned",
+        "generated",
+        "edited",
+        "exported",
+        "archived"
+      ],
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "program",
+        "day",
+        "session",
+        "topic"
+      ],
+      "type": "string"
+    },
+    "scope_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "include_notes": {
+      "type": "boolean"
+    },
+    "target_slide_count": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "slide_width_in": {
+      "type": "number"
+    },
+    "slide_height_in": {
+      "type": "number"
+    },
+    "settings": {
+      "$ref": "#/$defs/PresentationSettings"
+    },
+    "slide_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "current_version": {
+      "default": 0,
+      "type": "integer"
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/Slide"
+      },
+      "type": "array"
+    },
+    "theme": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Theme"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "exports": {
+      "items": {
+        "$ref": "#/$defs/ExportRecord"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "project_id",
+    "plan_id",
+    "title",
+    "language",
+    "direction",
+    "theme_key",
+    "status",
+    "scope",
+    "include_notes",
+    "slide_width_in",
+    "slide_height_in",
+    "settings",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "PresentationDetail",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-detail.schema.json"
+}

@@ -118,7 +118,32 @@ integration, live presentation delivery.
 9. Destructive deletes that would orphan children require `?confirm=true`.
 10. Arabic and English content round-trips byte-for-byte, including topics,
     objectives and trainer notes.
-11. Automated tests: 141 backend, 41 renderer — all green.
+11. Automated tests: 335 backend, 58 renderer — all green.
+
+## 6c. Phase 5 acceptance criteria (met)
+
+1. An approved content package can produce a presentation with a chosen theme,
+   language and scope (program, day, session or topic).
+2. Planning reports the estimated slide count, coverage of topics and explicit
+   warnings; a slide budget trims optional visuals without dropping content.
+3. Slides support 28 layouts and are editable: title, subtitle, bullets, notes
+   and layout can change after generation.
+4. Diagrams (flow, workflow, timeline, hierarchy, cycle, matrix), charts and
+   markdown tables render as native, editable objects; charts accept only
+   numeric data.
+5. Images are uploaded, validated (PNG/JPEG/WebP, size and pixel limits), stored
+   privately and attachable to topics.
+6. Arabic decks set RTL direction, right alignment, mirrored diagram geometry
+   and Arabic font fallbacks; mixed decks keep Latin identifiers LTR.
+7. PPTX export contains editable text, tables, charts, shapes and speaker notes;
+   PDF export embeds DejaVu fonts and validates with pypdf.
+8. Slides can be reordered, duplicated, deleted, recomposed; versions are
+   append-only and restorable; exports are recorded with filename and status.
+9. The presentation screen lists decks per project, creates from a package,
+   plans, generates, edits slides, manages images and versions, and downloads
+   PPTX/PDF, in English and Arabic.
+10. Automated tests: 335 backend and 58 renderer tests, all green; ruff and
+    typecheck clean.
 
 ## 7. Final acceptance (Phase 7)
 

@@ -1,0 +1,79 @@
+{
+  "$defs": {
+    "ChartSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "default": "column",
+      "enum": [
+        "bar",
+        "column",
+        "line",
+        "pie",
+        "doughnut",
+        "area",
+        "scatter"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "categories": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 60,
+      "type": "array"
+    },
+    "series": {
+      "items": {
+        "$ref": "#/$defs/ChartSeries"
+      },
+      "maxItems": 6,
+      "type": "array"
+    },
+    "unit": {
+      "default": "",
+      "maxLength": 40,
+      "type": "string"
+    },
+    "show_legend": {
+      "default": true,
+      "type": "boolean"
+    },
+    "show_labels": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "type": "object",
+  "title": "ChartSpec",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-chart.schema.json"
+}

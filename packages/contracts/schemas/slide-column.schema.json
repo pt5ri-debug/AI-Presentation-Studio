@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "heading": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    }
+  },
+  "type": "object",
+  "title": "ColumnSpec",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-column.schema.json"
+}

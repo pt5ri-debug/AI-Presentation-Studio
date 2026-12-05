@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "asset_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "caption": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "alt": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id"
+  ],
+  "type": "object",
+  "title": "ImageRef",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-image.schema.json"
+}

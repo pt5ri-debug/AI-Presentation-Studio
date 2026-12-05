@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "Theme": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "tokens": {
+          "$ref": "#/$defs/ThemeTokens"
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "builtin": {
+          "default": false,
+          "type": "boolean"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "id",
+        "key"
+      ],
+      "type": "object"
+    },
+    "ThemeTokens": {
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "default": "#1F6FEB",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "secondary": {
+          "default": "#7B5CF0",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "accent": {
+          "default": "#12805C",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "background": {
+          "default": "#FFFFFF",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "surface": {
+          "default": "#F4F6FB",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "text": {
+          "default": "#131A2A",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "muted": {
+          "default": "#4D5872",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        "heading_font": {
+          "default": "Segoe UI Semibold",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "body_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "arabic_heading_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "arabic_body_font": {
+          "default": "Segoe UI",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "title_size": {
+          "default": 34,
+          "maximum": 48,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "heading_size": {
+          "default": 24,
+          "maximum": 36,
+          "minimum": 14,
+          "type": "integer"
+        },
+        "body_size": {
+          "default": 17,
+          "maximum": 28,
+          "minimum": 11,
+          "type": "integer"
+        },
+        "caption_size": {
+          "default": 11,
+          "maximum": 16,
+          "minimum": 8,
+          "type": "integer"
+        },
+        "show_slide_numbers": {
+          "default": true,
+          "type": "boolean"
+        },
+        "footer_text": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "chart_colors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Theme"
+      },
+      "type": "array"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total"
+  ],
+  "type": "object",
+  "title": "ThemeList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-theme-list.schema.json"
+}

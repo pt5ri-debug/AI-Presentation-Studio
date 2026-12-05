@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "PresentationSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "content_depth": {
+          "default": "standard",
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        "visual_style": {
+          "default": "clean",
+          "enum": [
+            "clean",
+            "technical",
+            "editorial",
+            "bold"
+          ],
+          "type": "string"
+        },
+        "training_level": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "target_audience": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "branding_text": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "show_slide_numbers": {
+          "default": true,
+          "type": "boolean"
+        },
+        "include_notes": {
+          "default": true,
+          "type": "boolean"
+        },
+        "preferred_visuals": {
+          "default": true,
+          "type": "boolean"
+        },
+        "slide_size": {
+          "default": "16:9",
+          "enum": [
+            "16:9",
+            "4:3"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "description": {
+      "anyOf": [
+        {
+          "maxLength": 40000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "language": {
+      "anyOf": [
+        {
+          "enum": [
+            "en",
+            "ar",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "enum": [
+            "ltr",
+            "rtl"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "theme_key": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "include_notes": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "target_slide_count": {
+      "anyOf": [
+        {
+          "maximum": 400,
+          "minimum": 3,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "settings": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PresentationSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "type": "object",
+  "title": "PresentationUpdate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-update.schema.json"
+}

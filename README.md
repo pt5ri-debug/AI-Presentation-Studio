@@ -5,27 +5,28 @@ presentations with AI assistance. The application plans a curriculum, generates
 scientific content, trainer notes, exercises, quizzes, diagrams and slide
 layouts, then exports PowerPoint and PDF.
 
-**Status: Phase 3 (AI intelligence) complete.** Phase 0 delivered the shell, the
-local backend, contracts, CI and tests. Phase 1 added the desktop application
-(dashboard, project management, settings, EN/AR). Phase 2 added the multi-day
-training planner. Phase 3 adds the AI engine: a local-first provider layer over
-Ollama and OpenAI-compatible endpoints, task routing with fallbacks, a background
-job runner with retries and cancellation, structured-output validation, revocable
-cloud consent, OS-keyring secret storage, and an "AI engine" screen to configure
-it all.
+**Status: Phase 5 (visual and PowerPoint engine) complete.** Phase 0 delivered
+the shell, the local backend, contracts, CI and tests. Phase 1 added the desktop
+application (dashboard, project management, settings, EN/AR). Phase 2 added the
+multi-day training planner. Phase 3 added the local-first AI engine. Phase 4
+added the content and trainer engine. Phase 5 turns approved content into an
+editable 16:9 deck: 28 layouts, ten themes, diagrams, native charts and tables,
+image assets, slide editing, version history, PPTX export with speaker notes,
+and PDF export with embedded fonts.
 
-Content generation, slide rendering, PowerPoint/PDF export and packaging arrive
-in later phases — see [ROADMAP.md](docs/ROADMAP.md).
+Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 
 | Area | State |
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 250 backend, 37 desktop, 52 renderer, 2 contracts, 13 scripts |
+| Tests | 335 backend, 37 desktop, 58 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
 | Training planner | days, sessions, topic tree, objectives, time allocation, validation, approval |
+| Content engine | packages from approved plans, topic content, activities, assessment questions, trainer guides, references, quality and review |
+| Presentation engine | 28 layouts, ten themes, program/day/session/topic scopes, diagrams, charts, tables, images, slide editing, versions, PPTX + PDF export |
 | AI engine | Ollama + OpenAI-compatible providers, routing with fallbacks, job queue, consent gate, keyring secrets, usage report |
 | Themes | light, dark, follow system (persisted) |
 | CI | `.github/workflows/ci.yml`, six jobs, all green |
@@ -48,9 +49,11 @@ React renderer (sandboxed) ──HTTP+token─────┘
 
 * `apps/desktop` — Electron main process, preload bridge, window hardening.
 * `apps/renderer` — React + TypeScript UI (English LTR / Arabic RTL): dashboard,
-  project workspace, training planner, AI engine, settings.
+  project workspace, training planner, content engine, presentation engine, AI
+  engine, settings.
 * `packages/contracts` — TypeScript types generated from the backend JSON Schema.
-* `backend` — FastAPI service, SQLite migrations, repositories, AI engine.
+* `backend` — FastAPI service, SQLite migrations, repositories, AI engine,
+  content and presentation engines (python-pptx, ReportLab, pypdf).
 * `docs` — requirements, architecture, data model, routing, design, security, tests.
 
 Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
@@ -65,6 +68,8 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Project dialog | Name, description, main subject, target audience, training level, training days, presentation and interface language, project folder |
 | Project actions | Open (records last-opened), edit, rename, duplicate, delete with confirmation |
 | Training planner | Six tabs: overview, daily planner, topic builder, objectives, time allocation, validation. Days with working hours, sessions with types, unlimited-depth topic tree, Bloom-tagged objectives, revision history, approval gate |
+| Content engine | Create a package from an approved plan, edit topic content, add activities, assessment questions, trainer guides and references, run quality checks, review and approve |
+| Presentation engine | Create a deck from a content package, plan or generate slides, edit titles, bullets and notes, reorder or duplicate slides, upload images, save and restore versions, export PPTX and PDF |
 | AI engine | Local Ollama status and model list, provider list with connection test, add a cloud provider (key stored in the OS keyring), execution mode (local only / hybrid / cloud only / manual), cloud consent records with revoke, usage summary, recent tasks |
 | Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
 | Everywhere | English LTR and Arabic RTL, keyboard-operable dialogs, offline banner, toasts |

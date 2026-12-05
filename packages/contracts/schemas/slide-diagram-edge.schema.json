@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "target": {
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "label": {
+      "default": "",
+      "maxLength": 80,
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "target"
+  ],
+  "type": "object",
+  "title": "DiagramEdge",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/slide-diagram-edge.schema.json"
+}

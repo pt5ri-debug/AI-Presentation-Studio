@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "PresentationSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "plan_id": {
+          "type": "string"
+        },
+        "package_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "en",
+            "ar",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "ltr",
+            "rtl"
+          ],
+          "type": "string"
+        },
+        "theme_key": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "planned",
+            "generated",
+            "edited",
+            "exported",
+            "archived"
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "program",
+            "day",
+            "session",
+            "topic"
+          ],
+          "type": "string"
+        },
+        "slide_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "target_slide_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "current_version": {
+          "default": 0,
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "project_id",
+        "plan_id",
+        "title",
+        "language",
+        "direction",
+        "theme_key",
+        "status",
+        "scope",
+        "updated_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/PresentationSummary"
+      },
+      "type": "array"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total"
+  ],
+  "type": "object",
+  "title": "PresentationList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-list.schema.json"
+}
