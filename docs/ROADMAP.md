@@ -87,7 +87,7 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
       tasks (create/get/list/cancel/preview), usage, local engine status/refresh.
 * [x] Renderer "AI engine" view: local engine status, providers, execution mode,
       consent records, usage summary, recent tasks; EN/AR.
-* [x] Tests: 348 backend, 63 renderer, 38 desktop, 2 contracts, 13 scripts.
+* [x] Tests: 350 backend, 63 renderer, 38 desktop, 2 contracts, 13 scripts.
 * [ ] Deferred: streaming token output, embeddings/semantic search, cost budget
       alerts, and native Anthropic adapter.
 
@@ -132,7 +132,7 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * [x] PDF export through ReportLab with embedded DejaVu fonts and RTL shaping;
       LibreOffice conversion is used when available.
 * [x] Presentation API and renderer screen with EN/AR strings.
-* [x] Tests: 348 backend and 63 renderer tests, including layout geometry,
+* [x] Tests: 350 backend and 63 renderer tests, including layout geometry,
       composition overflow, PPTX structure/notes, PDF validation and API flows.
 
 ## Phase 6 — Quality assurance and editing

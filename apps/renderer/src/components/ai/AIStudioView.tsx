@@ -133,8 +133,10 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
       }
       setBusy("folder");
       const settings = await client.updateAISettings({ local_models_dir: path });
-      const models = await client.refreshLocalModels(localProvider?.id);
-      const localStatus = await client.localAIStatus();
+      const [models, localStatus] = await Promise.all([
+        client.listAIModels(localProvider?.id),
+        client.localAIStatus(),
+      ]);
       setData((current) => ({ ...current, settings, models: models.items, localStatus }));
       setEngineForm({
         contextWindow: settings.local_context_window,
