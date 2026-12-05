@@ -7,6 +7,7 @@ import sys
 import pytest
 from app.ai.contracts import GenerationRequest, TaskKind
 from app.ai.errors import (
+    ContextTooLargeError,
     ProviderModelMissingError,
     ProviderResponseError,
     ProviderTimeoutError,
@@ -17,13 +18,13 @@ from tests.support.llama_stub import NativeLlama
 
 
 def _request(prompt: str = "Explain recursion", **kwargs) -> GenerationRequest:
+    kwargs.setdefault("max_tokens", 256)
     return GenerationRequest(
         task=TaskKind.CONTENT,
         prompt=prompt,
         system_prompt="You are a trainer.",
         locale="en",
         temperature=0.2,
-        max_tokens=256,
         **kwargs,
     )
 
@@ -126,6 +127,87 @@ async def test_timeout_is_reported(adapter: LlamaCppAdapter, native_llama: Nativ
 
     with pytest.raises(ProviderTimeoutError):
         await slow.generate(_request())
+
+
+async def test_completion_tokens_are_capped_to_the_context_window(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond("ok")
+
+    await adapter.generate(_request(max_tokens=100_000))
+
+    sent = native_llama.requests[-1]
+    assert 0 < sent["max_tokens"] < adapter.context_window
+
+
+async def test_prompt_larger_than_context_is_reported_clearly(native_llama: NativeLlama) -> None:
+    adapter = LlamaCppAdapter(
+        models_dir=native_llama.models_dir,
+        model="test-model.gguf",
+        context_window=512,
+    )
+
+    with pytest.raises(ContextTooLargeError, match="context window"):
+        await adapter.generate(_request(prompt="x" * 4_000))
+
+    assert native_llama.requests == []
+
+
+async def test_native_context_error_is_reported_as_context_too_large(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.fail(ValueError("Requested tokens (9000) exceed context window of 8192"))
+
+    with pytest.raises(ContextTooLargeError, match="context window"):
+        await adapter.generate(_request())
+
+
+async def test_reasoning_only_response_explains_the_failure(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond_reasoning_only("thinking forever")
+    native_llama.respond("")
+
+    with pytest.raises(ProviderResponseError, match="reasoning but no final content"):
+        await adapter.generate(_request())
+
+
+async def test_reasoning_only_response_falls_back_to_plain_completion(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond_reasoning_only("thinking forever")
+    native_llama.respond("final answer")
+
+    result = await adapter.generate(_request())
+
+    assert result.text == "final answer"
+    assert native_llama.requests[-1]["plain"] is True
+
+
+async def test_model_without_chat_support_falls_back_to_plain_completion(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.fail(ValueError("This model does not support chat completion"))
+    native_llama.respond("plain answer")
+
+    result = await adapter.generate(_request())
+
+    assert result.text == "plain answer"
+    assert native_llama.requests[-1]["plain"] is True
+
+
+async def test_json_mode_is_retried_without_response_format(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.reject_response_format = True
+    native_llama.respond("plain json")
+
+    result = await adapter.generate(_request(json_schema={"type": "object"}))
+
+    assert result.text == "plain json"
+    assert len(native_llama.requests) == 2
+    assert native_llama.requests[0]["response_format"] == {"type": "json_object"}
+    assert native_llama.requests[1]["response_format"] is None
 
 
 async def test_streaming_yields_chunks(adapter: LlamaCppAdapter, native_llama: NativeLlama) -> None:

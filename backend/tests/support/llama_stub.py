@@ -25,6 +25,8 @@ class Reply:
     text: str = ""
     delay: float = 0.0
     error: Exception | None = None
+    reasoning_content: str | None = None
+    finish_reason: str = "stop"
 
 
 class NativeLlama:
@@ -34,6 +36,7 @@ class NativeLlama:
         self.replies: deque[Reply] = deque()
         self.requests: list[dict[str, Any]] = []
         self.loaded: list[dict[str, Any]] = []
+        self.reject_response_format = False
 
     def add_model(self, name: str = "test-model.gguf", payload: bytes = b"GGUF") -> Path:
         path = self.models_dir / name
@@ -46,6 +49,9 @@ class NativeLlama:
 
     def fail(self, error: Exception | None = None, *, delay: float = 0.0) -> None:
         self.replies.append(Reply(delay=delay, error=error or RuntimeError("native failure")))
+
+    def respond_reasoning_only(self, reasoning: str = "thinking", *, finish_reason: str = "length"):
+        self.replies.append(Reply(reasoning_content=reasoning, finish_reason=finish_reason))
 
     def install(self, monkeypatch: Any) -> None:
         native = self
@@ -74,6 +80,9 @@ class NativeLlama:
                         "model_path": self.kwargs.get("model_path"),
                     }
                 )
+                if response_format is not None and native.reject_response_format:
+                    native.reject_response_format = False
+                    raise ValueError("response_format is not supported by this runtime")
                 reply = native.replies.popleft() if native.replies else Reply("test response")
                 if reply.delay:
                     time.sleep(reply.delay)
@@ -81,9 +90,43 @@ class NativeLlama:
                     raise reply.error
                 if stream:
                     return self._stream(reply.text)
+                message: dict[str, Any] = {"role": "assistant", "content": reply.text}
+                if reply.reasoning_content is not None:
+                    message["reasoning_content"] = reply.reasoning_content
                 return {
                     "model": Path(str(self.kwargs.get("model_path", ""))).name,
-                    "choices": [{"message": {"role": "assistant", "content": reply.text}}],
+                    "choices": [{"message": message, "finish_reason": reply.finish_reason}],
+                    "usage": {
+                        "prompt_tokens": 12,
+                        "completion_tokens": 34,
+                        "total_tokens": 46,
+                    },
+                }
+
+            def create_completion(
+                self,
+                *,
+                prompt: str,
+                temperature: float,
+                max_tokens: int,
+                stream: bool = False,
+            ) -> Any:
+                native.requests.append(
+                    {
+                        "prompt": prompt,
+                        "temperature": temperature,
+                        "max_tokens": max_tokens,
+                        "stream": stream,
+                        "plain": True,
+                    }
+                )
+                reply = native.replies.popleft() if native.replies else Reply("test response")
+                if reply.delay:
+                    time.sleep(reply.delay)
+                if reply.error is not None:
+                    raise reply.error
+                return {
+                    "choices": [{"text": reply.text, "finish_reason": reply.finish_reason}],
                     "usage": {
                         "prompt_tokens": 12,
                         "completion_tokens": 34,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import importlib
+import logging
 import threading
 import time
 from collections import OrderedDict
@@ -25,6 +26,7 @@ from app.ai.contracts import (
     TokenUsage,
 )
 from app.ai.errors import (
+    ContextTooLargeError,
     ProviderError,
     ProviderModelMissingError,
     ProviderResponseError,
@@ -34,7 +36,18 @@ from app.ai.local_models import discover_gguf_models, resolve_model_path
 from app.ai.providers.base import ModelInfo
 from app.core.errors import ProviderUnavailableError
 
+logger = logging.getLogger(__name__)
+
 MAX_CACHED_MODELS = 1
+# Conservative prompt estimate: chat templates add tokens around each message.
+CHARS_PER_TOKEN = 3
+MESSAGE_OVERHEAD_TOKENS = 8
+CONTEXT_SAFETY_TOKENS = 128
+MIN_OUTPUT_TOKENS = 256
+CONTEXT_TOO_LARGE_MESSAGE = (
+    "The prompt is too large for the configured context window. "
+    "Generate a smaller scope, shorten the plan, or increase the context window."
+)
 
 _MODEL_CACHE: OrderedDict[tuple[str, int, int, int], Any] = OrderedDict()
 _CACHE_LOCK = threading.RLock()
@@ -111,9 +124,10 @@ def _load_model(
         try:
             llama = module.Llama(**kwargs)
         except Exception as exc:  # noqa: BLE001 - native loader errors vary
+            reason = str(exc)[:300]
             raise ProviderResponseError(
-                "The GGUF model could not be loaded.",
-                details={"model": path.name, "reason": str(exc)[:300]},
+                f"The GGUF model could not be loaded: {reason}",
+                details={"model": path.name, "reason": reason},
             ) from exc
 
         with _CACHE_LOCK:
@@ -215,16 +229,83 @@ class LlamaCppAdapter:
         messages.append({"role": "user", "content": request.prompt})
         return messages
 
+    def _output_budget(self, messages: list[dict[str, str]]) -> int:
+        """Cap completion tokens so prompt + output fit inside ``n_ctx``."""
+        prompt_tokens = sum(
+            max(1, len(message["content"]) // CHARS_PER_TOKEN) + MESSAGE_OVERHEAD_TOKENS
+            for message in messages
+        )
+        available = self.context_window - prompt_tokens - CONTEXT_SAFETY_TOKENS
+        if available < MIN_OUTPUT_TOKENS:
+            raise ContextTooLargeError(
+                CONTEXT_TOO_LARGE_MESSAGE,
+                details={
+                    "context_window": self.context_window,
+                    "estimated_prompt_tokens": prompt_tokens,
+                },
+            )
+        return available
+
     def _completion_kwargs(self, request: GenerationRequest, *, stream: bool) -> dict[str, Any]:
+        messages = self._messages(request)
         kwargs: dict[str, Any] = {
-            "messages": self._messages(request),
+            "messages": messages,
             "temperature": request.temperature,
-            "max_tokens": request.max_tokens,
+            "max_tokens": min(request.max_tokens, self._output_budget(messages)),
             "stream": stream,
         }
         if request.json_schema is not None:
             kwargs["response_format"] = {"type": "json_object"}
         return kwargs
+
+    def _chat_completion(self, llama: Any, request: GenerationRequest, *, stream: bool) -> Any:
+        kwargs = self._completion_kwargs(request, stream=stream)
+        try:
+            return llama.create_chat_completion(**kwargs)
+        except ProviderError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - old runtimes reject response_format
+            reason = str(exc)
+            if "response_format" in kwargs and _mentions_response_format(reason):
+                kwargs.pop("response_format")
+                return llama.create_chat_completion(**kwargs)
+            raise
+
+    def _plain_prompt(self, request: GenerationRequest) -> str:
+        parts: list[str] = []
+        if request.system_prompt:
+            parts.append(request.system_prompt)
+        parts.append(request.prompt)
+        if request.json_schema is not None:
+            parts.append("Return only one valid JSON object. Do not add prose or markdown fences.")
+        parts.append("Assistant:")
+        return "\n\n".join(parts)
+
+    def _plain_completion(self, llama: Any, request: GenerationRequest) -> tuple[str, TokenUsage]:
+        prompt = self._plain_prompt(request)
+        messages = [{"role": "user", "content": prompt}]
+        response = llama.create_completion(
+            prompt=prompt,
+            temperature=request.temperature,
+            max_tokens=min(request.max_tokens, self._output_budget(messages)),
+            stream=False,
+        )
+        choices = response.get("choices") if isinstance(response, dict) else None
+        choice = choices[0] if isinstance(choices, list) and choices else None
+        text = choice.get("text") if isinstance(choice, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            raise ProviderResponseError(
+                "The local model returned no text from a plain completion.",
+                details={"provider_id": self.provider_id, "reason": "missing_content"},
+            )
+        usage_raw = response.get("usage") if isinstance(response.get("usage"), dict) else {}
+        prompt_tokens = _int(usage_raw.get("prompt_tokens"))
+        completion_tokens = _int(usage_raw.get("completion_tokens"))
+        return text, TokenUsage(
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=_int(usage_raw.get("total_tokens")) or prompt_tokens + completion_tokens,
+        )
 
     def _generate_sync(self, request: GenerationRequest) -> tuple[str, TokenUsage]:
         model = self._model_for(request)
@@ -237,23 +318,26 @@ class LlamaCppAdapter:
                 threads=self.threads,
             )
             try:
-                response = llama.create_chat_completion(
-                    **self._completion_kwargs(request, stream=False)
-                )
-            except ProviderError:
-                raise
-            except Exception as exc:  # noqa: BLE001 - native runtime errors vary
+                response = self._chat_completion(llama, request, stream=False)
+                text, _ = _response_text(response, self.provider_id)
+            except Exception as exc:  # noqa: BLE001 - retry models without chat support
+                if _should_fallback_to_plain(exc):
+                    try:
+                        return self._plain_completion(llama, request)
+                    except Exception as fallback_error:  # noqa: BLE001 - keep original error
+                        logger.debug("plain completion fallback failed", exc_info=fallback_error)
+                if isinstance(exc, ProviderError):
+                    raise
+                reason = str(exc)[:300]
+                if _mentions_context_limit(reason):
+                    raise ContextTooLargeError(
+                        CONTEXT_TOO_LARGE_MESSAGE,
+                        details={"model": model, "reason": reason},
+                    ) from exc
                 raise ProviderResponseError(
-                    "The local GGUF model could not generate a response.",
-                    details={"model": model, "reason": str(exc)[:300]},
+                    f"The local GGUF model could not generate a response: {reason}",
+                    details={"model": model, "reason": reason},
                 ) from exc
-        choices = response.get("choices") if isinstance(response, dict) else None
-        message = choices[0].get("message") if isinstance(choices, list) and choices else None
-        text = message.get("content") if isinstance(message, dict) else None
-        if not isinstance(text, str):
-            raise ProviderResponseError(
-                details={"provider_id": self.provider_id, "reason": "missing_content"}
-            )
         usage_raw = response.get("usage") if isinstance(response.get("usage"), dict) else {}
         prompt_tokens = _int(usage_raw.get("prompt_tokens"))
         completion_tokens = _int(usage_raw.get("completion_tokens"))
@@ -299,9 +383,7 @@ class LlamaCppAdapter:
                 threads=self.threads,
             )
             try:
-                chunks = llama.create_chat_completion(
-                    **self._completion_kwargs(request, stream=True)
-                )
+                chunks = self._chat_completion(llama, request, stream=True)
                 for chunk in chunks:
                     choices = chunk.get("choices") if isinstance(chunk, dict) else None
                     delta = (
@@ -313,9 +395,15 @@ class LlamaCppAdapter:
             except ProviderError:
                 raise
             except Exception as exc:  # noqa: BLE001 - native runtime errors vary
+                reason = str(exc)[:300]
+                if _mentions_context_limit(reason):
+                    raise ContextTooLargeError(
+                        CONTEXT_TOO_LARGE_MESSAGE,
+                        details={"model": model, "reason": reason},
+                    ) from exc
                 raise ProviderResponseError(
-                    "The local GGUF model could not stream a response.",
-                    details={"model": model, "reason": str(exc)[:300]},
+                    f"The local GGUF model could not stream a response: {reason}",
+                    details={"model": model, "reason": reason},
                 ) from exc
 
     async def stream(self, request: GenerationRequest) -> AsyncIterator[str]:
@@ -350,6 +438,67 @@ class LlamaCppAdapter:
                 ) from item
             if isinstance(item, str):
                 yield item
+
+
+def _mentions_response_format(reason: str) -> bool:
+    lowered = reason.lower()
+    return any(token in lowered for token in ("response_format", "grammar", "json schema"))
+
+
+def _mentions_context_limit(reason: str) -> bool:
+    lowered = reason.lower()
+    return any(
+        token in lowered
+        for token in (
+            "exceed context window",
+            "exceeds the available context",
+            "not enough space left in context",
+        )
+    )
+
+
+def _should_fallback_to_plain(error: Exception) -> bool:
+    if isinstance(error, ContextTooLargeError):
+        return False
+    if isinstance(error, ProviderResponseError):
+        return error.details.get("reason") in {
+            "missing_content",
+            "reasoning_only",
+            "length_without_content",
+        }
+    lowered = str(error).lower()
+    return any(
+        token in lowered
+        for token in ("chat template", "chat format", "does not support chat", "no chat template")
+    )
+
+
+def _response_text(response: Any, provider_id: str) -> tuple[str, str | None]:
+    """Return the assistant text, or explain why the response had none."""
+    choices = response.get("choices") if isinstance(response, dict) else None
+    choice = choices[0] if isinstance(choices, list) and choices else None
+    message = choice.get("message") if isinstance(choice, dict) else None
+    text = message.get("content") if isinstance(message, dict) else None
+    finish_reason = choice.get("finish_reason") if isinstance(choice, dict) else None
+    if isinstance(text, str) and text.strip():
+        return text, finish_reason
+    reasoning = message.get("reasoning_content") if isinstance(message, dict) else None
+    if isinstance(reasoning, str) and reasoning.strip():
+        raise ProviderResponseError(
+            "The model returned reasoning but no final content. "
+            "Increase the context window or output limit, or choose a non-reasoning model.",
+            details={"provider_id": provider_id, "reason": "reasoning_only"},
+        )
+    if finish_reason == "length":
+        raise ProviderResponseError(
+            "The model reached the output limit before returning any content. "
+            "Increase the context window or reduce the generation scope.",
+            details={"provider_id": provider_id, "reason": "length_without_content"},
+        )
+    raise ProviderResponseError(
+        "The local model returned no text. " f"finish_reason={finish_reason or 'unknown'}.",
+        details={"provider_id": provider_id, "reason": "missing_content"},
+    )
 
 
 def _int(value: object) -> int:

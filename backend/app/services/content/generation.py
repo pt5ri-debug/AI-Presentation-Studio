@@ -208,6 +208,7 @@ class ContentGenerationService:
             job_id,
             {
                 "status": "failed",
+                "message": message,
                 "error_code": code,
                 "error_message": message,
                 "finished_at": _now(),
