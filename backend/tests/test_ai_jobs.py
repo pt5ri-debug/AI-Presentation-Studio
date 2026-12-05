@@ -37,6 +37,15 @@ def _task(**kwargs) -> AITaskCreate:
     return AITaskCreate(**payload)
 
 
+async def test_local_task_uses_the_long_generation_timeout(
+    service: AIService, native_llama: NativeLlama
+) -> None:
+    task = await service.create_task(_task(timeout_seconds=None))
+
+    assert task.timeout_seconds >= 3600
+    await service.cancel_task(task.id)
+
+
 async def test_job_completes_and_records_measured_usage(
     service: AIService, native_llama: NativeLlama
 ) -> None:
@@ -97,6 +106,17 @@ async def test_timeout_marks_the_task_timed_out(
 
     assert finished.status == "timed_out"
     assert finished.runs[0].error_category == "timeout"
+
+
+async def test_local_timeout_is_not_retried(service: AIService, native_llama: NativeLlama) -> None:
+    native_llama.respond("late", delay=2.0)
+    service.update_provider("llama-cpp-local", AIProviderUpdate(max_retries=2))
+
+    task = await service.create_task(_task(timeout_seconds=0.3))
+    finished = await service.jobs.wait(task.id, limit_seconds=15)
+
+    assert finished.status == "timed_out"
+    assert len(finished.runs) == 1
 
 
 async def test_cancellation(service: AIService, native_llama: NativeLlama) -> None:

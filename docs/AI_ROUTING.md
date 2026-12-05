@@ -128,7 +128,8 @@ Resolution order for one task:
 | Model missing locally | Explain that the `.gguf` file is missing, keep the job queued |
 | `llama-cpp-python` missing | Report `engine_available: false`; keep cloud modes usable |
 | Invalid JSON | One repair attempt with the validation error, then fail the job |
-| Timeout / cancellation | Job marked cancelled, partial output discarded |
+| Local generation timeout | One-hour provider budget; not retried; the streaming loop stops and releases the model lock |
+| Timeout / cancellation | Job marked cancelled or timed out, partial output discarded |
 | Rate limit (cloud) | Exponential backoff with jitter, then fallback |
 
 Error categories are stable strings (`provider_unavailable`, `model_missing`,

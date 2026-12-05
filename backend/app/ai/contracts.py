@@ -23,6 +23,12 @@ class ProviderKind(StrEnum):
     CUSTOM = "custom"
 
 
+# Local CPU generation is measured in minutes, not seconds. Cloud timeouts stay
+# at the provider value; the orchestrator and adapter never go below this floor
+# for llama.cpp.
+LOCAL_GENERATION_TIMEOUT_SECONDS = 3600.0
+
+
 class TaskKind(StrEnum):
     OUTLINE = "outline"
     CONTENT = "content"
@@ -55,7 +61,7 @@ class ProviderConfig(BaseModel):
     base_url: str | None = None
     role: ModelRole = ModelRole.WRITING
     api_key_ref: str | None = Field(default=None, max_length=200)
-    timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    timeout_seconds: float = Field(default=120.0, gt=0, le=3600)
     max_retries: int = Field(default=2, ge=0, le=5)
     enabled: bool = True
 

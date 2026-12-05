@@ -79,7 +79,7 @@
       "anyOf": [
         {
           "exclusiveMinimum": 0.0,
-          "maximum": 600.0,
+          "maximum": 3600.0,
           "type": "number"
         },
         {

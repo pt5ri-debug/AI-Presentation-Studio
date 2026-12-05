@@ -22,7 +22,7 @@ lifecycle, HTTP, SQLite and text direction.
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 363 | paths, config, logging, migrations (0001→0008), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (native llama.cpp adapter with a fake native module, OpenAI adapter against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
+| `backend/tests` | 366 | paths, config, logging, migrations (0001→0008), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (native llama.cpp adapter with a fake native module, OpenAI adapter against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
 | `apps/desktop/tests` | 38 | security policy, window guards, permissions, runtime payload, backend supervisor, directory and GGUF folder dialogs, smoke probes |
 | `apps/renderer/tests` | 63 | i18n completeness, preferences, API client (queries, verbs, 204, errors, AI payloads, consent errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI), AI engine view (GGUF folder, scan, model selection, engine settings, providers, mode change, consent revoke, usage, Arabic) |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
@@ -156,10 +156,10 @@ phase report.
 
 | File | Proves |
 | --- | --- |
-| `test_ai_llama_cpp.py` | GGUF discovery, metadata, path confinement, inference, JSON mode, streaming, timeout, missing engine |
+| `test_ai_llama_cpp.py` | GGUF discovery, metadata, path confinement, inference, JSON mode, streaming, timeout/cancellation lock release, missing engine |
 | `test_ai_openai.py` | chat completions, JSON mode, auth header, 401/429 handling |
 | `test_ai_router.py` | task→provider resolution, capability rejection, fallback order, local-only and cloud-only modes |
-| `test_ai_jobs.py` | submit/run, attempt rows, retry on failure, timeout, cancellation, shutdown drain |
+| `test_ai_jobs.py` | submit/run, attempt rows, retry on failure, provider timeout floor, no local timeout retry, cancellation, shutdown drain |
 | `test_ai_privacy.py` | consent required for cloud, revocation stops uploads, local-only lock refuses cloud, no key in responses |
 | `test_ai_prompts.py` | EN/AR template selection, interpolation, delimiter stripping |
 | `test_ai_validator.py` | valid/invalid payloads, error summary bounds, coercion report |

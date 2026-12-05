@@ -71,7 +71,7 @@
     "timeout_seconds": {
       "default": 120.0,
       "exclusiveMinimum": 0.0,
-      "maximum": 600.0,
+      "maximum": 3600.0,
       "type": "number"
     },
     "max_retries": {

@@ -289,33 +289,134 @@ class LlamaCppAdapter:
         parts.append("Assistant:")
         return "\n\n".join(parts)
 
-    def _plain_completion(self, llama: Any, request: GenerationRequest) -> tuple[str, TokenUsage]:
+    def _consume_chat(
+        self, chunks: Any, cancel_event: threading.Event
+    ) -> tuple[str, str, str | None, dict[str, Any] | None]:
+        if isinstance(chunks, dict):
+            choices = chunks.get("choices")
+            choice = choices[0] if isinstance(choices, list) and choices else None
+            message = choice.get("message") if isinstance(choice, dict) else None
+            text = (
+                message.get("content")
+                if isinstance(message, dict)
+                else choice.get("text")
+                if isinstance(choice, dict)
+                else None
+            )
+            reasoning = message.get("reasoning_content") if isinstance(message, dict) else None
+            finish_reason = choice.get("finish_reason") if isinstance(choice, dict) else None
+            usage = chunks.get("usage") if isinstance(chunks.get("usage"), dict) else None
+            return (
+                text if isinstance(text, str) else "",
+                reasoning if isinstance(reasoning, str) else "",
+                finish_reason if isinstance(finish_reason, str) else None,
+                usage,
+            )
+
+        parts: list[str] = []
+        reasoning_parts: list[str] = []
+        finish_reason: str | None = None
+        usage: dict[str, Any] | None = None
+        try:
+            for chunk in chunks:
+                if cancel_event.is_set():
+                    break
+                if not isinstance(chunk, dict):
+                    continue
+                if isinstance(chunk.get("usage"), dict):
+                    usage = chunk["usage"]
+                choices = chunk.get("choices")
+                choice = choices[0] if isinstance(choices, list) and choices else None
+                if not isinstance(choice, dict):
+                    continue
+                delta = choice.get("delta")
+                if isinstance(delta, dict):
+                    content = delta.get("content")
+                    if isinstance(content, str):
+                        parts.append(content)
+                    reasoning = delta.get("reasoning_content")
+                    if isinstance(reasoning, str):
+                        reasoning_parts.append(reasoning)
+                reason = choice.get("finish_reason")
+                if isinstance(reason, str):
+                    finish_reason = reason
+        finally:
+            close = getattr(chunks, "close", None)
+            if callable(close):
+                with contextlib.suppress(Exception):
+                    close()
+        return "".join(parts), "".join(reasoning_parts), finish_reason, usage
+
+    def _chat_stream(
+        self, llama: Any, request: GenerationRequest, cancel_event: threading.Event
+    ) -> tuple[str, str, str | None, dict[str, Any] | None]:
+        kwargs = self._completion_kwargs(request, stream=True)
+        try:
+            return self._consume_chat(llama.create_chat_completion(**kwargs), cancel_event)
+        except Exception as exc:  # noqa: BLE001 - old runtimes reject response_format
+            if "response_format" in kwargs and _mentions_response_format(str(exc)):
+                kwargs.pop("response_format")
+                return self._consume_chat(llama.create_chat_completion(**kwargs), cancel_event)
+            raise
+
+    def _plain_stream(
+        self, llama: Any, request: GenerationRequest, cancel_event: threading.Event
+    ) -> tuple[str, str, str | None, dict[str, Any] | None]:
         prompt = self._plain_prompt(request)
         messages = [{"role": "user", "content": prompt}]
-        response = llama.create_completion(
+        chunks = llama.create_completion(
             prompt=prompt,
             temperature=request.temperature,
             max_tokens=min(request.max_tokens, self._output_budget(messages)),
-            stream=False,
+            stream=True,
         )
-        choices = response.get("choices") if isinstance(response, dict) else None
-        choice = choices[0] if isinstance(choices, list) and choices else None
-        text = choice.get("text") if isinstance(choice, dict) else None
-        if not isinstance(text, str) or not text.strip():
-            raise ProviderResponseError(
-                "The local model returned no text from a plain completion.",
-                details={"provider_id": self.provider_id, "reason": "missing_content"},
-            )
-        usage_raw = response.get("usage") if isinstance(response.get("usage"), dict) else {}
-        prompt_tokens = _int(usage_raw.get("prompt_tokens"))
-        completion_tokens = _int(usage_raw.get("completion_tokens"))
-        return text, TokenUsage(
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            total_tokens=_int(usage_raw.get("total_tokens")) or prompt_tokens + completion_tokens,
-        )
+        if isinstance(chunks, dict):
+            return self._consume_chat(chunks, cancel_event)
 
-    def _generate_sync(self, request: GenerationRequest) -> tuple[str, TokenUsage]:
+        parts: list[str] = []
+        finish_reason: str | None = None
+        usage: dict[str, Any] | None = None
+        try:
+            for chunk in chunks:
+                if cancel_event.is_set():
+                    break
+                if not isinstance(chunk, dict):
+                    continue
+                if isinstance(chunk.get("usage"), dict):
+                    usage = chunk["usage"]
+                choices = chunk.get("choices")
+                choice = choices[0] if isinstance(choices, list) and choices else None
+                if not isinstance(choice, dict):
+                    continue
+                text = choice.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+                reason = choice.get("finish_reason")
+                if isinstance(reason, str):
+                    finish_reason = reason
+        finally:
+            close = getattr(chunks, "close", None)
+            if callable(close):
+                with contextlib.suppress(Exception):
+                    close()
+        return "".join(parts), "", finish_reason, usage
+
+    def _usage_from(self, raw: dict[str, Any] | None) -> TokenUsage:
+        if isinstance(raw, dict):
+            prompt_tokens = _int(raw.get("prompt_tokens"))
+            completion_tokens = _int(raw.get("completion_tokens"))
+            total_tokens = _int(raw.get("total_tokens"))
+            if prompt_tokens or completion_tokens or total_tokens:
+                return TokenUsage(
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens or prompt_tokens + completion_tokens,
+                )
+        return TokenUsage()
+
+    def _generate_sync(
+        self, request: GenerationRequest, cancel_event: threading.Event
+    ) -> tuple[str, TokenUsage]:
         model = self._model_for(request)
         path = resolve_model_path(self.models_dir, model)
         with _GENERATION_LOCK:
@@ -326,12 +427,18 @@ class LlamaCppAdapter:
                 threads=self.threads,
             )
             try:
-                response = self._chat_completion(llama, request, stream=False)
-                text, _ = _response_text(response, self.provider_id)
+                text, reasoning, finish_reason, usage = self._chat_stream(
+                    llama, request, cancel_event
+                )
+                _ensure_text(text, reasoning, finish_reason, self.provider_id)
             except Exception as exc:  # noqa: BLE001 - retry models without chat support
                 if _should_fallback_to_plain(exc):
                     try:
-                        return self._plain_completion(llama, request)
+                        text, reasoning, finish_reason, usage = self._plain_stream(
+                            llama, request, cancel_event
+                        )
+                        _ensure_text(text, reasoning, finish_reason, self.provider_id)
+                        return text, self._usage_from(usage)
                     except Exception as fallback_error:  # noqa: BLE001 - keep original error
                         logger.debug("plain completion fallback failed", exc_info=fallback_error)
                 if isinstance(exc, ProviderError):
@@ -346,25 +453,27 @@ class LlamaCppAdapter:
                     f"The local GGUF model could not generate a response: {reason}",
                     details={"model": model, "reason": reason},
                 ) from exc
-        usage_raw = response.get("usage") if isinstance(response.get("usage"), dict) else {}
-        prompt_tokens = _int(usage_raw.get("prompt_tokens"))
-        completion_tokens = _int(usage_raw.get("completion_tokens"))
-        return text, TokenUsage(
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            total_tokens=_int(usage_raw.get("total_tokens")) or prompt_tokens + completion_tokens,
-        )
+        return text, self._usage_from(usage)
 
     async def generate(self, request: GenerationRequest) -> GenerationResult:
         started = time.perf_counter()
         model = self._model_for(request)
+        cancel_event = threading.Event()
         try:
             text, usage = await asyncio.wait_for(
-                asyncio.to_thread(self._generate_sync, request),
+                asyncio.to_thread(self._generate_sync, request, cancel_event),
                 timeout=self.timeout,
             )
         except TimeoutError as exc:
-            raise ProviderTimeoutError(details={"provider_id": self.provider_id}) from exc
+            cancel_event.set()
+            raise ProviderTimeoutError(
+                "The local model did not finish within "
+                f"{_duration(self.timeout)}. Try a smaller model or a smaller scope.",
+                details={"provider_id": self.provider_id, "timeout_seconds": self.timeout},
+            ) from exc
+        except asyncio.CancelledError:
+            cancel_event.set()
+            raise
         except ProviderError:
             raise
         except Exception as exc:  # noqa: BLE001 - unknown native failure
@@ -380,7 +489,9 @@ class LlamaCppAdapter:
             usage=usage,
         )
 
-    def _stream_sync(self, request: GenerationRequest) -> Iterator[str]:
+    def _stream_sync(
+        self, request: GenerationRequest, cancel_event: threading.Event
+    ) -> Iterator[str]:
         model = self._model_for(request)
         path = resolve_model_path(self.models_dir, model)
         with _GENERATION_LOCK:
@@ -393,6 +504,8 @@ class LlamaCppAdapter:
             try:
                 chunks = self._chat_completion(llama, request, stream=True)
                 for chunk in chunks:
+                    if cancel_event.is_set():
+                        break
                     choices = chunk.get("choices") if isinstance(chunk, dict) else None
                     delta = (
                         choices[0].get("delta") if isinstance(choices, list) and choices else None
@@ -418,13 +531,14 @@ class LlamaCppAdapter:
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[object] = asyncio.Queue()
         sentinel = object()
+        cancel_event = threading.Event()
 
         def publish(item: object) -> None:
             loop.call_soon_threadsafe(queue.put_nowait, item)
 
         def run() -> None:
             try:
-                for chunk in self._stream_sync(request):
+                for chunk in self._stream_sync(request, cancel_event):
                     publish(chunk)
             except BaseException as exc:  # noqa: BLE001 - forwarded to the async caller
                 publish(exc)
@@ -433,19 +547,28 @@ class LlamaCppAdapter:
 
         thread = threading.Thread(target=run, name="aps-llama-stream", daemon=True)
         thread.start()
-        while True:
-            item = await queue.get()
-            if item is sentinel:
-                break
-            if isinstance(item, BaseException):
-                if isinstance(item, ProviderError):
-                    raise item
-                raise ProviderResponseError(
-                    "The local GGUF model failed.",
-                    details={"provider_id": self.provider_id},
-                ) from item
-            if isinstance(item, str):
-                yield item
+        try:
+            while True:
+                item = await queue.get()
+                if item is sentinel:
+                    break
+                if isinstance(item, BaseException):
+                    if isinstance(item, ProviderError):
+                        raise item
+                    raise ProviderResponseError(
+                        "The local GGUF model failed.",
+                        details={"provider_id": self.provider_id},
+                    ) from item
+                if isinstance(item, str):
+                    yield item
+        finally:
+            cancel_event.set()
+
+
+def _duration(seconds: float) -> str:
+    if seconds >= 60:
+        return f"{int(seconds // 60)} minutes"
+    return f"{seconds:g} seconds"
 
 
 def _is_illegal_instruction(error: Exception) -> bool:
@@ -488,17 +611,15 @@ def _should_fallback_to_plain(error: Exception) -> bool:
     )
 
 
-def _response_text(response: Any, provider_id: str) -> tuple[str, str | None]:
-    """Return the assistant text, or explain why the response had none."""
-    choices = response.get("choices") if isinstance(response, dict) else None
-    choice = choices[0] if isinstance(choices, list) and choices else None
-    message = choice.get("message") if isinstance(choice, dict) else None
-    text = message.get("content") if isinstance(message, dict) else None
-    finish_reason = choice.get("finish_reason") if isinstance(choice, dict) else None
-    if isinstance(text, str) and text.strip():
-        return text, finish_reason
-    reasoning = message.get("reasoning_content") if isinstance(message, dict) else None
-    if isinstance(reasoning, str) and reasoning.strip():
+def _ensure_text(
+    text: str,
+    reasoning: str,
+    finish_reason: str | None,
+    provider_id: str,
+) -> None:
+    if text.strip():
+        return
+    if reasoning.strip():
         raise ProviderResponseError(
             "The model returned reasoning but no final content. "
             "Increase the context window or output limit, or choose a non-reasoning model.",
