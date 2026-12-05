@@ -52,12 +52,30 @@ class Database:
             conn.execute("COMMIT")
 
     def initialize(self) -> list[str]:
-        """Enable WAL journaling and apply pending migrations."""
+        """Enable WAL journaling and apply pending migrations.
+
+        SQLite requires foreign keys to be disabled while a migration rebuilds a
+        referenced table; otherwise ``DROP TABLE`` cascades into child rows. The
+        migration transaction re-checks every foreign key before it commits.
+        """
         with self.connection() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
         migrations = discover_migrations(self._migrations_dir)
-        with self.transaction() as conn:
-            applied = apply_migrations(conn, migrations)
+        with self.connection() as conn:
+            conn.execute("PRAGMA foreign_keys = OFF")
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                applied = apply_migrations(conn, migrations)
+                violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+                if violations:
+                    raise StorageError(
+                        "Database migration left invalid foreign keys.",
+                        details={"violations": len(violations)},
+                    )
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT")
         if applied:
             logger.info("database migrated", extra={"event": "db_migrated"})
         return applied

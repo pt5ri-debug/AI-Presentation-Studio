@@ -9,8 +9,7 @@ from __future__ import annotations
 
 from app.ai.contracts import ProviderKind
 from app.ai.providers.base import ProviderAdapter
-from app.ai.providers.ollama import DEFAULT_BASE_URL as OLLAMA_BASE_URL
-from app.ai.providers.ollama import OllamaAdapter
+from app.ai.providers.llama_cpp import LlamaCppAdapter, shutdown_models
 from app.ai.providers.openai import DEFAULT_BASE_URL as OPENAI_BASE_URL
 from app.ai.providers.openai import OpenAIAdapter
 from app.ai.secrets import SecretStore
@@ -18,10 +17,9 @@ from app.core.errors import ProviderUnavailableError
 from app.domain.repositories.ai import AIRepository
 from app.domain.schemas.ai import AIProvider
 
-SUPPORTED_KINDS: frozenset[ProviderKind] = frozenset({ProviderKind.OLLAMA, ProviderKind.OPENAI})
+SUPPORTED_KINDS: frozenset[ProviderKind] = frozenset({ProviderKind.LLAMA_CPP, ProviderKind.OPENAI})
 
 DEFAULT_BASE_URLS: dict[ProviderKind, str] = {
-    ProviderKind.OLLAMA: OLLAMA_BASE_URL,
     ProviderKind.OPENAI: OPENAI_BASE_URL,
 }
 
@@ -39,20 +37,25 @@ class ProviderManager:
             raise ProviderUnavailableError(
                 "This AI provider is disabled.", details={"provider_id": provider.id}
             )
+        target_model = model or provider.default_model
+        timeout = provider.timeout_seconds
+
+        if provider.kind is ProviderKind.LLAMA_CPP:
+            settings = self.repo.get_settings()
+            return LlamaCppAdapter(
+                provider_id=provider.id,
+                models_dir=settings.local_models_dir,
+                model=target_model,
+                context_window=settings.local_context_window,
+                gpu_layers=settings.local_gpu_layers,
+                threads=settings.local_threads,
+                timeout=timeout,
+            )
+
         base_url = provider.base_url or DEFAULT_BASE_URLS.get(provider.kind)
         if base_url is None:
             raise ProviderUnavailableError(
                 "This provider needs a base URL.", details={"provider_id": provider.id}
-            )
-        target_model = model or provider.default_model
-        timeout = provider.timeout_seconds
-
-        if provider.kind is ProviderKind.OLLAMA:
-            return OllamaAdapter(
-                provider_id=provider.id,
-                base_url=base_url,
-                model=target_model,
-                timeout=timeout,
             )
         if provider.kind is ProviderKind.OPENAI:
             api_key = self._api_key(provider)
@@ -67,6 +70,9 @@ class ProviderManager:
             "No adapter is implemented for this provider kind.",
             details={"provider_id": provider.id, "kind": str(provider.kind)},
         )
+
+    def shutdown(self) -> None:
+        shutdown_models()
 
     def _api_key(self, provider: AIProvider) -> str | None:
         if not provider.has_credential:

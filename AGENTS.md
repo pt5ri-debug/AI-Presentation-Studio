@@ -155,8 +155,13 @@ scripts        dev orchestrator
   persisted runs) — do not `await` a generation inside a request handler.
 * **Secrets.** Only `SecretStore` touches keys. `ai_providers` stores
   `credential_ref` and `has_credential`; never log, echo or return a key.
-* **Tests use fake servers.** `backend/tests/support/ai_stub.py` serves Ollama and
-  OpenAI shapes; adapters are exercised over real HTTP, not mocks.
+* **Local models stay local.** `app/ai/local_models.py` owns `.gguf` discovery
+  and path confinement. `app/ai/providers/llama_cpp.py` imports
+  `llama-cpp-python` lazily because the wheel is optional; the backend must start
+  without it.
+* **Tests use fakes, not the native package.** `backend/tests/support/ai_stub.py`
+  serves OpenAI HTTP shapes and `llama_stub.py` installs a fake `llama_cpp`
+  module; adapter control flow is still exercised for real.
 
 ## Content engine conventions (Phase 4)
 

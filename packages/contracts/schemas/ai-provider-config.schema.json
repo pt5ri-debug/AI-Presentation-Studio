@@ -11,7 +11,7 @@
     },
     "ProviderKind": {
       "enum": [
-        "ollama",
+        "llama_cpp",
         "openai",
         "anthropic",
         "azure_openai",

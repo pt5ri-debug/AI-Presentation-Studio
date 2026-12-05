@@ -2,7 +2,8 @@
 
 ## 1. Principles
 
-1. **Local first.** Ollama on the user's machine is the default provider.
+1. **Local first.** GGUF models run in-process through llama.cpp on the user's
+   machine and are the default provider.
 2. **Explicit consent for cloud.** A project is local-only until the user enables a
    cloud provider for it; the consent is stored with the project and revocable.
 3. **Structured output only.** Every AI call returns JSON validated against a
@@ -10,8 +11,9 @@
    never executed and never partially written to the database.
 4. **No arbitrary execution.** Model output is data. The app never runs shell
    commands, scripts or URLs suggested by a model.
-5. **One heavy model at a time.** A per-provider semaphore serialises generation
-   so 16 GB machines do not swap.
+5. **One heavy model at a time.** A per-provider semaphore serialises generation,
+   and the native adapter caches only the active model so 16 GB machines do not
+   swap.
 
 ## 2. Implementation map (Phase 3)
 
@@ -19,7 +21,8 @@
 | --- | --- |
 | `app/ai/contracts.py` | `TaskKind`, `ProviderKind`, `GenerationRequest/Result`, `ProviderHealth`, `AIProvider` protocol |
 | `app/ai/providers/base.py` | shared HTTP plumbing, capability defaults, `health()` |
-| `app/ai/providers/ollama.py` | `/api/tags`, `/api/chat`, streaming off by default |
+| `app/ai/local_models.py` | recursive GGUF discovery, metadata, path confinement |
+| `app/ai/providers/llama_cpp.py` | in-process llama.cpp loading, generation, streaming, model cache |
 | `app/ai/providers/openai.py` | OpenAI-compatible `/models`, `/chat/completions`, JSON mode |
 | `app/ai/registry.py` | builds an adapter from a stored provider row |
 | `app/ai/router.py` | resolves task → provider, verifies capabilities, applies fallbacks |
@@ -39,7 +42,10 @@
 
 * `TaskKind` — `outline`, `content`, `research`, `objectives`, `trainer_notes`,
   `exercises`, `quiz`, `diagram`, `qa_review`, `translation`.
-* `ProviderKind` — `ollama`, `openai_compatible`, `azure_openai`, `anthropic`.
+* `ProviderKind` — `llama_cpp`, `openai`, `anthropic`, `azure_openai`, `custom`.
+  The registry implements `llama_cpp` and `openai`; the other values are stored
+  for forward compatibility and rejected with a clear error until an adapter
+  exists.
 * `GenerationRequest` — task, prompt, optional system prompt, locale (`en`/`ar`),
   temperature, max tokens, schema name.
 * `GenerationResult` — text, parsed payload, token usage, provider/model, latency.
@@ -89,6 +95,20 @@ Resolution order for one task:
 * Long jobs are chunked (per day, per module) with idempotent job records so a
   crash resumes instead of duplicating content.
 
+## 5a. Native GGUF lifecycle
+
+* `GET /api/v1/ai/local/status` reports engine availability, the selected
+  folder, discovered models, the selected model, loaded models and the engine
+  settings.
+* `POST /api/v1/ai/local/refresh` rescans the folder and updates the catalogue.
+* `AISettings.local_models_dir`, `local_context_window`, `local_gpu_layers` and
+  `local_threads` persist the user's choice.
+* The adapter resolves a model name inside the configured folder, rejects `..`
+  segments and symlinks that escape it, then loads the file with
+  `llama_cpp.Llama`. Only one model per engine configuration is cached.
+* The package is optional. `engine_status()` imports it lazily, so the backend
+  starts and cloud providers keep working without a compiler or native wheel.
+
 ## 6. Privacy controls
 
 * The UI shows which provider handled each task and whether the content left the device.
@@ -102,7 +122,8 @@ Resolution order for one task:
 | Failure | Behaviour |
 | --- | --- |
 | Provider unreachable | Health check marks it down, router falls back, UI explains |
-| Model missing locally | Offer `ollama pull`, keep job queued |
+| Model missing locally | Explain that the `.gguf` file is missing, keep the job queued |
+| `llama-cpp-python` missing | Report `engine_available: false`; keep cloud modes usable |
 | Invalid JSON | One repair attempt with the validation error, then fail the job |
 | Timeout / cancellation | Job marked cancelled, partial output discarded |
 | Rate limit (cloud) | Exponential backoff with jitter, then fallback |

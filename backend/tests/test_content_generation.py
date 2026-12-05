@@ -7,24 +7,11 @@ import time
 from typing import Any
 
 from fastapi.testclient import TestClient
-from tests.support.ai_stub import StubServer, ollama_chat, ollama_tags
+from tests.support.ai_stub import StubServer
 from tests.support.content_helpers import build_plan, create_package, save_topic_content
+from tests.support.llama_stub import NativeLlama, configure_native_api
 
 TERMINAL = ("completed", "failed", "cancelled")
-
-
-def configure_stub(api: TestClient, stub: StubServer) -> None:
-    stub.add("GET", "/api/tags", body=ollama_tags("llama3.1:8b"))
-    stub.add("GET", "/api/version", body={"version": "0.5.0"})
-    response = api.put(
-        "/api/v1/ai/providers/ollama-local",
-        json={
-            "base_url": stub.base_url,
-            "default_model": "llama3.1:8b",
-            "max_retries": 0,
-        },
-    )
-    assert response.status_code == 200, response.text
 
 
 def wait_job(api: TestClient, job_id: str, timeout: float = 15.0) -> dict[str, Any]:
@@ -61,12 +48,14 @@ def topic_payload(topic_id: str, **overrides: Any) -> dict[str, Any]:
     }
 
 
-def test_session_generation_writes_topic_content(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_session_generation_writes_topic_content(
+    api: TestClient, native_llama: NativeLlama
+) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api, sessions_per_day=1, topics_per_session=2)
     package = create_package(api, ids["plan_id"])
     payload = {"topics": [topic_payload(topic_id) for topic_id in ids["topic_ids"]]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(payload)))
+    native_llama.respond(json.dumps(payload))
 
     job = generate(api, package["id"], scope="session", scope_id=ids["session_ids"][0])
     finished = wait_job(api, job["id"])
@@ -83,18 +72,18 @@ def test_session_generation_writes_topic_content(api: TestClient, stub_server: S
     assert detail["last_generated_at"] is not None
 
 
-def test_program_and_day_scopes(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_program_and_day_scopes(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api, days=2, sessions_per_day=1, topics_per_session=1)
     package = create_package(api, ids["plan_id"])
 
     day_payload = {"topics": [topic_payload(ids["topic_ids"][0])]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(day_payload)))
+    native_llama.respond(json.dumps(day_payload))
     job = generate(api, package["id"], scope="day", scope_id=ids["day_ids"][0])
     assert wait_job(api, job["id"])["status"] == "completed"
 
     program_payload = {"topics": [topic_payload(topic_id) for topic_id in ids["topic_ids"]]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(program_payload)))
+    native_llama.respond(json.dumps(program_payload))
     job = generate(api, package["id"], scope="program")
     assert wait_job(api, job["id"])["status"] == "completed"
 
@@ -103,9 +92,9 @@ def test_program_and_day_scopes(api: TestClient, stub_server: StubServer) -> Non
 
 
 def test_section_regeneration_touches_only_requested_fields(
-    api: TestClient, stub_server: StubServer
+    api: TestClient, native_llama: NativeLlama
 ) -> None:
-    configure_stub(api, stub_server)
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     topic_id = ids["topic_ids"][0]
@@ -118,7 +107,7 @@ def test_section_regeneration_touches_only_requested_fields(
     )
 
     payload = {"topics": [topic_payload(topic_id, introduction="Replace me", summary="New")]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(payload)))
+    native_llama.respond(json.dumps(payload))
     job = generate(
         api,
         package["id"],
@@ -134,15 +123,18 @@ def test_section_regeneration_touches_only_requested_fields(
     assert content["introduction"] == "Keep me"
 
 
-def test_manual_edits_are_preserved_until_forced(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_manual_edits_are_preserved_until_forced(
+    api: TestClient, native_llama: NativeLlama
+) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     topic_id = ids["topic_ids"][0]
     save_topic_content(api, package["id"], topic_id, introduction="My own words")
 
     payload = {"topics": [topic_payload(topic_id, introduction="AI replacement")]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(payload)))
+    native_llama.respond(json.dumps(payload))
+    native_llama.respond(json.dumps(payload))
 
     job = generate(api, package["id"], scope="topic", scope_id=topic_id)
     finished = wait_job(api, job["id"])
@@ -158,11 +150,11 @@ def test_manual_edits_are_preserved_until_forced(api: TestClient, stub_server: S
     assert content["manually_edited"] is False
 
 
-def test_invalid_ai_output_fails_the_job(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_invalid_ai_output_fails_the_job(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
-    stub_server.add("POST", "/api/chat", body=ollama_chat("this is not JSON"))
+    native_llama.respond("this is not JSON")
 
     job = generate(api, package["id"], scope="topic", scope_id=ids["topic_ids"][0])
     finished = wait_job(api, job["id"])
@@ -173,11 +165,11 @@ def test_invalid_ai_output_fails_the_job(api: TestClient, stub_server: StubServe
     assert stored == []
 
 
-def test_empty_ai_output_fails_the_job(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_empty_ai_output_fails_the_job(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps({"topics": []})))
+    native_llama.respond(json.dumps({"topics": []}))
 
     job = generate(api, package["id"], scope="topic", scope_id=ids["topic_ids"][0])
     finished = wait_job(api, job["id"])
@@ -186,11 +178,11 @@ def test_empty_ai_output_fails_the_job(api: TestClient, stub_server: StubServer)
     assert finished["error_code"] == "invalid_ai_output"
 
 
-def test_provider_failure_fails_the_job(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_provider_failure_fails_the_job(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
-    stub_server.add("POST", "/api/chat", status=500, body={"error": "boom"})
+    native_llama.fail()
 
     job = generate(api, package["id"], scope="topic", scope_id=ids["topic_ids"][0])
     finished = wait_job(api, job["id"])
@@ -199,17 +191,12 @@ def test_provider_failure_fails_the_job(api: TestClient, stub_server: StubServer
     assert finished["error_code"]
 
 
-def test_generation_can_be_cancelled(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_generation_can_be_cancelled(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     payload = {"topics": [topic_payload(ids["topic_ids"][0])]}
-    stub_server.add(
-        "POST",
-        "/api/chat",
-        body=ollama_chat(json.dumps(payload)),
-        delay=2.0,
-    )
+    native_llama.respond(json.dumps(payload), delay=2.0)
 
     job = generate(api, package["id"], scope="topic", scope_id=ids["topic_ids"][0])
     cancelled = api.post(f"/api/v1/content/jobs/{job['id']}/cancel")
@@ -220,8 +207,8 @@ def test_generation_can_be_cancelled(api: TestClient, stub_server: StubServer) -
     assert api.get(f"/api/v1/content/jobs/{job['id']}").json()["status"] == "cancelled"
 
 
-def test_generation_requires_an_approved_plan(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_generation_requires_an_approved_plan(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api, approve=False)
     package = create_package(api, ids["plan_id"])
 
@@ -234,8 +221,8 @@ def test_generation_requires_an_approved_plan(api: TestClient, stub_server: Stub
     assert response.json()["error"]["code"] == "conflict"
 
 
-def test_generation_requires_topics_in_scope(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_generation_requires_topics_in_scope(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     project_plan = build_plan(api)
     package = create_package(api, project_plan["plan_id"])
     # A plan with an empty day: create a second plan without topics.
@@ -285,9 +272,9 @@ def test_cloud_generation_requires_consent(api: TestClient, stub_server: StubSer
 
 
 def test_objectives_generation_replaces_only_proposals(
-    api: TestClient, stub_server: StubServer
+    api: TestClient, native_llama: NativeLlama
 ) -> None:
-    configure_stub(api, stub_server)
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     topic_id = ids["topic_ids"][0]
@@ -303,7 +290,7 @@ def test_objectives_generation_replaces_only_proposals(
             }
         ]
     }
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(payload)))
+    native_llama.respond(json.dumps(payload))
 
     job = generate(api, package["id"], scope="objectives", scope_id=topic_id)
     finished = wait_job(api, job["id"])
@@ -317,8 +304,8 @@ def test_objectives_generation_replaces_only_proposals(
     assert objectives[0]["status"] == "proposed"
 
 
-def test_guide_and_learner_material_generation(api: TestClient, stub_server: StubServer) -> None:
-    configure_stub(api, stub_server)
+def test_guide_and_learner_material_generation(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     session_id = ids["session_ids"][0]
@@ -340,7 +327,7 @@ def test_guide_and_learner_material_generation(api: TestClient, stub_server: Stu
         "knowledge_checks": ["Name three layers"],
         "closing": "Summarise.",
     }
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(guide_payload)))
+    native_llama.respond(json.dumps(guide_payload))
     job = generate(api, package["id"], scope="guide", scope_id=session_id)
     assert wait_job(api, job["id"])["status"] == "completed"
     guide = api.get(
@@ -361,7 +348,7 @@ def test_guide_and_learner_material_generation(api: TestClient, stub_server: Stu
         "practice_questions": ["Which layer routes packets?"],
         "note_areas": "Space for notes",
     }
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(material_payload)))
+    native_llama.respond(json.dumps(material_payload))
     job = generate(api, package["id"], scope="learner_materials", scope_id=session_id)
     assert wait_job(api, job["id"])["status"] == "completed"
     material = api.get(
@@ -373,9 +360,9 @@ def test_guide_and_learner_material_generation(api: TestClient, stub_server: Stu
 
 
 def test_assessment_generation_rejects_malformed_items(
-    api: TestClient, stub_server: StubServer
+    api: TestClient, native_llama: NativeLlama
 ) -> None:
-    configure_stub(api, stub_server)
+    configure_native_api(api, native_llama)
     ids = build_plan(api)
     package = create_package(api, ids["plan_id"])
     payload = {
@@ -407,7 +394,7 @@ def test_assessment_generation_rejects_malformed_items(
             },
         ]
     }
-    stub_server.add("POST", "/api/chat", body=ollama_chat(json.dumps(payload)))
+    native_llama.respond(json.dumps(payload))
 
     job = generate(api, package["id"], scope="assessment", scope_id=ids["session_ids"][0])
     finished = wait_job(api, job["id"])

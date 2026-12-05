@@ -102,6 +102,57 @@
         }
       ],
       "default": null
+    },
+    "local_models_dir": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "local_context_window": {
+      "anyOf": [
+        {
+          "maximum": 1048576,
+          "minimum": 512,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "local_gpu_layers": {
+      "anyOf": [
+        {
+          "maximum": 999,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "local_threads": {
+      "anyOf": [
+        {
+          "maximum": 256,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "type": "object",

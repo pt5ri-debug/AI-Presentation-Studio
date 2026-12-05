@@ -15,7 +15,7 @@ export type TaskKind =
   | 'diagram'
   | 'qa_review'
   | 'translation';
-export type ProviderKind = 'ollama' | 'openai' | 'anthropic' | 'azure_openai' | 'custom';
+export type ProviderKind = 'llama_cpp' | 'openai' | 'anthropic' | 'azure_openai' | 'custom';
 
 /**
  * What the router would do for a task, without running anything.

@@ -34,8 +34,8 @@ Three processes, deliberately independent:
 | Renderer → backend | HTTP + `x-app-token` | all API traffic |
 
 The watchdog closes the gap where Electron dies without running `before-quit`:
-without it the Python process keeps the port, the SQLite file and (later) an
-Ollama session alive, and the next launch has to fight a stale instance.
+without it the Python process keeps the port, the SQLite file and a loaded
+GGUF model alive, and the next launch has to fight a stale instance.
 
 ## 2. Repository layout
 
@@ -227,7 +227,8 @@ FastAPI, and the HTTP surface is a thin adapter over `app/services/ai.py`.
 
 ```
 app/ai/contracts.py     task/provider enums, request/result/health models, protocol
-app/ai/providers/       base + ollama + openai (httpx, no SDK dependency)
+app/ai/local_models.py  GGUF discovery and path confinement
+app/ai/providers/       base + llama_cpp (in-process) + openai (httpx, no SDK dependency)
 app/ai/registry.py      row → adapter
 app/ai/router.py        task → provider decision, capability and consent gates
 app/ai/orchestrator.py  generate → extract JSON → validate → repair once → persist

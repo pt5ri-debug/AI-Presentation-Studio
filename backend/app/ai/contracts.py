@@ -1,7 +1,7 @@
 """Typed AI provider contracts.
 
-Phase 0 defines the interfaces only. Concrete Ollama and cloud adapters are
-implemented in Phase 3 (see AI_ROUTING.md); nothing here performs network I/O.
+Phase 0 defines the interfaces only. The native llama.cpp and cloud adapters are
+implemented in later phases (see AI_ROUTING.md); nothing here performs network I/O.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ Language = Literal["en", "ar"]
 
 
 class ProviderKind(StrEnum):
-    OLLAMA = "ollama"
+    LLAMA_CPP = "llama_cpp"
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
     AZURE_OPENAI = "azure_openai"

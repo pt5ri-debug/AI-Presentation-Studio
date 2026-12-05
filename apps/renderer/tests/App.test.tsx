@@ -75,8 +75,8 @@ describe("App shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "AI engine" }));
     await screen.findByRole("heading", { level: 1, name: "AI engine" });
 
-    expect(await screen.findByText("Ollama (local)")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Check Ollama" })).toBeTruthy();
+    expect(await screen.findByText("GGUF models (llama.cpp)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Scan models" })).toBeTruthy();
   });
 
   it("shows the backend status and version in the sidebar", async () => {

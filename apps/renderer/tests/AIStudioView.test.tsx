@@ -19,8 +19,16 @@ afterAll(async () => {
 beforeEach(() => {
   api.calls.length = 0;
   api.ai.consent.length = 0;
-  api.ai.ollamaReachable = true;
-  api.ai.settings = { ...api.ai.settings, mode: "local_only", local_only_locked: false };
+  api.ai.localEngineAvailable = true;
+  api.ai.settings = {
+    ...api.ai.settings,
+    mode: "local_only",
+    local_only_locked: false,
+    local_models_dir: "C:/Models/GGUF",
+    local_context_window: 8192,
+    local_gpu_layers: 0,
+    local_threads: 0,
+  };
   notifications.length = 0;
 });
 
@@ -39,40 +47,95 @@ describe("AIStudioView", () => {
   it("lists providers without ever showing a stored key", async () => {
     renderView();
 
-    await screen.findByText("Ollama (local)");
+    await screen.findByText("GGUF models (llama.cpp)");
     expect(screen.getByText("Local only")).toBeTruthy();
     expect(screen.getByTestId("usage-summary").textContent).toContain("812");
     expect(screen.queryByText(/sk-/)).toBeNull();
   });
 
-  it("checks the local engine and reports when it is offline", async () => {
-    api.ai.ollamaReachable = false;
+  it("reports when the native engine is missing", async () => {
+    api.ai.localEngineAvailable = false;
     renderView();
 
-    await screen.findByText("Ollama (local)");
-    fireEvent.click(screen.getByRole("button", { name: "Check Ollama" }));
-
+    await screen.findByText("GGUF models (llama.cpp)");
     await waitFor(() => {
-      expect(screen.getByTestId("ollama-state").textContent).toBe("Offline");
+      expect(screen.getByTestId("local-engine-state").textContent).toContain(
+        "llama-cpp-python is not installed.",
+      );
     });
-    expect(notifications.at(-1)?.message).toBe("Ollama is not reachable.");
   });
 
-  it("reports the local engine when it is online", async () => {
+  it("reports the native engine and selected model when ready", async () => {
     renderView();
 
-    await screen.findByText("Ollama (local)");
-    fireEvent.click(screen.getByRole("button", { name: "Check Ollama" }));
+    await screen.findByText("GGUF models (llama.cpp)");
+    await waitFor(() => {
+      expect(screen.getByTestId("local-engine-state").textContent).toContain("Ready");
+    });
+    expect((screen.getByTestId("local-model-select") as HTMLSelectElement).value).toBe(
+      "qwen2.5-7b.gguf",
+    );
+  });
+
+  it("picks a models folder through the desktop bridge", async () => {
+    Object.defineProperty(window, "aps", {
+      configurable: true,
+      value: { chooseModelsDirectory: async () => "D:/Models/GGUF" },
+    });
+    renderView();
+
+    await screen.findByText("GGUF models (llama.cpp)");
+    fireEvent.click(screen.getByRole("button", { name: "Choose models folder" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("ollama-state").textContent).toContain("Online");
+      expect(
+        api.calls.some(
+          (call) =>
+            call.method === "PUT" &&
+            call.path === "/api/v1/ai/settings" &&
+            call.body.includes("D:/Models/GGUF"),
+        ),
+      ).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("local-models-dir").textContent).toBe("D:/Models/GGUF");
+    });
+    delete (window as { aps?: unknown }).aps;
+  });
+
+  it("scans the models folder and selects another GGUF file", async () => {
+    renderView();
+
+    await screen.findByText("GGUF models (llama.cpp)");
+    fireEvent.click(screen.getByRole("button", { name: "Scan models" }));
+
+    await waitFor(() => {
+      expect(
+        api.calls.some(
+          (call) =>
+            call.method === "POST" && call.path.startsWith("/api/v1/ai/local/refresh"),
+        ),
+      ).toBe(true);
+    });
+
+    fireEvent.change(screen.getByTestId("local-model-select"), {
+      target: { value: "qwen2.5-7b.gguf" },
+    });
+
+    await waitFor(() => {
+      expect(
+        api.calls.some(
+          (call) =>
+            call.method === "PUT" && call.path === "/api/v1/ai/providers/llama-cpp-local",
+        ),
+      ).toBe(true);
     });
   });
 
   it("saves a new execution mode", async () => {
     renderView();
 
-    await screen.findByText("Ollama (local)");
+    await screen.findByText("GGUF models (llama.cpp)");
     fireEvent.click(screen.getByRole("radio", { name: "Hybrid" }));
 
     await waitFor(() => {
@@ -85,7 +148,7 @@ describe("AIStudioView", () => {
   it("adds a cloud provider with a key and shows it as stored", async () => {
     renderView();
 
-    await screen.findByText("Ollama (local)");
+    await screen.findByText("GGUF models (llama.cpp)");
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "OpenAI" } });
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: "sk-test-123" } });
     fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
@@ -130,7 +193,7 @@ describe("AIStudioView", () => {
     renderView("ar");
 
     await screen.findByText("محرك الذكاء الاصطناعي");
-    expect(screen.getByRole("button", { name: "فحص Ollama" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "فحص النماذج" })).toBeTruthy();
     expect(screen.getByText("محلي فقط")).toBeTruthy();
   });
 

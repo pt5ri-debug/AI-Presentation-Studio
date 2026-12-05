@@ -22,12 +22,12 @@ lifecycle, HTTP, SQLite and text direction.
 
 | Suite | Tests | Focus |
 | --- | --- | --- |
-| `backend/tests` | 250 | paths, config, logging, migrations (0001→0004), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (Ollama and OpenAI adapters against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
-| `apps/desktop/tests` | 37 | security policy, window guards, permissions, runtime payload, backend supervisor, directory dialog, smoke probes |
-| `apps/renderer/tests` | 52 | i18n completeness, preferences, API client (queries, verbs, 204, errors, AI payloads, consent errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI), AI engine view (providers, local status, mode change, consent revoke, usage, Arabic) |
+| `backend/tests` | 348 | paths, config, logging, migrations (0001→0008), token auth, health/meta, project CRUD + search/sort/duplicate/open, partial updates, AI contracts, parent watchdog, training planner (plans, days, sessions, topics, objectives, activities, time allocation, validation, approval), AI engine (native llama.cpp adapter with a fake native module, OpenAI adapter against a stub HTTP server, routing and fallbacks, capability checks, job retries/timeouts/cancellation, JSON repair, privacy and consent, prompt rendering, schema validation, secret store, `/api/v1/ai` surface), Arabic round-trip, real-server smoke |
+| `apps/desktop/tests` | 38 | security policy, window guards, permissions, runtime payload, backend supervisor, directory and GGUF folder dialogs, smoke probes |
+| `apps/renderer/tests` | 63 | i18n completeness, preferences, API client (queries, verbs, 204, errors, AI payloads, consent errors), App flows, project workflows, search, RTL, theme persistence, training planner (empty state, plan creation, day/session/topic/objective flows, validation, time allocation, Arabic UI), AI engine view (GGUF folder, scan, model selection, engine settings, providers, mode change, consent revoke, usage, Arabic) |
 | `packages/contracts/tests` | 2 | schema → TS drift, type exports |
 | `scripts/dev-platform.test.mjs` | 13 | npm/Electron/Python resolution per platform, supported Python range, missing-venv hint, process-tree termination |
-| **Total** | **354** | |
+| **Total** | **464** | |
 
 Commands:
 
@@ -156,7 +156,7 @@ phase report.
 
 | File | Proves |
 | --- | --- |
-| `test_ai_ollama.py` | tags/chat parsing, model discovery, error mapping, timeout |
+| `test_ai_llama_cpp.py` | GGUF discovery, metadata, path confinement, inference, JSON mode, streaming, timeout, missing engine |
 | `test_ai_openai.py` | chat completions, JSON mode, auth header, 401/429 handling |
 | `test_ai_router.py` | task→provider resolution, capability rejection, fallback order, local-only and cloud-only modes |
 | `test_ai_jobs.py` | submit/run, attempt rows, retry on failure, timeout, cancellation, shutdown drain |
