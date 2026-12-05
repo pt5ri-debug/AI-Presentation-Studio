@@ -133,6 +133,62 @@ describe("Content engine", () => {
     expect(api.content.packages[0]?.contents).toBeTruthy();
   });
 
+  it("creates a deck from the open package and hands it to the presentation view", async () => {
+    const onOpenPresentation = vi.fn();
+    const onNotify = vi.fn();
+    const detail = {
+      id: "pkg-1",
+      project_id: "p1",
+      plan_id: "plan-1",
+      title: "Demo package",
+      description: "",
+      language: "en",
+      training_level: "intermediate",
+      target_audience: "",
+      content_depth: "standard",
+      status: "generated",
+      approval_status: "approved",
+      current_version: 1,
+      last_generated_at: null,
+      archived_at: null,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+      days: [],
+      counts: {},
+    };
+    const client = {
+      listProjects: vi.fn().mockResolvedValue({
+        items: [{ id: "p1", name: "Demo project" }],
+        total: 1,
+      }),
+      listPlans: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+      listContentPackages: vi.fn().mockResolvedValue({ items: [detail], total: 1 }),
+      getContentPackage: vi.fn().mockResolvedValue(detail),
+      listPresentations: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+      createPresentation: vi.fn().mockResolvedValue({ id: "deck-1" }),
+      planPresentation: vi.fn().mockResolvedValue({ slides: [] }),
+      generatePresentation: vi.fn().mockResolvedValue({ id: "deck-1" }),
+    } as unknown as ApiClient;
+
+    render(
+      <ContentView
+        client={client}
+        locale="en"
+        onNotify={onNotify}
+        projectId="p1"
+        onOpenPresentation={onOpenPresentation}
+      />,
+    );
+
+    await screen.findByRole("heading", { level: 3, name: "Demo package" });
+    fireEvent.click(screen.getByRole("button", { name: "Create or open presentation" }));
+
+    await waitFor(() => expect(client.createPresentation).toHaveBeenCalled());
+    expect(client.planPresentation).toHaveBeenCalledWith("deck-1");
+    expect(client.generatePresentation).toHaveBeenCalledWith("deck-1");
+    expect(onOpenPresentation).toHaveBeenCalledWith("deck-1", "p1");
+  });
+
   it("runs validation and lists the findings", async () => {
     await seedApprovedPlan();
     renderView();

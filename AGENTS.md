@@ -195,6 +195,11 @@ scripts        dev orchestrator
   to `api/client.ts`; contract types come from `npm run contracts:generate`.
 * **Renderer tests** extend `tests/helpers/fakeContent.ts` and the shared fake
   API; keep the fake's status codes and 404 semantics aligned with FastAPI.
+* **Handoff to the deck.** The content screen's "Create or open presentation"
+  reuses a deck whose `package_id` matches; otherwise it creates the deck, plans
+  it and generates it before opening. `App` owns `plannerProjectId` and the
+  focus ids; both screens report project changes and open the requested package
+  or deck, so content and presentation never drift to different projects.
 
 ## Quality assurance conventions (Phase 6)
 

@@ -158,6 +158,42 @@ describe("PresentationView", () => {
     await waitFor(() => expect(client.exportPresentationPptx).toHaveBeenCalledWith("deck-1"));
   });
 
+  it("opens the requested deck and links back to its content package", async () => {
+    const client = makeClient();
+    const secondSummary = {
+      ...summary,
+      id: "deck-2",
+      title: "Second deck",
+      package_id: "pkg-2",
+    };
+    const secondDetail = {
+      ...detail,
+      id: "deck-2",
+      title: "Second deck",
+      package_id: "pkg-2",
+    };
+    client.listPresentations.mockResolvedValue({ items: [summary, secondSummary], total: 2 });
+    client.getPresentation.mockImplementation(async (id: string) =>
+      id === "deck-2" ? secondDetail : detail,
+    );
+    const onOpenContent = vi.fn();
+
+    render(
+      <PresentationView
+        client={client as unknown as ApiClient}
+        locale="en"
+        onNotify={vi.fn()}
+        projectId="p1"
+        initialPresentationId="deck-2"
+        onOpenContent={onOpenContent}
+      />,
+    );
+
+    await waitFor(() => expect(client.getPresentation).toHaveBeenCalledWith("deck-2"));
+    fireEvent.click(screen.getByRole("button", { name: "Open content package" }));
+    expect(onOpenContent).toHaveBeenCalledWith("pkg-2", "p1");
+  });
+
   it("edits a slide through the typed client", async () => {
     const client = makeClient();
     renderView(client);

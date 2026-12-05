@@ -25,6 +25,9 @@ export interface PresentationViewProps {
   locale: Locale;
   onNotify: (tone: "success" | "error", message: string) => void;
   projectId?: string;
+  initialPresentationId?: string;
+  onProjectChange?: (projectId: string) => void;
+  onOpenContent?: (packageId: string, projectId: string) => void;
 }
 
 interface SlideDraft {
@@ -45,7 +48,15 @@ function draftFromSlide(slide: Slide): SlideDraft {
   };
 }
 
-export function PresentationView({ client, locale, onNotify, projectId }: PresentationViewProps) {
+export function PresentationView({
+  client,
+  locale,
+  onNotify,
+  projectId,
+  initialPresentationId,
+  onProjectChange,
+  onOpenContent,
+}: PresentationViewProps) {
   const t = useCallback(
     (key: string, values?: Record<string, string | number>) => translate(locale, key, values),
     [locale],
@@ -197,8 +208,10 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
     void run(async () => {
       const listing = await client.listPresentations(activeProject, includeArchived);
       setPresentations(listing.items);
-      if (listing.items[0]) {
-        await loadDeck(listing.items[0].id);
+      const preferred =
+        listing.items.find((item) => item.id === initialPresentationId) ?? listing.items[0];
+      if (preferred) {
+        await loadDeck(preferred.id);
       } else {
         setDetail(null);
         setPresentationId("");
@@ -206,7 +219,7 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeProject, includeArchived, client]);
+  }, [activeProject, includeArchived, client, initialPresentationId]);
 
   const selectSlide = (slide: Slide) => {
     setSelectedSlideId(slide.id);
@@ -467,7 +480,14 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
       <div className="content-toolbar">
         <label className="content-inline-field">
           <span>{t("presentationProject")}</span>
-          <select value={activeProject} onChange={(event) => setActiveProject(event.target.value)}>
+          <select
+            value={activeProject}
+            onChange={(event) => {
+              const next = event.target.value;
+              setActiveProject(next);
+              onProjectChange?.(next);
+            }}
+          >
             <option value="">{t("presentationSelectProject")}</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
@@ -578,6 +598,15 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
                   </p>
                 </div>
                 <div className="content-toolbar">
+                  {detail.package_id && onOpenContent ? (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => onOpenContent(detail.package_id as string, detail.project_id)}
+                    >
+                      {t("presentationOpenContent")}
+                    </Button>
+                  ) : null}
                   <Button variant="secondary" disabled={busy} onClick={() => void planDeck()}>
                     {t("presentationPlan")}
                   </Button>

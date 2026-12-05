@@ -83,6 +83,8 @@ export function App({
   );
   const [view, setView] = useState<View>("dashboard");
   const [plannerProjectId, setPlannerProjectId] = useState<string | null>(null);
+  const [presentationFocusId, setPresentationFocusId] = useState<string | null>(null);
+  const [contentPackageFocusId, setContentPackageFocusId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProjectSort>("updated");
   const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
@@ -112,6 +114,24 @@ export function App({
 
   const notify = useCallback((tone: ToastTone, message: string) => {
     setToast({ id: Date.now(), tone, message });
+  }, []);
+
+  const navigate = useCallback((next: View) => {
+    setPresentationFocusId(null);
+    setContentPackageFocusId(null);
+    setView(next);
+  }, []);
+
+  const openPresentation = useCallback((presentationId: string, projectId: string) => {
+    setPlannerProjectId(projectId);
+    setPresentationFocusId(presentationId);
+    setView("presentations");
+  }, []);
+
+  const openContentPackage = useCallback((packageId: string, projectId: string) => {
+    setPlannerProjectId(projectId);
+    setContentPackageFocusId(packageId);
+    setView("content");
   }, []);
 
   const reloadAll = useCallback(async () => {
@@ -240,7 +260,7 @@ export function App({
         view={view}
         status={status}
         appVersion={appVersion}
-        onNavigate={setView}
+        onNavigate={navigate}
       />
 
       <div className="app-main">
@@ -326,6 +346,9 @@ export function App({
               locale={locale}
               onNotify={notify}
               projectId={plannerProjectId ?? undefined}
+              initialPackageId={contentPackageFocusId ?? undefined}
+              onProjectChange={setPlannerProjectId}
+              onOpenPresentation={openPresentation}
             />
           ) : null}
 
@@ -335,6 +358,9 @@ export function App({
               locale={locale}
               onNotify={notify}
               projectId={plannerProjectId ?? undefined}
+              initialPresentationId={presentationFocusId ?? undefined}
+              onProjectChange={setPlannerProjectId}
+              onOpenContent={openContentPackage}
             />
           ) : null}
 
