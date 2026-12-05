@@ -20,7 +20,7 @@ Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 363 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
+| Tests | 367 backend, 38 desktop, 65 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
@@ -68,7 +68,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Project dialog | Name, description, main subject, target audience, training level, training days, presentation and interface language, project folder |
 | Project actions | Open (records last-opened), edit, rename, duplicate, delete with confirmation |
 | Training planner | Six tabs: overview, daily planner, topic builder, objectives, time allocation, validation. Days with working hours, sessions with types, unlimited-depth topic tree, Bloom-tagged objectives, revision history, approval gate |
-| Content engine | Create a package from an approved plan, edit topic content, add activities, assessment questions, trainer guides and references, run quality checks, review and approve |
+| Content engine | Create a package from an approved plan, edit topic content, add activities, assessment questions, trainer guides and references, run quality checks, review and approve, then create or open the linked presentation |
 | Presentation engine | Create a deck from a content package, plan or generate slides, edit titles, bullets and notes, reorder or duplicate slides, upload images, save and restore versions, export PPTX and PDF |
 | AI engine | Native GGUF folder picker and model list, in-app model selection, engine settings (context window, GPU layers, threads), provider list with connection test, add a cloud provider (key stored in the OS keyring), execution mode (local only / hybrid / cloud only / manual), cloud consent records with revoke, usage summary, recent tasks |
 | Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
@@ -165,7 +165,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 363 backend tests, 38 desktop tests, 63 renderer tests,
+Current results: 367 backend tests, 38 desktop tests, 65 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 

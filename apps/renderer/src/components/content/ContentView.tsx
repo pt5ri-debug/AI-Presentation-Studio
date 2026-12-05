@@ -40,6 +40,8 @@ export interface ContentViewProps {
   onNotify: (tone: "success" | "error", message: string) => void;
   projectId?: string;
   initialPackageId?: string;
+  onProjectChange?: (projectId: string) => void;
+  onOpenPresentation?: (presentationId: string, projectId: string) => void;
 }
 
 export function ContentView({
@@ -48,6 +50,8 @@ export function ContentView({
   onNotify,
   projectId,
   initialPackageId,
+  onProjectChange,
+  onOpenPresentation,
 }: ContentViewProps) {
   const t = useCallback(
     (key: string, values?: Record<string, string | number>) => translate(locale, key, values),
@@ -124,6 +128,14 @@ export function ContentView({
       setLoading(false);
     }
   }, [activeProject, client, describe, packageId]);
+
+  useEffect(() => {
+    if (projectId) setActiveProject(projectId);
+  }, [projectId]);
+
+  useEffect(() => {
+    if (initialPackageId) setPackageId(initialPackageId);
+  }, [initialPackageId]);
 
   useEffect(() => {
     void loadLists();
@@ -207,6 +219,40 @@ export function ContentView({
     }
   }, [client, describe, detail, loadLists, onNotify, t]);
 
+  const openPresentation = useCallback(async () => {
+    if (!detail) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const listing = await client.listPresentations(detail.project_id);
+      const linked = listing.items.find((item) => item.package_id === detail.id);
+      if (linked) {
+        onOpenPresentation?.(linked.id, detail.project_id);
+        return;
+      }
+      const created = await client.createPresentation({
+        project_id: detail.project_id,
+        plan_id: detail.plan_id,
+        package_id: detail.id,
+        title: detail.title,
+        language: detail.language ?? undefined,
+      });
+      try {
+        await client.planPresentation(created.id);
+        await client.generatePresentation(created.id);
+        onNotify("success", t("contentPresentationCreated"));
+      } catch (err) {
+        onNotify("error", describe(err));
+      }
+      onOpenPresentation?.(created.id, detail.project_id);
+    } catch (err) {
+      onNotify("error", describe(err));
+    } finally {
+      setBusy(false);
+    }
+  }, [client, describe, detail, onNotify, onOpenPresentation, t]);
+
   const currentPackage = packages.find((item) => item.id === packageId);
 
   return (
@@ -222,9 +268,11 @@ export function ContentView({
             <select
               value={activeProject}
               onChange={(event) => {
-                setActiveProject(event.target.value);
+                const next = event.target.value;
+                setActiveProject(next);
                 setPackageId("");
                 setDetail(null);
+                onProjectChange?.(next);
               }}
             >
               {projects.map((project) => (
@@ -317,6 +365,9 @@ export function ContentView({
               <div className="ai-actions">
                 <span className="badge">{detail.status}</span>
                 <span className="badge">{detail.approval_status}</span>
+                <Button variant="primary" onClick={() => void openPresentation()} disabled={busy}>
+                  {t("contentOpenPresentation")}
+                </Button>
                 <Button variant="ghost" onClick={() => void archive()} disabled={busy}>
                   {t("contentArchive")}
                 </Button>
