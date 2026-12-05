@@ -27,7 +27,7 @@ const require = createRequire(import.meta.url);
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const backendDir = join(repoRoot, "backend");
 const dataDir = join(repoRoot, ".dev-data");
-const RENDERER_PORT = Number(process.env.APS_RENDERER_PORT ?? 5173);
+const PREFERRED_RENDERER_PORT = Number(process.env.APS_RENDERER_PORT ?? 5173);
 
 const children = new Set();
 let shuttingDown = false;
@@ -76,6 +76,28 @@ function freePort() {
       server.close(() => resolvePort(port));
     });
   });
+}
+
+function isPortFree(port) {
+  return new Promise((resolvePort) => {
+    const server = createServer();
+    server.unref();
+    server.once("error", () => resolvePort(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolvePort(true)));
+  });
+}
+
+/** Prefer the documented port, but do not fail when another dev server owns it. */
+async function findRendererPort() {
+  if (process.env.APS_RENDERER_PORT) {
+    return PREFERRED_RENDERER_PORT;
+  }
+  for (let port = PREFERRED_RENDERER_PORT; port < PREFERRED_RENDERER_PORT + 20; port += 1) {
+    if (await isPortFree(port)) {
+      return port;
+    }
+  }
+  return freePort();
 }
 
 async function waitForUrl(url, { label = url, timeoutMs = 60_000 } = {}) {
@@ -161,6 +183,7 @@ async function main() {
   }
 
   const port = await freePort();
+  const rendererPort = await findRendererPort();
   const healthUrl = `http://127.0.0.1:${port}/health/live`;
   const apiBaseUrl = `http://127.0.0.1:${port}`;
 
@@ -177,8 +200,8 @@ async function main() {
       APS_DATA_DIR: dataDir,
       APS_ENVIRONMENT: "development",
       APS_CORS_ORIGINS: JSON.stringify([
-        `http://127.0.0.1:${RENDERER_PORT}`,
-        `http://localhost:${RENDERER_PORT}`,
+        `http://127.0.0.1:${rendererPort}`,
+        `http://localhost:${rendererPort}`,
       ]),
       PYTHONUNBUFFERED: "1",
     },
@@ -188,7 +211,10 @@ async function main() {
   const token = readToken(join(dataDir, "app_token"));
   log("backend healthy; starting renderer and desktop shell");
 
-  const rendererUrl = `http://127.0.0.1:${RENDERER_PORT}`;
+  if (rendererPort !== PREFERRED_RENDERER_PORT) {
+    log(`renderer port ${PREFERRED_RENDERER_PORT} is busy; using ${rendererPort}`);
+  }
+  const rendererUrl = `http://127.0.0.1:${rendererPort}`;
   const renderer = npmInvocation([
     "run",
     "dev",
@@ -196,8 +222,10 @@ async function main() {
     "@aps/renderer",
     "--",
     "--port",
-    String(RENDERER_PORT),
+    String(rendererPort),
     "--strictPort",
+    "--host",
+    "127.0.0.1",
   ]);
   launch("renderer", renderer.command, renderer.args, {
     cwd: repoRoot,

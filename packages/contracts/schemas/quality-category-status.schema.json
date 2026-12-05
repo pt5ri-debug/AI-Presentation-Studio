@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "enum": [
+        "content",
+        "language",
+        "visual",
+        "data",
+        "notes",
+        "references",
+        "direction",
+        "integrity"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "warning",
+        "failed",
+        "not_reviewed",
+        "stale"
+      ],
+      "type": "string"
+    },
+    "open_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "critical": {
+      "default": 0,
+      "type": "integer"
+    },
+    "major": {
+      "default": 0,
+      "type": "integer"
+    },
+    "minor": {
+      "default": 0,
+      "type": "integer"
+    },
+    "suggestion": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "category",
+    "status"
+  ],
+  "type": "object",
+  "title": "QualityCategoryStatus",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-category-status.schema.json"
+}

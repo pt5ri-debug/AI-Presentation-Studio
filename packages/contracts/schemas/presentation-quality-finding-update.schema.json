@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "enum": [
+        "OPEN",
+        "IN_PROGRESS",
+        "RESOLVED",
+        "REJECTED",
+        "ACCEPTED_WITH_JUSTIFICATION"
+      ],
+      "type": "string"
+    },
+    "reviewer": {
+      "default": "user",
+      "maxLength": 120,
+      "type": "string"
+    },
+    "resolution_note": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "type": "object",
+  "title": "QualityFindingUpdate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-quality-finding-update.schema.json"
+}

@@ -103,6 +103,28 @@ import type {
   ThemeUpdate,
   VersionList,
   VersionRecord,
+  GlossaryEntry,
+  GlossaryEntryCreate,
+  GlossaryEntryUpdate,
+  GlossaryList,
+  PresentationEditEventList,
+  PresentationQualityFinding,
+  QualityApprovalList,
+  QualityApprovalRequest,
+  QualityDashboard,
+  QualityFindingEvent,
+  QualityFindingList,
+  QualityFindingUpdate,
+  QualityReadiness,
+  QualityReportList,
+  QualityReportPreview,
+  QualityReportRecord,
+  QualityReviewRequest,
+  QualityReviewRun,
+  QualityReviewRunList,
+  QualitySettings,
+  QualitySettingsUpdate,
+  QualityVersionComparison,
 } from "@aps/contracts";
 
 export interface ApiClientConfig {
@@ -1198,11 +1220,22 @@ export class ApiClient {
     );
   }
 
-  async updatePresentationSlide(slideId: string, payload: SlideUpdate): Promise<Slide> {
-    return this.request<Slide>(`/api/v1/presentations/slides/${encodeURIComponent(slideId)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
+  async updatePresentationSlide(
+    slideId: string,
+    payload: SlideUpdate,
+    options: { autosave?: boolean; actor?: string } = {},
+  ): Promise<Slide> {
+    const params = new URLSearchParams();
+    if (options.autosave) params.set("autosave", "true");
+    if (options.actor) params.set("actor", options.actor);
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return this.request<Slide>(
+      `/api/v1/presentations/slides/${encodeURIComponent(slideId)}${suffix}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    );
   }
 
   async deletePresentationSlide(slideId: string): Promise<void> {
@@ -1271,6 +1304,20 @@ export class ApiClient {
     );
   }
 
+  async downloadPresentationAsset(assetId: string): Promise<Blob> {
+    const response = await fetch(
+      new URL(
+        `/api/v1/presentations/assets/${encodeURIComponent(assetId)}/content`,
+        this.config.baseUrl,
+      ),
+      { headers: { "x-app-token": this.config.token } },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "download_failed", "The image could not be loaded.");
+    }
+    return response.blob();
+  }
+
   async downloadPresentationExport(exportId: string): Promise<Blob> {
     const response = await fetch(
       new URL(
@@ -1314,6 +1361,232 @@ export class ApiClient {
   async listPresentationJobs(presentationId: string): Promise<JobRecord[]> {
     return this.request<JobRecord[]>(
       `/api/v1/presentations/${encodeURIComponent(presentationId)}/jobs`,
+    );
+  }
+
+  // ------------------------------------------------------------------ quality
+  async getQualitySettings(projectId?: string): Promise<QualitySettings> {
+    const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<QualitySettings>(`/api/v1/quality/settings${suffix}`);
+  }
+
+  async updateQualitySettings(
+    payload: QualitySettingsUpdate,
+    projectId?: string,
+  ): Promise<QualitySettings> {
+    const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<QualitySettings>(`/api/v1/quality/settings${suffix}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async startQualityReview(
+    presentationId: string,
+    payload: QualityReviewRequest = { scope: "full" },
+  ): Promise<QualityReviewRun> {
+    return this.request<QualityReviewRun>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/reviews`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async listQualityReviews(
+    presentationId: string,
+    limit = 50,
+  ): Promise<QualityReviewRunList> {
+    return this.request<QualityReviewRunList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/reviews?limit=${limit}`,
+    );
+  }
+
+  async getQualityReview(runId: string): Promise<QualityReviewRun> {
+    return this.request<QualityReviewRun>(
+      `/api/v1/quality/reviews/${encodeURIComponent(runId)}`,
+    );
+  }
+
+  async getQualityDashboard(presentationId: string): Promise<QualityDashboard> {
+    return this.request<QualityDashboard>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/dashboard`,
+    );
+  }
+
+  async getQualityReadiness(presentationId: string): Promise<QualityReadiness> {
+    return this.request<QualityReadiness>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/readiness`,
+    );
+  }
+
+  async listQualityFindings(
+    presentationId: string,
+    filters: {
+      severity?: string;
+      category?: string;
+      status?: string;
+      slideId?: string;
+      reviewer?: string;
+      dateFrom?: string;
+      dateTo?: string;
+      search?: string;
+      includeStale?: boolean;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ): Promise<QualityFindingList> {
+    const params = new URLSearchParams();
+    if (filters.severity) params.set("severity", filters.severity);
+    if (filters.category) params.set("category", filters.category);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.slideId) params.set("slide_id", filters.slideId);
+    if (filters.reviewer) params.set("reviewer", filters.reviewer);
+    if (filters.dateFrom) params.set("date_from", filters.dateFrom);
+    if (filters.dateTo) params.set("date_to", filters.dateTo);
+    if (filters.search) params.set("search", filters.search);
+    if (filters.includeStale) params.set("include_stale", "true");
+    if (filters.limit !== undefined) params.set("limit", String(filters.limit));
+    if (filters.offset !== undefined) params.set("offset", String(filters.offset));
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return this.request<QualityFindingList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/findings${suffix}`,
+    );
+  }
+
+  async getQualityFinding(findingId: string): Promise<PresentationQualityFinding> {
+    return this.request<PresentationQualityFinding>(
+      `/api/v1/quality/findings/${encodeURIComponent(findingId)}`,
+    );
+  }
+
+  async updateQualityFinding(
+    findingId: string,
+    payload: QualityFindingUpdate,
+  ): Promise<PresentationQualityFinding> {
+    return this.request<PresentationQualityFinding>(
+      `/api/v1/quality/findings/${encodeURIComponent(findingId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+    );
+  }
+
+  async getQualityFindingEvents(findingId: string): Promise<QualityFindingEvent[]> {
+    return this.request<QualityFindingEvent[]>(
+      `/api/v1/quality/findings/${encodeURIComponent(findingId)}/events`,
+    );
+  }
+
+  async listGlossary(presentationId: string): Promise<GlossaryList> {
+    return this.request<GlossaryList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/glossary`,
+    );
+  }
+
+  async createGlossary(payload: GlossaryEntryCreate): Promise<GlossaryEntry> {
+    return this.request<GlossaryEntry>("/api/v1/quality/glossary", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateGlossary(entryId: string, payload: GlossaryEntryUpdate): Promise<GlossaryEntry> {
+    return this.request<GlossaryEntry>(
+      `/api/v1/quality/glossary/${encodeURIComponent(entryId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteGlossary(entryId: string): Promise<void> {
+    await this.request<void>(`/api/v1/quality/glossary/${encodeURIComponent(entryId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async listQualityApprovals(presentationId: string): Promise<QualityApprovalList> {
+    return this.request<QualityApprovalList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/approvals`,
+    );
+  }
+
+  async decideQualityApproval(
+    presentationId: string,
+    payload: QualityApprovalRequest,
+  ): Promise<QualityApprovalList> {
+    return this.request<QualityApprovalList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/approvals`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async previewQualityReport(
+    presentationId: string,
+    runId?: string,
+  ): Promise<QualityReportPreview> {
+    const suffix = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
+    return this.request<QualityReportPreview>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/report${suffix}`,
+    );
+  }
+
+  async generateQualityReport(
+    presentationId: string,
+    runId?: string,
+  ): Promise<QualityReportRecord> {
+    const suffix = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
+    return this.request<QualityReportRecord>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/reports${suffix}`,
+      { method: "POST" },
+    );
+  }
+
+  async listQualityReports(presentationId: string): Promise<QualityReportList> {
+    return this.request<QualityReportList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/reports`,
+    );
+  }
+
+  async downloadQualityReport(reportId: string): Promise<Blob> {
+    const response = await fetch(
+      new URL(
+        `/api/v1/quality/reports/${encodeURIComponent(reportId)}/download`,
+        this.config.baseUrl,
+      ),
+      { headers: { "x-app-token": this.config.token } },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "download_failed", "The report could not be downloaded.");
+    }
+    return response.blob();
+  }
+
+  async listPresentationEdits(
+    presentationId: string,
+    limit = 100,
+  ): Promise<PresentationEditEventList> {
+    return this.request<PresentationEditEventList>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/edits?limit=${limit}`,
+    );
+  }
+
+  async undoPresentationEdit(presentationId: string): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/undo`,
+      { method: "POST" },
+    );
+  }
+
+  async redoPresentationEdit(presentationId: string): Promise<PresentationDetail> {
+    return this.request<PresentationDetail>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/redo`,
+      { method: "POST" },
+    );
+  }
+
+  async comparePresentationVersions(
+    presentationId: string,
+    fromVersion: number,
+    toVersion: number,
+  ): Promise<QualityVersionComparison> {
+    return this.request<QualityVersionComparison>(
+      `/api/v1/quality/presentations/${encodeURIComponent(presentationId)}/versions/compare?from_version=${fromVersion}&to_version=${toVersion}`,
     );
   }
 

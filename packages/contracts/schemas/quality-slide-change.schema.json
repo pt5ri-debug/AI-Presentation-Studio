@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "slide_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "fields": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "slide_id",
+    "title"
+  ],
+  "type": "object",
+  "title": "QualitySlideChange",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-slide-change.schema.json"
+}

@@ -1,0 +1,58 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "source_term": {
+      "type": "string"
+    },
+    "preferred_term": {
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "case_sensitive": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "project_id",
+    "source_term",
+    "preferred_term",
+    "language",
+    "case_sensitive",
+    "notes",
+    "active",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "GlossaryEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/glossary-entry.schema.json"
+}

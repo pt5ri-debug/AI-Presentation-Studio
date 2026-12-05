@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "QualityExceptionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "justification": {
+          "maxLength": 4000,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "justification"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "submit",
+        "approve",
+        "reject",
+        "revision_required"
+      ],
+      "type": "string"
+    },
+    "actor": {
+      "default": "user",
+      "maxLength": 120,
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "exceptions": {
+      "items": {
+        "$ref": "#/$defs/QualityExceptionInput"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "acknowledge_minor": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "decision"
+  ],
+  "type": "object",
+  "title": "QualityApprovalRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-approval-request.schema.json"
+}

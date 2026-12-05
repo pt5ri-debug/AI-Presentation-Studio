@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   Asset,
   ContentPackage,
@@ -15,6 +15,7 @@ import type {
 import { ApiError, type ApiClient, type PresentationLayoutSummary } from "../../api/client";
 import { translate, type Locale } from "../../i18n";
 import { Button } from "../ui/Button";
+import { SlidePreview } from "./SlidePreview";
 
 const LANGUAGES = ["en", "ar", "mixed"] as const;
 const SCOPES = ["program", "day", "session", "topic"] as const;
@@ -62,6 +63,9 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
   const [assets, setAssets] = useState<Asset[]>([]);
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [versions, setVersions] = useState<VersionRecord[]>([]);
+  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+  const savedDraftRef = useRef("");
+  const lastSlideRef = useRef("");
   const [selectedSlideId, setSelectedSlideId] = useState("");
   const [draft, setDraft] = useState<SlideDraft | null>(null);
   const [loading, setLoading] = useState(true);
@@ -164,6 +168,31 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
   }, [activeProject, client, run]);
 
   useEffect(() => {
+    if (!assets.length || typeof client.downloadPresentationAsset !== "function") {
+      setAssetUrls({});
+      return;
+    }
+    let cancelled = false;
+    const urls: Record<string, string> = {};
+    void Promise.all(
+      assets.map(async (asset) => {
+        try {
+          const blob = await client.downloadPresentationAsset(asset.id);
+          urls[asset.id] = URL.createObjectURL(blob);
+        } catch {
+          // The preview falls back to a labelled placeholder.
+        }
+      }),
+    ).then(() => {
+      if (!cancelled) setAssetUrls({ ...urls });
+    });
+    return () => {
+      cancelled = true;
+      Object.values(urls).forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [assets, client]);
+
+  useEffect(() => {
     if (!activeProject) return;
     void run(async () => {
       const listing = await client.listPresentations(activeProject, includeArchived);
@@ -238,26 +267,71 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
     }
   };
 
+  const draftPayload = useCallback(
+    (slide: Slide, value: SlideDraft) => ({
+      title: value.title,
+      subtitle: value.subtitle,
+      notes: value.notes,
+      layout: value.layout,
+      body: {
+        ...slide.body,
+        bullets: value.bullets
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      },
+    }),
+    [],
+  );
+
+  const draftKey = useMemo(
+    () => (selectedSlide && draft ? `${selectedSlide.id}:${JSON.stringify(draft)}` : ""),
+    [draft, selectedSlide],
+  );
+
+  useEffect(() => {
+    if (!selectedSlide || !draft || !draftKey) return;
+    if (lastSlideRef.current !== selectedSlide.id) {
+      lastSlideRef.current = selectedSlide.id;
+      savedDraftRef.current = draftKey;
+      return;
+    }
+    if (draftKey === savedDraftRef.current) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const updated = await client.updatePresentationSlide(
+            selectedSlide.id,
+            draftPayload(selectedSlide, draft),
+            { autosave: true, actor: "owner" },
+          );
+          savedDraftRef.current = draftKey;
+          setDetail((current) =>
+            current
+              ? {
+                  ...current,
+                  slides: current.slides?.map((slide) =>
+                    slide.id === updated.id ? updated : slide,
+                  ),
+                }
+              : current,
+          );
+        } catch (err) {
+          onNotify("error", describe(err));
+        }
+      })();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [client, describe, draft, draftKey, draftPayload, onNotify, selectedSlide]);
+
   const saveSlide = async () => {
     if (!selectedSlide || !draft) return;
     const updated = await run(
-      () =>
-        client.updatePresentationSlide(selectedSlide.id, {
-          title: draft.title,
-          subtitle: draft.subtitle,
-          notes: draft.notes,
-          layout: draft.layout,
-          body: {
-            ...selectedSlide.body,
-            bullets: draft.bullets
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean),
-          },
-        }),
+      () => client.updatePresentationSlide(selectedSlide.id, draftPayload(selectedSlide, draft)),
       t("presentationSlideSaved"),
     );
     if (updated) {
+      savedDraftRef.current = `${updated.id}:${JSON.stringify(draftFromSlide(updated))}`;
       setDetail((current) =>
         current
           ? {
@@ -590,6 +664,14 @@ export function PresentationView({ client, locale, onNotify, projectId }: Presen
 
                 {selectedSlide && draft ? (
                   <div className="content-stack presentation-editor">
+                    <SlidePreview
+                      slide={selectedSlide}
+                      theme={detail.theme}
+                      assetUrls={assetUrls}
+                      slideWidth={detail.slide_width_in}
+                      slideHeight={detail.slide_height_in}
+                    />
+                    <p className="muted presentation-autosave">{t("presentationAutosave")}</p>
                     <label className="content-inline-field">
                       <span>{t("presentationSlideTitle")}</span>
                       <input

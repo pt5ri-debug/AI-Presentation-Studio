@@ -12,6 +12,7 @@ from app.services.ai import AIService
 from app.services.content.service import ContentService
 from app.services.presentations import PresentationService
 from app.services.projects import ProjectService
+from app.services.quality import QualityService
 from app.services.training_plans import TrainingPlanService
 from fastapi import Request
 
@@ -45,6 +46,10 @@ def get_content_service(request: Request) -> ContentService:
 
 def get_presentation_service(request: Request) -> PresentationService:
     return request.app.state.presentations
+
+
+def get_quality_service(request: Request) -> QualityService:
+    return request.app.state.quality
 
 
 async def require_app_token(request: Request) -> None:
