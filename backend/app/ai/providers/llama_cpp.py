@@ -27,6 +27,7 @@ from app.ai.contracts import (
 )
 from app.ai.errors import (
     ContextTooLargeError,
+    ProviderBuildMismatchError,
     ProviderError,
     ProviderModelMissingError,
     ProviderResponseError,
@@ -124,6 +125,13 @@ def _load_model(
         try:
             llama = module.Llama(**kwargs)
         except Exception as exc:  # noqa: BLE001 - native loader errors vary
+            if _is_illegal_instruction(exc):
+                raise ProviderBuildMismatchError(
+                    "The installed llama-cpp-python build uses CPU instructions "
+                    "this computer does not support (Windows error 0xc000001d). "
+                    "Run `npm run backend:install-llama` to install the portable build.",
+                    details={"model": path.name, "reason": "illegal_instruction"},
+                ) from exc
             reason = str(exc)[:300]
             raise ProviderResponseError(
                 f"The GGUF model could not be loaded: {reason}",
@@ -438,6 +446,13 @@ class LlamaCppAdapter:
                 ) from item
             if isinstance(item, str):
                 yield item
+
+
+def _is_illegal_instruction(error: Exception) -> bool:
+    code = getattr(error, "winerror", None)
+    if isinstance(code, int) and code & 0xFFFFFFFF == 0xC000001D:
+        return True
+    return "0xc000001d" in str(error).lower()
 
 
 def _mentions_response_format(reason: str) -> bool:

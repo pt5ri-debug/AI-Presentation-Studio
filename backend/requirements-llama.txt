@@ -4,5 +4,8 @@
 # toolchain. This pins the official Windows CPU wheel instead so a normal
 # `pip install -r` works without Visual Studio.
 #
-# CUDA users can build from source with CMAKE_ARGS="-DGGML_CUDA=on" (see README).
-llama-cpp-python @ https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-win_amd64.whl
+# 0.3.38 Windows wheels are compiled with AVX-512 and crash on CPUs without it
+# with Windows error 0xc000001d. 0.3.36 is the newest Windows wheel built
+# without AVX-512. CUDA users can build from source with
+# CMAKE_ARGS="-DGGML_CUDA=on -DGGML_AVX512=off" (see README).
+llama-cpp-python @ https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl
