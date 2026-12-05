@@ -230,7 +230,9 @@ async function bootstrap(): Promise<void> {
   });
 }
 
-const hasLock = app.requestSingleInstanceLock();
+// In development a stale window must not swallow the new instance; each dev
+// run has its own backend and renderer ports.
+const hasLock = DEV_SERVER_URL ? true : app.requestSingleInstanceLock();
 if (!hasLock) {
   app.quit();
 } else {

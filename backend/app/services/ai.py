@@ -242,8 +242,8 @@ class AIService:
             message = "llama-cpp-python is not installed."
         elif not settings.local_models_dir:
             message = "Choose a folder that contains .gguf model files."
-        elif not Path(settings.local_models_dir).is_dir():
-            message = "The configured GGUF models folder does not exist."
+        elif not models:
+            message = "Press Scan models to discover .gguf files in this folder."
         return LocalModelStatus(
             engine_available=available,
             models_dir=settings.local_models_dir,
@@ -322,20 +322,28 @@ class AIService:
         if payload.local_models_dir is not None:
             raw = payload.local_models_dir.strip()
             if raw:
-                path = Path(raw).expanduser()
-                if not path.is_dir():
-                    raise ValidationFailed(
-                        "The selected GGUF models folder does not exist.",
-                        details={"field": "local_models_dir"},
-                    )
-                fields["local_models_dir"] = str(path.resolve())
+                # Saving a folder must not touch the filesystem: a large or
+                # network folder is validated and scanned by the explicit scan.
+                fields["local_models_dir"] = str(Path(raw).expanduser().absolute())
             else:
                 fields["local_models_dir"] = None
         settings = self.repo.update_settings(fields)
-        if "local_models_dir" in fields or "local_context_window" in fields:
-            with contextlib.suppress(OSError, ProviderUnavailableError):
-                self._refresh_local_models()
+        if "local_models_dir" in fields:
+            self._clear_local_models()
         return settings
+
+    def _clear_local_models(self) -> None:
+        with contextlib.suppress(ProviderUnavailableError):
+            provider = self._local_provider()
+            self.repo.replace_models(provider.id, [])
+            self.repo.update_provider(
+                provider.id,
+                {
+                    "default_model": None,
+                    "last_status": "unknown",
+                    "last_status_message": None,
+                },
+            )
 
     def _require_provider(self, provider_id: str) -> AIProvider:
         provider = self.repo.find_provider(provider_id)

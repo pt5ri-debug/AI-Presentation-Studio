@@ -121,6 +121,8 @@ def configure_native_api(
         json={"local_models_dir": str(native.models_dir)},
     )
     assert response.status_code == 200, response.text
+    scanned = api.post("/api/v1/ai/local/refresh")
+    assert scanned.status_code == 200, scanned.text
     provider_id = local_provider_id(api)
     response = api.put(
         f"/api/v1/ai/providers/{provider_id}",
@@ -138,6 +140,7 @@ def configure_native_service(
     max_retries: int = 0,
 ) -> str:
     service.update_settings(AISettingsUpdate(local_models_dir=str(native.models_dir)))
+    service._refresh_local_models()
     provider = next(item for item in service.list_providers().items if item.kind == "llama_cpp")
     service.update_provider(
         provider.id,

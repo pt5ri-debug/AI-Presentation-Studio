@@ -101,6 +101,9 @@ Resolution order for one task:
   folder, discovered models, the selected model, loaded models and the engine
   settings.
 * `POST /api/v1/ai/local/refresh` rescans the folder and updates the catalogue.
+  Saving `local_models_dir` never scans or touches the filesystem, so choosing a
+  large folder cannot block the settings request. The scan is bounded to 500
+  models, ten levels, 50,000 entries and eight seconds.
 * `AISettings.local_models_dir`, `local_context_window`, `local_gpu_layers` and
   `local_threads` persist the user's choice.
 * The adapter resolves a model name inside the configured folder, rejects `..`

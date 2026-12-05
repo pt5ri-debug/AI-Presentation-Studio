@@ -143,7 +143,7 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
         gpuLayers: settings.local_gpu_layers,
         threads: settings.local_threads,
       });
-      onNotify("success", t("aiModelsRefreshed", { count: models.items.length }));
+      onNotify("success", t("aiModelsFolderSaved"));
     } catch (err) {
       onNotify("error", describe(err));
     } finally {
