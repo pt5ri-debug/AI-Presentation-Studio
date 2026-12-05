@@ -111,6 +111,31 @@ async def test_missing_choices_is_a_response_error(
         await adapter.generate(_request())
 
 
+async def test_reasoning_only_response_explains_the_failure(
+    adapter: OpenAIAdapter, stub_server: StubServer
+) -> None:
+    stub_server.add(
+        "POST",
+        "/chat/completions",
+        body={
+            "model": "gpt-4o-mini",
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "reasoning_content": "thinking",
+                    },
+                    "finish_reason": "length",
+                }
+            ],
+        },
+    )
+
+    with pytest.raises(ProviderResponseError, match="reasoning but no final content"):
+        await adapter.generate(_request())
+
+
 async def test_unknown_model_maps_to_model_missing(
     adapter: OpenAIAdapter, stub_server: StubServer
 ) -> None:

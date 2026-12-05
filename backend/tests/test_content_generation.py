@@ -72,6 +72,23 @@ def test_session_generation_writes_topic_content(
     assert detail["last_generated_at"] is not None
 
 
+def test_reasoning_only_response_falls_back_and_completes(
+    api: TestClient, native_llama: NativeLlama
+) -> None:
+    configure_native_api(api, native_llama)
+    ids = build_plan(api, sessions_per_day=1, topics_per_session=1)
+    package = create_package(api, ids["plan_id"])
+    payload = {"topics": [topic_payload(ids["topic_ids"][0])]}
+    native_llama.respond_reasoning_only("thinking")
+    native_llama.respond(json.dumps(payload))
+
+    job = generate(api, package["id"], scope="topic", scope_id=ids["topic_ids"][0])
+    finished = wait_job(api, job["id"])
+
+    assert finished["status"] == "completed", finished
+    assert finished["error_code"] is None
+
+
 def test_program_and_day_scopes(api: TestClient, native_llama: NativeLlama) -> None:
     configure_native_api(api, native_llama)
     ids = build_plan(api, days=2, sessions_per_day=1, topics_per_session=1)

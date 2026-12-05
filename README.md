@@ -20,7 +20,7 @@ Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 353 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
+| Tests | 362 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
@@ -165,7 +165,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 353 backend tests, 38 desktop tests, 63 renderer tests,
+Current results: 362 backend tests, 38 desktop tests, 63 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 

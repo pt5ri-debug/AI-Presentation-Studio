@@ -262,7 +262,9 @@ export function GenerationPanel({
                 {t(`contentScope_${job.scope}`)} · {job.status}
               </strong>
               <p className="setting-hint">
-                {job.message || job.result_summary || "—"}
+                {job.status === "failed" && job.error_message
+                  ? job.error_message
+                  : job.message || job.result_summary || "—"}
                 {job.error_code ? ` · ${job.error_code}` : ""}
               </p>
             </div>

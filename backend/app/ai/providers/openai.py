@@ -123,14 +123,32 @@ class OpenAIAdapter(HTTPAdapter):
         )
         choices = data.get("choices")
         text = None
+        message: dict[str, Any] | None = None
+        finish_reason: str | None = None
         if isinstance(choices, list) and choices:
             first = choices[0]
-            message = first.get("message") if isinstance(first, dict) else None
-            if isinstance(message, dict) and isinstance(message.get("content"), str):
-                text = message["content"]
+            if isinstance(first, dict):
+                message = first.get("message") if isinstance(first.get("message"), dict) else None
+                finish_reason = first.get("finish_reason")
+                if message is not None and isinstance(message.get("content"), str):
+                    text = message["content"]
         if text is None:
+            reasoning = message.get("reasoning_content") if message else None
+            if isinstance(reasoning, str) and reasoning.strip():
+                raise ProviderResponseError(
+                    "The provider returned reasoning but no final content. "
+                    "Increase the output limit or choose a non-reasoning model.",
+                    details={"provider_id": self.provider_id, "reason": "reasoning_only"},
+                )
+            if finish_reason == "length":
+                raise ProviderResponseError(
+                    "The provider reached the output limit before returning any content. "
+                    "Increase the output limit or reduce the generation scope.",
+                    details={"provider_id": self.provider_id, "reason": "length_without_content"},
+                )
             raise ProviderResponseError(
-                details={"provider_id": self.provider_id, "reason": "missing_content"}
+                "The provider returned no text. " f"finish_reason={finish_reason or 'unknown'}.",
+                details={"provider_id": self.provider_id, "reason": "missing_content"},
             )
         usage_raw = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         usage = TokenUsage(
