@@ -118,7 +118,7 @@ def test_health_is_public_and_reports_migrations(server: dict[str, Any]) -> None
     assert status == 200
     assert body["status"] == "ready"
     assert body["database"] is True
-    assert body["migrations"] == ["0001", "0002", "0003", "0004"]
+    assert body["migrations"] == ["0001", "0002", "0003", "0004", "0005"]
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["x-frame-options"] == "DENY"
     assert headers["x-request-id"]

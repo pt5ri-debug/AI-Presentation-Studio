@@ -16,7 +16,7 @@ def test_readiness_reports_database_and_migrations(client: TestClient) -> None:
     body = response.json()
     assert body["status"] == "ready"
     assert body["database"] is True
-    assert body["migrations"] == ["0001", "0002", "0003", "0004"]
+    assert body["migrations"] == ["0001", "0002", "0003", "0004", "0005"]
 
 
 def test_health_aggregate(client: TestClient) -> None:

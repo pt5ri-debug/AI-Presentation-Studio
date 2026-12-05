@@ -23,13 +23,13 @@ def manager(tmp_path: Path) -> Iterator[PromptManager]:
 def test_every_task_has_english_and_arabic_templates(manager: PromptManager) -> None:
     items = manager.list()
 
-    assert len(items) == 20
+    assert len(items) == 30
     by_locale = {"en": 0, "ar": 0}
     for item in items:
         by_locale[item.locale] += 1
         assert CONTENT_START in item.version.user_template
         assert CONTENT_END in item.version.user_template
-    assert by_locale == {"en": 10, "ar": 10}
+    assert by_locale == {"en": 15, "ar": 15}
 
 
 def test_arabic_system_prompt_is_arabic(manager: PromptManager) -> None:
@@ -41,7 +41,7 @@ def test_arabic_system_prompt_is_arabic(manager: PromptManager) -> None:
 
 def test_seeding_is_idempotent(manager: PromptManager) -> None:
     assert manager.ensure_defaults() == 0
-    assert len(manager.list()) == 20
+    assert len(manager.list()) == 30
 
 
 def test_editing_appends_a_version(manager: PromptManager) -> None:

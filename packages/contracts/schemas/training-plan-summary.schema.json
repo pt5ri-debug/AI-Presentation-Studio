@@ -1,0 +1,97 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "under_review",
+        "approved"
+      ],
+      "type": "string"
+    },
+    "training_level": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "training_language": {
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "total_training_days": {
+      "type": "integer"
+    },
+    "daily_training_hours": {
+      "type": "number"
+    },
+    "planned_total_minutes": {
+      "type": "integer"
+    },
+    "day_count": {
+      "type": "integer"
+    },
+    "session_count": {
+      "type": "integer"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "project_id",
+    "title",
+    "status",
+    "training_level",
+    "training_language",
+    "total_training_days",
+    "daily_training_hours",
+    "planned_total_minutes",
+    "day_count",
+    "session_count",
+    "revision",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "TrainingPlanSummary",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/training-plan-summary.schema.json"
+}

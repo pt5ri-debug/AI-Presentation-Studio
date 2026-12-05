@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "topic_id": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "measurable_outcome": {
+      "default": "",
+      "type": "string"
+    },
+    "bloom_level": {
+      "enum": [
+        "remember",
+        "understand",
+        "apply",
+        "analyze",
+        "evaluate",
+        "create"
+      ],
+      "type": "string"
+    },
+    "assessment_method": {
+      "default": "",
+      "type": "string"
+    },
+    "priority": {
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "topic_id",
+    "description",
+    "bloom_level",
+    "priority"
+  ],
+  "type": "object",
+  "title": "PlanObjectiveView",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/plan-objective-view.schema.json"
+}

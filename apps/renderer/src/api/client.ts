@@ -38,6 +38,50 @@ import type {
   TrainingSessionCreate,
   TrainingSessionUpdate,
   ValidationReport,
+  ActivityTimeCheck,
+  ApprovalRequest,
+  AssessmentQuestion,
+  AssessmentQuestionCreate,
+  AssessmentQuestionList,
+  AssessmentQuestionUpdate,
+  ContentActivity,
+  ContentActivityCreate,
+  ContentActivityUpdate,
+  ContentApproval,
+  ContentExample,
+  ContentExampleCreate,
+  ContentExampleUpdate,
+  ContentObjective,
+  ContentObjectiveCreate,
+  ContentObjectiveUpdate,
+  ContentPackageCreate,
+  ContentPackageDetail,
+  ContentPackageList,
+  ContentPackageUpdate,
+  ContentReference,
+  ContentReferenceCreate,
+  ContentReferenceList,
+  ContentReferenceUpdate,
+  ContentSection,
+  ContentSectionCreate,
+  ContentSectionUpdate,
+  ContentVersion,
+  ContentVersionList,
+  GenerationJob,
+  GenerationStartRequest,
+  LearnerExport,
+  LearnerMaterial,
+  LearnerMaterialUpdate,
+  ObjectiveComparison,
+  QualityReport,
+  QualityResolveRequest,
+  ReviewComment,
+  ReviewCommentCreate,
+  TopicContent,
+  TopicContentUpdate,
+  TrainerGuide,
+  TrainerGuideUpdate,
+  VersionComparison,
 } from "@aps/contracts";
 
 export interface ApiClientConfig {
@@ -531,6 +575,484 @@ export class ApiClient {
 
   async aiUsage(limit = 100): Promise<UsageReport> {
     return this.request<UsageReport>(`/api/v1/ai/usage?limit=${limit}`);
+  }
+
+  // ---------------------------------------------------------------- content
+  async listContentPackages(
+    query: { projectId?: string; includeArchived?: boolean } = {},
+  ): Promise<ContentPackageList> {
+    const params = new URLSearchParams();
+    if (query.projectId) {
+      params.set("project_id", query.projectId);
+    }
+    if (query.includeArchived) {
+      params.set("include_archived", "true");
+    }
+    const suffix = params.size > 0 ? `?${params.toString()}` : "";
+    return this.request<ContentPackageList>(`/api/v1/content/packages${suffix}`);
+  }
+
+  async createContentPackage(payload: ContentPackageCreate): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>("/api/v1/content/packages", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getContentPackage(packageId: string): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}`,
+    );
+  }
+
+  async updateContentPackage(
+    packageId: string,
+    payload: ContentPackageUpdate,
+  ): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentPackage(packageId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/packages/${encodeURIComponent(packageId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async archiveContentPackage(packageId: string): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/archive`,
+      { method: "POST" },
+    );
+  }
+
+  async restoreContentPackage(packageId: string): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/restore`,
+      { method: "POST" },
+    );
+  }
+
+  async submitContentReview(packageId: string): Promise<ContentPackageDetail> {
+    return this.request<ContentPackageDetail>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/submit-review`,
+      { method: "POST" },
+    );
+  }
+
+  async listTopicContents(packageId: string): Promise<TopicContent[]> {
+    return this.request<TopicContent[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/topics`,
+    );
+  }
+
+  async getTopicContent(packageId: string, topicId: string): Promise<TopicContent> {
+    return this.request<TopicContent>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/topics/${encodeURIComponent(topicId)}`,
+    );
+  }
+
+  async saveTopicContent(
+    packageId: string,
+    topicId: string,
+    payload: TopicContentUpdate,
+  ): Promise<TopicContent> {
+    return this.request<TopicContent>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/topics/${encodeURIComponent(topicId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteTopicContent(contentId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/topics/${encodeURIComponent(contentId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async addContentSection(
+    contentId: string,
+    payload: ContentSectionCreate,
+  ): Promise<ContentSection> {
+    return this.request<ContentSection>(
+      `/api/v1/content/topics/${encodeURIComponent(contentId)}/sections`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateContentSection(
+    sectionId: string,
+    payload: ContentSectionUpdate,
+  ): Promise<ContentSection> {
+    return this.request<ContentSection>(
+      `/api/v1/content/sections/${encodeURIComponent(sectionId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentSection(sectionId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/sections/${encodeURIComponent(sectionId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async reorderContentSections(contentId: string, ids: string[]): Promise<void> {
+    await this.request<void>(
+      `/api/v1/content/topics/${encodeURIComponent(contentId)}/sections/reorder`,
+      { method: "POST", body: JSON.stringify(ids) },
+    );
+  }
+
+  async listContentObjectives(packageId: string, topicId?: string): Promise<ContentObjective[]> {
+    const suffix = topicId ? `?topic_id=${encodeURIComponent(topicId)}` : "";
+    return this.request<ContentObjective[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/objectives${suffix}`,
+    );
+  }
+
+  async compareContentObjectives(
+    packageId: string,
+    topicId: string,
+  ): Promise<ObjectiveComparison> {
+    return this.request<ObjectiveComparison>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/objectives/comparison?topic_id=${encodeURIComponent(topicId)}`,
+    );
+  }
+
+  async addContentObjective(
+    packageId: string,
+    payload: ContentObjectiveCreate,
+  ): Promise<ContentObjective> {
+    return this.request<ContentObjective>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/objectives`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateContentObjective(
+    objectiveId: string,
+    payload: ContentObjectiveUpdate,
+  ): Promise<ContentObjective> {
+    return this.request<ContentObjective>(
+      `/api/v1/content/objectives/${encodeURIComponent(objectiveId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentObjective(objectiveId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/objectives/${encodeURIComponent(objectiveId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async listContentExamples(packageId: string, topicId?: string): Promise<ContentExample[]> {
+    const suffix = topicId ? `?topic_id=${encodeURIComponent(topicId)}` : "";
+    return this.request<ContentExample[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/examples${suffix}`,
+    );
+  }
+
+  async addContentExample(
+    packageId: string,
+    payload: ContentExampleCreate,
+  ): Promise<ContentExample> {
+    return this.request<ContentExample>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/examples`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateContentExample(
+    exampleId: string,
+    payload: ContentExampleUpdate,
+  ): Promise<ContentExample> {
+    return this.request<ContentExample>(
+      `/api/v1/content/examples/${encodeURIComponent(exampleId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentExample(exampleId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/examples/${encodeURIComponent(exampleId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async listContentActivities(packageId: string, sessionId?: string): Promise<ContentActivity[]> {
+    const suffix = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
+    return this.request<ContentActivity[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/activities${suffix}`,
+    );
+  }
+
+  async addContentActivity(
+    packageId: string,
+    payload: ContentActivityCreate,
+  ): Promise<ContentActivity> {
+    return this.request<ContentActivity>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/activities`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateContentActivity(
+    activityId: string,
+    payload: ContentActivityUpdate,
+  ): Promise<ContentActivity> {
+    return this.request<ContentActivity>(
+      `/api/v1/content/activities/${encodeURIComponent(activityId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentActivity(activityId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/activities/${encodeURIComponent(activityId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async contentTimeCheck(packageId: string, sessionId: string): Promise<ActivityTimeCheck> {
+    return this.request<ActivityTimeCheck>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/time-check`,
+    );
+  }
+
+  async listAssessmentQuestions(
+    packageId: string,
+    query: { sessionId?: string; learnerOnly?: boolean } = {},
+  ): Promise<AssessmentQuestionList> {
+    const params = new URLSearchParams();
+    if (query.sessionId) {
+      params.set("session_id", query.sessionId);
+    }
+    if (query.learnerOnly) {
+      params.set("learner_only", "true");
+    }
+    const suffix = params.size > 0 ? `?${params.toString()}` : "";
+    return this.request<AssessmentQuestionList>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/questions${suffix}`,
+    );
+  }
+
+  async addAssessmentQuestion(
+    packageId: string,
+    payload: AssessmentQuestionCreate,
+  ): Promise<AssessmentQuestion> {
+    return this.request<AssessmentQuestion>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/questions`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateAssessmentQuestion(
+    questionId: string,
+    payload: AssessmentQuestionUpdate,
+  ): Promise<AssessmentQuestion> {
+    return this.request<AssessmentQuestion>(
+      `/api/v1/content/questions/${encodeURIComponent(questionId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteAssessmentQuestion(questionId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/questions/${encodeURIComponent(questionId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async listTrainerGuides(packageId: string): Promise<TrainerGuide[]> {
+    return this.request<TrainerGuide[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/trainer-guides`,
+    );
+  }
+
+  async getTrainerGuide(packageId: string, sessionId: string): Promise<TrainerGuide> {
+    return this.request<TrainerGuide>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/trainer-guide`,
+    );
+  }
+
+  async saveTrainerGuide(
+    packageId: string,
+    sessionId: string,
+    payload: TrainerGuideUpdate,
+  ): Promise<TrainerGuide> {
+    return this.request<TrainerGuide>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/trainer-guide`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async listLearnerMaterials(packageId: string): Promise<LearnerMaterial[]> {
+    return this.request<LearnerMaterial[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/learner-materials`,
+    );
+  }
+
+  async getLearnerMaterial(packageId: string, sessionId: string): Promise<LearnerMaterial> {
+    return this.request<LearnerMaterial>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/learner-material`,
+    );
+  }
+
+  async saveLearnerMaterial(
+    packageId: string,
+    sessionId: string,
+    payload: LearnerMaterialUpdate,
+  ): Promise<LearnerMaterial> {
+    return this.request<LearnerMaterial>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/learner-material`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async learnerExport(packageId: string, sessionId: string): Promise<LearnerExport> {
+    return this.request<LearnerExport>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/sessions/${encodeURIComponent(sessionId)}/learner-export`,
+    );
+  }
+
+  async listContentReferences(packageId: string, topicId?: string): Promise<ContentReferenceList> {
+    const suffix = topicId ? `?topic_id=${encodeURIComponent(topicId)}` : "";
+    return this.request<ContentReferenceList>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/references${suffix}`,
+    );
+  }
+
+  async addContentReference(
+    packageId: string,
+    payload: ContentReferenceCreate,
+  ): Promise<ContentReference> {
+    return this.request<ContentReference>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/references`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async updateContentReference(
+    referenceId: string,
+    payload: ContentReferenceUpdate,
+  ): Promise<ContentReference> {
+    return this.request<ContentReference>(
+      `/api/v1/content/references/${encodeURIComponent(referenceId)}`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+  }
+
+  async deleteContentReference(referenceId: string): Promise<void> {
+    await this.request<void>(`/api/v1/content/references/${encodeURIComponent(referenceId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async validateContentPackage(packageId: string): Promise<QualityReport> {
+    return this.request<QualityReport>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/validate`,
+      { method: "POST" },
+    );
+  }
+
+  async getContentQuality(packageId: string): Promise<QualityReport> {
+    return this.request<QualityReport>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/quality`,
+    );
+  }
+
+  async resolveQualityFinding(
+    findingId: string,
+    payload: QualityResolveRequest,
+  ): Promise<QualityReport> {
+    return this.request<QualityReport>(
+      `/api/v1/content/quality/${encodeURIComponent(findingId)}/resolve`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async listContentVersions(packageId: string): Promise<ContentVersionList> {
+    return this.request<ContentVersionList>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/versions`,
+    );
+  }
+
+  async compareContentVersions(
+    packageId: string,
+    fromVersion: number,
+    toVersion: number,
+  ): Promise<VersionComparison> {
+    return this.request<VersionComparison>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/versions/compare?from_version=${fromVersion}&to_version=${toVersion}`,
+    );
+  }
+
+  async restoreContentVersion(packageId: string, version: number): Promise<ContentVersion> {
+    return this.request<ContentVersion>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/versions/${version}/restore`,
+      { method: "POST" },
+    );
+  }
+
+  async approveContent(packageId: string, payload: ApprovalRequest): Promise<ContentApproval> {
+    return this.request<ContentApproval>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/approve`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async listContentApprovals(packageId: string): Promise<ContentApproval[]> {
+    return this.request<ContentApproval[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/approvals`,
+    );
+  }
+
+  async listContentComments(packageId: string): Promise<ReviewComment[]> {
+    return this.request<ReviewComment[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/comments`,
+    );
+  }
+
+  async addContentComment(
+    packageId: string,
+    payload: ReviewCommentCreate,
+  ): Promise<ReviewComment> {
+    return this.request<ReviewComment>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/comments`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async resolveContentComment(commentId: string): Promise<ReviewComment> {
+    return this.request<ReviewComment>(
+      `/api/v1/content/comments/${encodeURIComponent(commentId)}/resolve`,
+      { method: "POST" },
+    );
+  }
+
+  async startContentGeneration(
+    packageId: string,
+    payload: GenerationStartRequest,
+  ): Promise<GenerationJob> {
+    return this.request<GenerationJob>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/generate`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+  }
+
+  async listContentJobs(packageId: string, limit = 20): Promise<GenerationJob[]> {
+    return this.request<GenerationJob[]>(
+      `/api/v1/content/packages/${encodeURIComponent(packageId)}/jobs?limit=${limit}`,
+    );
+  }
+
+  async getContentJob(jobId: string): Promise<GenerationJob> {
+    return this.request<GenerationJob>(`/api/v1/content/jobs/${encodeURIComponent(jobId)}`);
+  }
+
+  async cancelContentJob(jobId: string): Promise<GenerationJob> {
+    return this.request<GenerationJob>(
+      `/api/v1/content/jobs/${encodeURIComponent(jobId)}/cancel`,
+      { method: "POST" },
+    );
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {

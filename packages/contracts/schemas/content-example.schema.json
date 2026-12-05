@@ -1,0 +1,113 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "classification": {
+      "default": "hypothetical",
+      "enum": [
+        "hypothetical",
+        "user_provided",
+        "source_supported"
+      ],
+      "type": "string"
+    },
+    "difficulty": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "objective_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "scenario": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "required_information": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "tasks": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "expected_answer": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "explanation": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "reference_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "topic_id": {
+      "type": "string"
+    },
+    "position": {
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "package_id",
+    "topic_id",
+    "position",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentExample",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-example.schema.json"
+}

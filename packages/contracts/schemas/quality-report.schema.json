@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "QualityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "error",
+            "warning",
+            "suggestion",
+            "passed"
+          ],
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "target_type": {
+          "default": "package",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reason": {
+          "default": "",
+          "type": "string"
+        },
+        "suggestion": {
+          "default": "",
+          "type": "string"
+        },
+        "resolved": {
+          "default": false,
+          "type": "boolean"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "package_id",
+        "run_id",
+        "level",
+        "code",
+        "message",
+        "created_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "package_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "level": {
+      "enum": [
+        "valid",
+        "warning",
+        "error"
+      ],
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/QualityFinding"
+      },
+      "type": "array"
+    },
+    "error_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "warning_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "suggestion_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "passed_count": {
+      "default": 0,
+      "type": "integer"
+    },
+    "blocking": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "package_id",
+    "run_id",
+    "level"
+  ],
+  "type": "object",
+  "title": "QualityReport",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-report.schema.json"
+}

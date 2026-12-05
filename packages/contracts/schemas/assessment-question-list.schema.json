@@ -1,0 +1,209 @@
+{
+  "$defs": {
+    "AssessmentOption": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "question_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "is_correct": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "question_id",
+        "text",
+        "is_correct",
+        "position"
+      ],
+      "type": "object"
+    },
+    "AssessmentQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "knowledge_check",
+          "enum": [
+            "multiple_choice",
+            "true_false",
+            "short_answer",
+            "technical",
+            "practical",
+            "case_study",
+            "scenario",
+            "knowledge_check",
+            "final_assessment"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "correct_answer": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "explanation": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "difficulty": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "points": {
+          "default": 1,
+          "maximum": 1000.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "rubric": {
+          "items": {
+            "$ref": "#/$defs/RubricCriterion"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "learner_visible": {
+          "default": false,
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "topic_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "objective_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "position": {
+          "type": "integer"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/AssessmentOption"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "id",
+        "package_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "RubricCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "points": {
+          "default": 0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "criterion"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AssessmentQuestion"
+      },
+      "type": "array"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "learner_safe": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "items",
+    "total"
+  ],
+  "type": "object",
+  "title": "AssessmentQuestionList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/assessment-question-list.schema.json"
+}

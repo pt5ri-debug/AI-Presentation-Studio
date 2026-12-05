@@ -1,0 +1,120 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "notes": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "summaries": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "definitions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "examples": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "exercises": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "reference_list": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "practice_questions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "note_areas": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "visibility": {
+      "default": "learner",
+      "enum": [
+        "trainer",
+        "learner",
+        "both"
+      ],
+      "type": "string"
+    },
+    "include_answers": {
+      "default": false,
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "generated",
+        "edited",
+        "approved"
+      ],
+      "type": "string"
+    },
+    "origin": {
+      "enum": [
+        "ai",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "manually_edited": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "package_id",
+    "session_id",
+    "status",
+    "origin",
+    "manually_edited",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "LearnerMaterial",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/learner-material.schema.json"
+}

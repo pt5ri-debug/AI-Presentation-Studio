@@ -195,7 +195,7 @@ def test_routing_rule_upsert(api: TestClient) -> None:
 
 def test_prompt_listing_and_new_version(api: TestClient) -> None:
     prompts = api.get("/api/v1/ai/prompts").json()["items"]
-    assert len(prompts) == 20
+    assert len(prompts) == 30
     arabic = next(item for item in prompts if item["locale"] == "ar" and item["key"] == "content")
 
     updated = api.put(

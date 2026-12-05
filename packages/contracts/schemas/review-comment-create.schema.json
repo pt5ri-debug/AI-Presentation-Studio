@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "target_type": {
+      "default": "package",
+      "maxLength": 40,
+      "type": "string"
+    },
+    "target_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "author": {
+      "default": "user",
+      "maxLength": 120,
+      "type": "string"
+    }
+  },
+  "required": [
+    "body"
+  ],
+  "type": "object",
+  "title": "ReviewCommentCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/review-comment-create.schema.json"
+}

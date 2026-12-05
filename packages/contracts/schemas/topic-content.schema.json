@@ -1,0 +1,210 @@
+{
+  "$defs": {
+    "ContentSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "topic_content_id": {
+          "type": "string"
+        },
+        "section_type": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "origin": {
+          "enum": [
+            "ai",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "manually_edited": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "topic_content_id",
+        "section_type",
+        "heading",
+        "body",
+        "position",
+        "origin",
+        "manually_edited",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "introduction": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "prerequisites": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "key_concepts": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "detailed_explanation": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "procedures": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "common_mistakes": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "best_practices": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "discussion_questions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "key_takeaways": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "summary": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "depth": {
+      "default": "comprehensive",
+      "enum": [
+        "concise",
+        "standard",
+        "detailed",
+        "comprehensive"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "topic_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "generated",
+        "edited",
+        "approved"
+      ],
+      "type": "string"
+    },
+    "origin": {
+      "enum": [
+        "ai",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "manually_edited": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "ai_task_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/ContentSection"
+      },
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "package_id",
+    "topic_id",
+    "status",
+    "origin",
+    "manually_edited",
+    "version",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "TopicContent",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/topic-content.schema.json"
+}

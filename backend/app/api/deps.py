@@ -9,6 +9,7 @@ from app.db.engine import Database
 from app.domain.repositories.projects import ProjectRepository
 from app.domain.repositories.training_plans import TrainingPlanRepository
 from app.services.ai import AIService
+from app.services.content.service import ContentService
 from app.services.projects import ProjectService
 from app.services.training_plans import TrainingPlanService
 from fastapi import Request
@@ -35,6 +36,10 @@ def get_training_plan_service(request: Request) -> TrainingPlanService:
 
 def get_ai_service(request: Request) -> AIService:
     return request.app.state.ai
+
+
+def get_content_service(request: Request) -> ContentService:
+    return request.app.state.content
 
 
 async def require_app_token(request: Request) -> None:

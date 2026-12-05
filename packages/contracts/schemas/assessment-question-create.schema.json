@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "AssessmentOptionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "is_correct": {
+          "default": false,
+          "type": "boolean"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "RubricCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "points": {
+          "default": 0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "criterion"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "default": "knowledge_check",
+      "enum": [
+        "multiple_choice",
+        "true_false",
+        "short_answer",
+        "technical",
+        "practical",
+        "case_study",
+        "scenario",
+        "knowledge_check",
+        "final_assessment"
+      ],
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "correct_answer": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "explanation": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "difficulty": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "points": {
+      "default": 1,
+      "maximum": 1000.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "rubric": {
+      "items": {
+        "$ref": "#/$defs/RubricCriterion"
+      },
+      "maxItems": 50,
+      "type": "array"
+    },
+    "learner_visible": {
+      "default": false,
+      "type": "boolean"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "topic_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "objective_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "options": {
+      "items": {
+        "$ref": "#/$defs/AssessmentOptionInput"
+      },
+      "maxItems": 12,
+      "type": "array"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "type": "object",
+  "title": "AssessmentQuestionCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/assessment-question-create.schema.json"
+}

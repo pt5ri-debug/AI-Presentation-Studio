@@ -1,0 +1,105 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "scope": {
+      "default": "session",
+      "enum": [
+        "program",
+        "day",
+        "session",
+        "topic",
+        "section",
+        "guide",
+        "learner_materials",
+        "assessment",
+        "objectives"
+      ],
+      "type": "string"
+    },
+    "scope_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "depth": {
+      "anyOf": [
+        {
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "regenerate_sections": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 50,
+      "type": "array"
+    },
+    "force": {
+      "default": false,
+      "type": "boolean"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "local_only",
+            "cloud_only",
+            "hybrid",
+            "manual"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "provider_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "type": "object",
+  "title": "GenerationStartRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/generation-start-request.schema.json"
+}

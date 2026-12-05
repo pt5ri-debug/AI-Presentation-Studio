@@ -1,0 +1,129 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "content_depth": {
+      "default": "comprehensive",
+      "enum": [
+        "concise",
+        "standard",
+        "detailed",
+        "comprehensive"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "plan_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "generating",
+        "generated",
+        "under_review",
+        "revision_required",
+        "approved",
+        "archived"
+      ],
+      "type": "string"
+    },
+    "approval_status": {
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "revision_required"
+      ],
+      "type": "string"
+    },
+    "current_version": {
+      "type": "integer"
+    },
+    "last_generated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "project_id",
+    "plan_id",
+    "status",
+    "approval_status",
+    "current_version",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentPackage",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-package.schema.json"
+}

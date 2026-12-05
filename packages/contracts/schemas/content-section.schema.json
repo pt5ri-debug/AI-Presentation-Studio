@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "topic_content_id": {
+      "type": "string"
+    },
+    "section_type": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "position": {
+      "type": "integer"
+    },
+    "origin": {
+      "enum": [
+        "ai",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "manually_edited": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "topic_content_id",
+    "section_type",
+    "heading",
+    "body",
+    "position",
+    "origin",
+    "manually_edited",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentSection",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-section.schema.json"
+}

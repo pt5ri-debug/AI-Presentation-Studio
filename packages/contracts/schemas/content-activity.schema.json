@@ -1,0 +1,126 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "default": "individual_exercise",
+      "enum": [
+        "individual_exercise",
+        "group_activity",
+        "workshop",
+        "practical_demonstration",
+        "role_play",
+        "case_study_discussion",
+        "problem_solving",
+        "review"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "purpose": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "instructions": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "materials": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "duration_minutes": {
+      "default": 0,
+      "maximum": 6000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "format": {
+      "default": "individual",
+      "enum": [
+        "individual",
+        "group"
+      ],
+      "type": "string"
+    },
+    "group_size": {
+      "default": "",
+      "maxLength": 60,
+      "type": "string"
+    },
+    "expected_output": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "evaluation_criteria": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "objective_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "trainer_instructions": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "topic_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "position": {
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "package_id",
+    "session_id",
+    "position",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentActivity",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-activity.schema.json"
+}

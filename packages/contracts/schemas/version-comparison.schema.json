@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "from_version": {
+      "type": "integer"
+    },
+    "to_version": {
+      "type": "integer"
+    },
+    "changed": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "added": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "removed": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "from_version",
+    "to_version"
+  ],
+  "type": "object",
+  "title": "VersionComparison",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/version-comparison.schema.json"
+}
