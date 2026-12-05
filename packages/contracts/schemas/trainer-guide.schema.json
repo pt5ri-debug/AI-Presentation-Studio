@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "SequenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "default": 0,
+          "maximum": 6000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "activity": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 1000,
+          "type": "string"
+        }
+      },
+      "required": [
+        "activity"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "preparation": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "materials": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "opening": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "sequence": {
+      "items": {
+        "$ref": "#/$defs/SequenceItem"
+      },
+      "maxItems": 100,
+      "type": "array"
+    },
+    "key_points": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "suggested_explanations": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "questions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "expected_responses": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "misconceptions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "demonstration": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "facilitation": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "time_management": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "transitions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "knowledge_checks": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "closing": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "planned_minutes": {
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "generated",
+        "edited",
+        "approved"
+      ],
+      "type": "string"
+    },
+    "origin": {
+      "enum": [
+        "ai",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "manually_edited": {
+      "type": "boolean"
+    },
+    "sequence_minutes": {
+      "default": 0,
+      "type": "integer"
+    },
+    "fits_session": {
+      "default": true,
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "package_id",
+    "session_id",
+    "planned_minutes",
+    "status",
+    "origin",
+    "manually_edited",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "TrainerGuide",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/trainer-guide.schema.json"
+}

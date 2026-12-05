@@ -1,0 +1,87 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    },
+    "measurable_action": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "bloom_level": {
+      "default": "understand",
+      "enum": [
+        "remember",
+        "understand",
+        "apply",
+        "analyze",
+        "evaluate",
+        "create"
+      ],
+      "type": "string"
+    },
+    "assessment_method": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "default": "proposed",
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "topic_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "source_objective_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "description",
+    "topic_id"
+  ],
+  "type": "object",
+  "title": "ContentObjectiveCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-objective-create.schema.json"
+}

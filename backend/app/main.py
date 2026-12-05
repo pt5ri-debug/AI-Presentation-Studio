@@ -29,6 +29,7 @@ from app.core.security import TOKEN_HEADER, ensure_app_token
 from app.db.engine import Database
 from app.domain.repositories.ai import AIRepository
 from app.services.ai import AIService
+from app.services.content import build_content_service, build_plan_service
 
 REQUEST_ID_HEADER = "x-request-id"
 
@@ -93,8 +94,12 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        yield
-        await application.state.ai.shutdown()
+        application.state.content.generation.start_poller()
+        try:
+            yield
+        finally:
+            await application.state.content.generation.stop_poller()
+            await application.state.ai.shutdown()
 
     app = FastAPI(
         title="AI Presentation Studio API",
@@ -116,6 +121,10 @@ def create_app(
     ai.jobs.max_concurrency = settings.ai_max_concurrency
     ai.startup()
     app.state.ai = ai
+
+    content = build_content_service(database, build_plan_service(database), ai)
+    content.generation.startup()
+    app.state.content = content
 
     @app.middleware("http")
     async def request_context(

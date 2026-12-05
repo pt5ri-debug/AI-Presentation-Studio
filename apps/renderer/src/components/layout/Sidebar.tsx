@@ -4,13 +4,14 @@ import { translate, type Locale } from "../../i18n";
 import { StatusPill, type BackendState } from "../ui/StatusPill";
 import {
   CalendarIcon,
+  ContentIcon,
   DashboardIcon,
   ProjectsIcon,
   SettingsIcon,
   SparkIcon,
 } from "../ui/Icons";
 
-export type View = "dashboard" | "projects" | "planner" | "ai" | "settings";
+export type View = "dashboard" | "projects" | "planner" | "content" | "ai" | "settings";
 
 interface SidebarProps {
   locale: Locale;
@@ -26,6 +27,7 @@ export function Sidebar({ locale, view, status, appVersion, onNavigate }: Sideba
     { id: "dashboard", label: t("navDashboard"), icon: <DashboardIcon /> },
     { id: "projects", label: t("navProjects"), icon: <ProjectsIcon /> },
     { id: "planner", label: t("navPlanner"), icon: <CalendarIcon /> },
+    { id: "content", label: t("navContent"), icon: <ContentIcon /> },
     { id: "ai", label: t("navAI"), icon: <SparkIcon /> },
     { id: "settings", label: t("navSettings"), icon: <SettingsIcon /> },
   ];

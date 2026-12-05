@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "topics_total": {
+      "default": 0,
+      "type": "integer"
+    },
+    "topics_with_content": {
+      "default": 0,
+      "type": "integer"
+    },
+    "examples": {
+      "default": 0,
+      "type": "integer"
+    },
+    "activities": {
+      "default": 0,
+      "type": "integer"
+    },
+    "questions": {
+      "default": 0,
+      "type": "integer"
+    },
+    "references": {
+      "default": 0,
+      "type": "integer"
+    },
+    "trainer_guides": {
+      "default": 0,
+      "type": "integer"
+    },
+    "learner_materials": {
+      "default": 0,
+      "type": "integer"
+    },
+    "errors": {
+      "default": 0,
+      "type": "integer"
+    },
+    "warnings": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "type": "object",
+  "title": "ContentCounts",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-counts.schema.json"
+}

@@ -1,0 +1,13 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "resolved": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "type": "object",
+  "title": "QualityResolveRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-resolve-request.schema.json"
+}

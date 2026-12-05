@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "heading": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "body": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "section_type": {
+      "default": "custom",
+      "maxLength": 60,
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "heading"
+  ],
+  "type": "object",
+  "title": "ContentSectionCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-section-create.schema.json"
+}

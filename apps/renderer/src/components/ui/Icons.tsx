@@ -34,6 +34,16 @@ export function ProjectsIcon(props: IconProps) {
   );
 }
 
+export function ContentIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M5 4h9l5 5v11a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 20V5.5A1.5 1.5 0 0 1 5.5 4z" />
+      <path d="M14 4v5h5" />
+      <path d="M8 13h8M8 17h5" />
+    </svg>
+  );
+}
+
 export function SettingsIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "default": "approved",
+      "enum": [
+        "approved",
+        "rejected",
+        "revision_required"
+      ],
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 4000,
+      "type": "string"
+    },
+    "actor": {
+      "default": "user",
+      "maxLength": 120,
+      "type": "string"
+    },
+    "resolve_errors": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "type": "object",
+  "title": "ApprovalRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/approval-request.schema.json"
+}

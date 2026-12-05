@@ -38,8 +38,8 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     applied = db.initialize()
 
-    assert applied == ["0001", "0002", "0003", "0004"]
-    assert db.schema_versions() == ["0001", "0002", "0003", "0004"]
+    assert applied == ["0001", "0002", "0003", "0004", "0005"]
+    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005"]
     assert db.health()
 
     with db.connection() as conn:
@@ -60,6 +60,22 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
         "learning_objectives",
         "plan_revisions",
         "plan_validation_results",
+        "content_packages",
+        "topic_contents",
+        "content_sections",
+        "content_objectives",
+        "content_examples",
+        "content_activities",
+        "assessment_questions",
+        "assessment_options",
+        "trainer_guides",
+        "learner_materials",
+        "content_references",
+        "content_quality_results",
+        "content_versions",
+        "content_approvals",
+        "content_review_comments",
+        "content_generation_jobs",
     } <= tables
     assert journal_mode.lower() == "wal"
 
@@ -83,7 +99,7 @@ def test_migration_0002_upgrades_phase0_rows(tmp_path: Path) -> None:
         )
 
     upgraded = Database(tmp_path / "studio.db")
-    assert upgraded.initialize() == ["0002", "0003", "0004"]
+    assert upgraded.initialize() == ["0002", "0003", "0004", "0005"]
     with upgraded.connection() as conn:
         row = dict(conn.execute("SELECT * FROM projects").fetchone())
 
@@ -101,7 +117,7 @@ def test_initialize_is_idempotent(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     db.initialize()
     assert db.initialize() == []
-    assert db.schema_versions() == ["0001", "0002", "0003", "0004"]
+    assert db.schema_versions() == ["0001", "0002", "0003", "0004", "0005"]
 
 
 def test_modified_migration_is_rejected(tmp_path: Path) -> None:
@@ -167,5 +183,11 @@ def test_apply_migrations_requires_connection(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     with db.connection() as conn:
         conn.execute("BEGIN")
-        assert apply_migrations(conn, discover_migrations()) == ["0001", "0002", "0003", "0004"]
+        assert apply_migrations(conn, discover_migrations()) == [
+            "0001",
+            "0002",
+            "0003",
+            "0004",
+            "0005",
+        ]
         conn.execute("COMMIT")

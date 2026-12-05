@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "session_id": {
+      "type": "string"
+    },
+    "session_minutes": {
+      "type": "integer"
+    },
+    "activity_minutes": {
+      "type": "integer"
+    },
+    "overallocated": {
+      "type": "boolean"
+    },
+    "overallocated_minutes": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "session_id",
+    "session_minutes",
+    "activity_minutes",
+    "overallocated"
+  ],
+  "type": "object",
+  "title": "ActivityTimeCheck",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/activity-time-check.schema.json"
+}

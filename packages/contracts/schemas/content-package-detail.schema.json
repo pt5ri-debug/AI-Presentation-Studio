@@ -1,0 +1,320 @@
+{
+  "$defs": {
+    "ContentCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "topics_total": {
+          "default": 0,
+          "type": "integer"
+        },
+        "topics_with_content": {
+          "default": 0,
+          "type": "integer"
+        },
+        "examples": {
+          "default": 0,
+          "type": "integer"
+        },
+        "activities": {
+          "default": 0,
+          "type": "integer"
+        },
+        "questions": {
+          "default": 0,
+          "type": "integer"
+        },
+        "references": {
+          "default": 0,
+          "type": "integer"
+        },
+        "trainer_guides": {
+          "default": 0,
+          "type": "integer"
+        },
+        "learner_materials": {
+          "default": 0,
+          "type": "integer"
+        },
+        "errors": {
+          "default": 0,
+          "type": "integer"
+        },
+        "warnings": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ContentDaySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "day_number": {
+          "type": "integer"
+        },
+        "start_time": {
+          "type": "string"
+        },
+        "end_time": {
+          "type": "string"
+        },
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/ContentSessionSummary"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "day_number",
+        "start_time",
+        "end_time"
+      ],
+      "type": "object"
+    },
+    "ContentSessionSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "day_id": {
+          "type": "string"
+        },
+        "day_number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "session_type": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "topics": {
+          "items": {
+            "$ref": "#/$defs/TopicContentSummary"
+          },
+          "type": "array"
+        },
+        "has_trainer_guide": {
+          "default": false,
+          "type": "boolean"
+        },
+        "has_learner_material": {
+          "default": false,
+          "type": "boolean"
+        },
+        "activity_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "activity_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "question_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "overallocated_minutes": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "day_id",
+        "day_number",
+        "title",
+        "session_type"
+      ],
+      "type": "object"
+    },
+    "TopicContentSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "topic_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "depth": {
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        "has_content": {
+          "type": "boolean"
+        },
+        "manually_edited": {
+          "type": "boolean"
+        },
+        "objective_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "example_count": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "topic_id",
+        "title",
+        "depth",
+        "has_content",
+        "manually_edited"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "training_level": {
+      "default": "intermediate",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "target_audience": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "content_depth": {
+      "default": "comprehensive",
+      "enum": [
+        "concise",
+        "standard",
+        "detailed",
+        "comprehensive"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "plan_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "generating",
+        "generated",
+        "under_review",
+        "revision_required",
+        "approved",
+        "archived"
+      ],
+      "type": "string"
+    },
+    "approval_status": {
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "revision_required"
+      ],
+      "type": "string"
+    },
+    "current_version": {
+      "type": "integer"
+    },
+    "last_generated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "days": {
+      "items": {
+        "$ref": "#/$defs/ContentDaySummary"
+      },
+      "type": "array"
+    },
+    "counts": {
+      "$ref": "#/$defs/ContentCounts"
+    }
+  },
+  "required": [
+    "title",
+    "id",
+    "project_id",
+    "plan_id",
+    "status",
+    "approval_status",
+    "current_version",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentPackageDetail",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-package-detail.schema.json"
+}

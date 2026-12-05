@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "ContentSessionSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "day_id": {
+          "type": "string"
+        },
+        "day_number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "session_type": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "topics": {
+          "items": {
+            "$ref": "#/$defs/TopicContentSummary"
+          },
+          "type": "array"
+        },
+        "has_trainer_guide": {
+          "default": false,
+          "type": "boolean"
+        },
+        "has_learner_material": {
+          "default": false,
+          "type": "boolean"
+        },
+        "activity_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "activity_minutes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "question_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "overallocated_minutes": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "day_id",
+        "day_number",
+        "title",
+        "session_type"
+      ],
+      "type": "object"
+    },
+    "TopicContentSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "topic_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "depth": {
+          "enum": [
+            "concise",
+            "standard",
+            "detailed",
+            "comprehensive"
+          ],
+          "type": "string"
+        },
+        "has_content": {
+          "type": "boolean"
+        },
+        "manually_edited": {
+          "type": "boolean"
+        },
+        "objective_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "example_count": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "topic_id",
+        "title",
+        "depth",
+        "has_content",
+        "manually_edited"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "day_number": {
+      "type": "integer"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "end_time": {
+      "type": "string"
+    },
+    "sessions": {
+      "items": {
+        "$ref": "#/$defs/ContentSessionSummary"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "day_number",
+    "start_time",
+    "end_time"
+  ],
+  "type": "object",
+  "title": "ContentDaySummary",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-day-summary.schema.json"
+}

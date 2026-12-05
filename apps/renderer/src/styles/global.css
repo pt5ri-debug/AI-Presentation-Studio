@@ -1607,3 +1607,233 @@ textarea {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* ---------------------------------------------------------- content engine */
+.banner-info {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  padding: var(--space-3);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.content-view {
+  gap: var(--space-4);
+}
+
+.content-inline-field {
+  min-width: 180px;
+}
+
+.content-split {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.content-tree {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}
+
+.content-tree-day h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.content-tree-session {
+  margin: var(--space-2) 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.content-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.content-tree-topic {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.content-tree-topic:hover {
+  background: var(--surface-muted);
+}
+
+.content-tree-topic.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.content-editor,
+.content-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.content-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.content-list-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.content-list-item > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.content-list-item input,
+.content-list-item textarea {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.content-list-item p {
+  margin: 2px 0;
+  font-size: 13px;
+}
+
+.content-options {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  font-size: 13px;
+}
+
+.content-options .is-correct {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.content-options-editor {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.content-option-row,
+.content-sequence-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.content-sequence-row {
+  grid-template-columns: 90px 1fr 1fr auto;
+}
+
+.content-sequence {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.content-sections-picker {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin: var(--space-3) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.content-note {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+}
+
+.content-note ul {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+}
+
+.content-start {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.content-create {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.content-export pre,
+.content-diff pre {
+  max-height: 320px;
+  overflow: auto;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font-size: 12px;
+}
+
+.content-quality-group {
+  margin-bottom: var(--space-4);
+}
+
+.content-quality-group h4 {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.content-diff {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .content-split {
+    grid-template-columns: 1fr;
+  }
+
+  .content-tree {
+    position: static;
+    max-height: none;
+  }
+}

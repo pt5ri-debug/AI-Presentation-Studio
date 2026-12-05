@@ -5,6 +5,7 @@ import {
   handlePlannerRoute,
   type PlannerState,
 } from "./fakePlanner";
+import { createContentState, handleContentRoute, type ContentState } from "./fakeContent";
 import { sendJson, startServer, type RunningServer } from "./http";
 
 export interface FakeApi {
@@ -14,6 +15,8 @@ export interface FakeApi {
   calls: Array<{ method: string; path: string; body: string }>;
   /** AI engine state the tests can inspect and mutate. */
   ai: FakeAIState;
+  /** Phase 4 content packages created by the tests. */
+  content: ContentState;
   close: () => Promise<void>;
 }
 
@@ -247,6 +250,7 @@ export async function startFakeApi(initial: Project[] = []): Promise<FakeApi> {
   const projects: Project[] = [...initial];
   const planner = createPlannerState();
   const ai = createAIState();
+  const content = createContentState();
   const calls: FakeApi["calls"] = [];
 
   const server: RunningServer = await startServer((request, response, body) => {
@@ -392,6 +396,24 @@ export async function startFakeApi(initial: Project[] = []): Promise<FakeApi> {
       return;
     }
 
+    const contentResult = handleContentRoute(
+      content,
+      planner,
+      method,
+      url.pathname,
+      url.searchParams,
+      body,
+    );
+    if (contentResult) {
+      if (contentResult.payload === undefined) {
+        response.writeHead(contentResult.status);
+        response.end();
+      } else {
+        sendJson(response, contentResult.status, contentResult.payload);
+      }
+      return;
+    }
+
     const plannerResult = handlePlannerRoute(
       planner,
       method,
@@ -417,6 +439,7 @@ export async function startFakeApi(initial: Project[] = []): Promise<FakeApi> {
     projects,
     planner,
     ai,
+    content,
     calls,
     close: server.close,
   };

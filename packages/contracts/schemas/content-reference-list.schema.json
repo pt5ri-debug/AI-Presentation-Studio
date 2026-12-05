@@ -1,0 +1,134 @@
+{
+  "$defs": {
+    "ContentReference": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "author": {
+          "default": "",
+          "maxLength": 300,
+          "type": "string"
+        },
+        "publisher": {
+          "default": "",
+          "maxLength": 300,
+          "type": "string"
+        },
+        "publication_date": {
+          "default": "",
+          "maxLength": 60,
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "access_date": {
+          "default": "",
+          "maxLength": 60,
+          "type": "string"
+        },
+        "source_type": {
+          "default": "other",
+          "enum": [
+            "book",
+            "article",
+            "standard",
+            "website",
+            "documentation",
+            "video",
+            "other"
+          ],
+          "type": "string"
+        },
+        "related_section": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "verification_status": {
+          "default": "unverified",
+          "enum": [
+            "verified",
+            "user_provided",
+            "ai_generated",
+            "unverified"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "topic_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "position": {
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "id",
+        "package_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ContentReference"
+      },
+      "type": "array"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "unverified_count": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total"
+  ],
+  "type": "object",
+  "title": "ContentReferenceList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-reference-list.schema.json"
+}

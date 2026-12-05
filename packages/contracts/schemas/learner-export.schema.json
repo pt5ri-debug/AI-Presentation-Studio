@@ -1,0 +1,333 @@
+{
+  "$defs": {
+    "AssessmentOption": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "question_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "is_correct": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "question_id",
+        "text",
+        "is_correct",
+        "position"
+      ],
+      "type": "object"
+    },
+    "AssessmentQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "knowledge_check",
+          "enum": [
+            "multiple_choice",
+            "true_false",
+            "short_answer",
+            "technical",
+            "practical",
+            "case_study",
+            "scenario",
+            "knowledge_check",
+            "final_assessment"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "correct_answer": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "explanation": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "difficulty": {
+          "default": "intermediate",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced",
+            "expert"
+          ],
+          "type": "string"
+        },
+        "points": {
+          "default": 1,
+          "maximum": 1000.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "rubric": {
+          "items": {
+            "$ref": "#/$defs/RubricCriterion"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "learner_visible": {
+          "default": false,
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "topic_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "objective_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "position": {
+          "type": "integer"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/AssessmentOption"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "id",
+        "package_id",
+        "position",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "LearnerMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "notes": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "summaries": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "definitions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "examples": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "exercises": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "reference_list": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "practice_questions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "note_areas": {
+          "default": "",
+          "maxLength": 20000,
+          "type": "string"
+        },
+        "visibility": {
+          "default": "learner",
+          "enum": [
+            "trainer",
+            "learner",
+            "both"
+          ],
+          "type": "string"
+        },
+        "include_answers": {
+          "default": false,
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "generated",
+            "edited",
+            "approved"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "ai",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "manually_edited": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "package_id",
+        "session_id",
+        "status",
+        "origin",
+        "manually_edited",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "RubricCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "points": {
+          "default": 0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "criterion"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What Phase 5 receives: learner-visible content only.",
+  "properties": {
+    "package_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "material": {
+      "$ref": "#/$defs/LearnerMaterial"
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/AssessmentQuestion"
+      },
+      "type": "array"
+    },
+    "excluded_question_count": {
+      "default": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "package_id",
+    "session_id",
+    "material"
+  ],
+  "type": "object",
+  "title": "LearnerExport",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/learner-export.schema.json"
+}

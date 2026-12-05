@@ -157,3 +157,27 @@ scripts        dev orchestrator
   `credential_ref` and `has_credential`; never log, echo or return a key.
 * **Tests use fake servers.** `backend/tests/support/ai_stub.py` serves Ollama and
   OpenAI shapes; adapters are exercised over real HTTP, not mocks.
+
+## Content engine conventions (Phase 4)
+
+* **One package per approved plan.** `content_packages` references the plan and
+  stores the editable layer; the plan stays the source of truth for structure.
+  Package creation is the only place that reads plan structure.
+* **Generated content is a draft.** Every AI write goes through the content
+  service and lands with `origin="ai"`. A manual save flips `origin="manual"` and
+  `manually_edited=true`; regeneration must skip those rows unless `force=true`.
+* **Quality gates approval.** `QualityReport.blocking` is true while unresolved
+  `error` findings exist. `POST /approve` returns 409 unless
+  `resolve_errors=true`; do not bypass the report in the UI without the explicit
+  override action.
+* **Trainer vs learner.** `learner-export` filters trainer-only questions and
+  hides answer keys unless `include_answers` is set. Never expose
+  `learner_visible=false` questions through learner routes.
+* **Routes.** All Phase 4 endpoints live under `/api/v1/content/*` in
+  `app/api/v1/routes/content.py`; the service is injected via
+  `get_content_service`, never constructed in the route.
+* **Renderer.** `apps/renderer/src/components/content/` holds the views
+  (`ContentView` orchestrates tabs; panels own one API area). Add client methods
+  to `api/client.ts`; contract types come from `npm run contracts:generate`.
+* **Renderer tests** extend `tests/helpers/fakeContent.ts` and the shared fake
+  API; keep the fake's status codes and 404 semantics aligned with FastAPI.

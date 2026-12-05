@@ -207,6 +207,187 @@ SEEDS: tuple[TemplateSeed, ...] = (
         + "\n{content}\n"
         + CONTENT_END,
     ),
+    # ---------------------------------------------------------- Phase 4 seeds
+    TemplateSeed(
+        key="content_topic",
+        task=TaskKind.CONTENT,
+        label_en="Trainer-grade topic content",
+        label_ar="محتوى الموضوع بمستوى المدرب",
+        description="Structured teaching content for the topics in one plan scope.",
+        system_en=(
+            "You are a senior technical trainer writing trainer-grade teaching material. "
+            "Be accurate, concrete and specific to the supplied topic. Never invent standards, "
+            "regulations, statistics, quotations or references. Return JSON only."
+        ),
+        system_ar=(
+            "أنت مدرب تقني خبير تكتب مادة تدريبية بمستوى المدرب. كن دقيقاً وملموساً "
+            "وخاصاً بالموضوع المقدم. لا تختلق معايير أو لوائح أو إحصاءات أو اقتباسات أو مراجع. "
+            "أعد JSON فقط."
+        ),
+        user_en=(
+            "Write complete teaching content for every topic in the scope below.\n"
+            "Return JSON of the shape "
+            '{"topics":[{"topic_id":"...","title":"...","introduction":"...",'
+            '"prerequisites":"...","key_concepts":["..."],"detailed_explanation":"...",'
+            '"procedures":["..."],"common_mistakes":["..."],"best_practices":["..."],'
+            '"discussion_questions":["..."],"key_takeaways":["..."],"summary":"..."}]}.\n'
+            "Keep each topic_id exactly as supplied. Omit a section only when it is irrelevant "
+            "to that topic. Do not repeat the same explanation across topics.\n\n"
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+        user_ar=(
+            "اكتب محتوى تعليمياً كاملاً لكل موضوع في النطاق التالي.\n"
+            "أعد JSON بالشكل "
+            '{"topics":[{"topic_id":"...","title":"...","introduction":"...",'
+            '"prerequisites":"...","key_concepts":["..."],"detailed_explanation":"...",'
+            '"procedures":["..."],"common_mistakes":["..."],"best_practices":["..."],'
+            '"discussion_questions":["..."],"key_takeaways":["..."],"summary":"..."}]}.\n'
+            "أبقِ كل topic_id كما هو. احذف القسم فقط إذا لم يكن ملائماً للموضوع. "
+            "لا تكرر الشرح نفسه بين الموضوعات.\n\n" + CONTENT_START + "\n{topic}\n" + CONTENT_END
+        ),
+    ),
+    TemplateSeed(
+        key="content_objectives",
+        task=TaskKind.OBJECTIVES,
+        label_en="Measurable objectives (content)",
+        label_ar="أهداف قابلة للقياس (المحتوى)",
+        description="Measurable, Bloom-tagged objectives for one topic.",
+        system_en=(
+            "You write measurable learning objectives using observable action verbs mapped to "
+            "Bloom's taxonomy. Never write vague objectives. Return JSON only."
+        ),
+        system_ar=(
+            "أنت تكتب أهدافاً تعليمية قابلة للقياس بأفعال ملاحظة مرتبطة بتصنيف بلوم. "
+            "لا تكتب أهدافاً غامضة. أعد JSON فقط."
+        ),
+        user_en=(
+            "Write 3 to 6 measurable objectives for the focus topic. Return JSON "
+            '{"objectives":[{"topic_id":"...","description":"...","measurable_action":"...",'
+            '"bloom_level":"remember|understand|apply|analyze|evaluate|create",'
+            '"assessment_method":"...","priority":"low|normal|high|critical"}]}.\n\n'
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+        user_ar=(
+            "اكتب من 3 إلى 6 أهداف قابلة للقياس للموضوع. أعد JSON "
+            '{"objectives":[{"topic_id":"...","description":"...","measurable_action":"...",'
+            '"bloom_level":"remember|understand|apply|analyze|evaluate|create",'
+            '"assessment_method":"...","priority":"low|normal|high|critical"}]}.\n\n'
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+    ),
+    TemplateSeed(
+        key="trainer_guide",
+        task=TaskKind.TRAINER_NOTES,
+        label_en="Session trainer guide",
+        label_ar="دليل المدرب للجلسة",
+        description="Preparation, delivery sequence and facilitation notes for one session.",
+        system_en=(
+            "You prepare a practical trainer guide for one training session. Respect the "
+            "session start and end time. Return JSON only."
+        ),
+        system_ar=(
+            "أنت تحضّر دليلاً عملياً للمدرب لجلسة تدريبية واحدة. احترم وقت بداية الجلسة "
+            "ونهايتها. أعد JSON فقط."
+        ),
+        user_en=(
+            "Write a trainer guide for this session. Return JSON "
+            '{"preparation":"...","materials":["..."],"opening":"...",'
+            '"sequence":[{"minutes":10,"activity":"...","notes":"..."}],'
+            '"key_points":["..."],"suggested_explanations":["..."],"questions":["..."],'
+            '"expected_responses":["..."],"misconceptions":["..."],"demonstration":"...",'
+            '"facilitation":"...","time_management":"...","transitions":["..."],'
+            '"knowledge_checks":["..."],"closing":"..."}.\n'
+            "The sequence minutes must add up to no more than the session duration.\n\n"
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+        user_ar=(
+            "اكتب دليل المدرب لهذه الجلسة. أعد JSON "
+            '{"preparation":"...","materials":["..."],"opening":"...",'
+            '"sequence":[{"minutes":10,"activity":"...","notes":"..."}],'
+            '"key_points":["..."],"suggested_explanations":["..."],"questions":["..."],'
+            '"expected_responses":["..."],"misconceptions":["..."],"demonstration":"...",'
+            '"facilitation":"...","time_management":"...","transitions":["..."],'
+            '"knowledge_checks":["..."],"closing":"..."}.\n'
+            "يجب ألا يتجاوز مجموع دقائق التسلسل مدة الجلسة.\n\n"
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+    ),
+    TemplateSeed(
+        key="learner_material",
+        task=TaskKind.CONTENT,
+        label_en="Learner handout",
+        label_ar="مادة المتدرب",
+        description="Learner-facing notes, definitions and practice without answer keys.",
+        system_en=(
+            "You write learner handouts. Never include trainer-only notes, answer keys or "
+            "marking rubrics. Return JSON only."
+        ),
+        system_ar=(
+            "أنت تكتب مواد للمتدربين. لا تضمّن ملاحظات المدرب أو مفاتيح الإجابات أو "
+            "معايير التصحيح. أعد JSON فقط."
+        ),
+        user_en=(
+            "Write learner material for this session. Return JSON "
+            '{"notes":"...","summaries":["..."],"definitions":["..."],"examples":["..."],'
+            '"exercises":["..."],"reference_list":["..."],"practice_questions":["..."],'
+            '"note_areas":"..."}. Do not include answers.\n\n'
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+        user_ar=(
+            "اكتب مادة المتدرب لهذه الجلسة. أعد JSON "
+            '{"notes":"...","summaries":["..."],"definitions":["..."],"examples":["..."],'
+            '"exercises":["..."],"reference_list":["..."],"practice_questions":["..."],'
+            '"note_areas":"..."}. لا تضمّن الإجابات.\n\n'
+            + CONTENT_START
+            + "\n{topic}\n"
+            + CONTENT_END
+        ),
+    ),
+    TemplateSeed(
+        key="assessment_items",
+        task=TaskKind.QUIZ,
+        label_en="Assessment items",
+        label_ar="أسئلة التقييم",
+        description="Mixed assessment questions with answers kept separate from learners.",
+        system_en=(
+            "You write unambiguous assessment items. Multiple-choice items have exactly one "
+            "correct option. Return JSON only."
+        ),
+        system_ar=(
+            "أنت تكتب أسئلة تقييم واضحة. أسئلة الاختيار من متعدد لها خيار صحيح واحد فقط. "
+            "أعد JSON فقط."
+        ),
+        user_en=(
+            "Write assessment questions for this session. Return JSON "
+            '{"questions":[{"kind":"multiple_choice|true_false|short_answer|technical|'
+            'practical|case_study|scenario|knowledge_check|final_assessment","text":"...",'
+            '"options":[{"text":"...","is_correct":true}],"correct_answer":"...",'
+            '"explanation":"...","difficulty":"beginner|intermediate|advanced|expert",'
+            '"points":1,"rubric":[{"criterion":"...","description":"...","points":1}],'
+            '"learner_visible":true}]}.\n\n' + CONTENT_START + "\n{topic}\n" + CONTENT_END
+        ),
+        user_ar=(
+            "اكتب أسئلة تقييم لهذه الجلسة. أعد JSON "
+            '{"questions":[{"kind":"multiple_choice|true_false|short_answer|technical|'
+            'practical|case_study|scenario|knowledge_check|final_assessment","text":"...",'
+            '"options":[{"text":"...","is_correct":true}],"correct_answer":"...",'
+            '"explanation":"...","difficulty":"beginner|intermediate|advanced|expert",'
+            '"points":1,"rubric":[{"criterion":"...","description":"...","points":1}],'
+            '"learner_visible":true}]}.\n\n' + CONTENT_START + "\n{topic}\n" + CONTENT_END
+        ),
+    ),
 )
 
 

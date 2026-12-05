@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    },
+    "measurable_action": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "bloom_level": {
+      "default": "understand",
+      "enum": [
+        "remember",
+        "understand",
+        "apply",
+        "analyze",
+        "evaluate",
+        "create"
+      ],
+      "type": "string"
+    },
+    "assessment_method": {
+      "default": "",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "default": "proposed",
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "topic_id": {
+      "type": "string"
+    },
+    "source_objective_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "position": {
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "description",
+    "id",
+    "package_id",
+    "topic_id",
+    "position",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "ContentObjective",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/content-objective.schema.json"
+}
