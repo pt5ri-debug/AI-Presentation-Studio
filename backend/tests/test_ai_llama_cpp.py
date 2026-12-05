@@ -13,7 +13,12 @@ from app.ai.errors import (
     ProviderTimeoutError,
 )
 from app.ai.local_models import discover_gguf_models
-from app.ai.providers.llama_cpp import LlamaCppAdapter, loaded_model_names, shutdown_models
+from app.ai.providers.llama_cpp import (
+    LlamaCppAdapter,
+    _is_illegal_instruction,
+    loaded_model_names,
+    shutdown_models,
+)
 from tests.support.llama_stub import NativeLlama
 
 
@@ -236,6 +241,18 @@ async def test_shutdown_releases_cached_models(adapter: LlamaCppAdapter) -> None
     shutdown_models()
 
     assert loaded_model_names() == []
+
+
+def test_illegal_instruction_detection() -> None:
+    class NativeError(Exception):
+        pass
+
+    error = NativeError("[WinError -1073741795] Windows Error 0xc000001d")
+    error.winerror = -1073741795
+
+    assert _is_illegal_instruction(error)
+    assert _is_illegal_instruction(OSError("Windows Error 0xc000001d"))
+    assert not _is_illegal_instruction(OSError("access denied"))
 
 
 def test_discovery_skips_noise_directories(tmp_path) -> None:

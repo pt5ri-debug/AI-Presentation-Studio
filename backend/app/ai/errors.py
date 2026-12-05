@@ -73,6 +73,14 @@ class ProviderResponseError(ProviderError):
     message = "The AI provider returned a response that could not be read."
 
 
+class ProviderBuildMismatchError(ProviderError):
+    code = "provider_build_mismatch"
+    status_code = 503
+    category = "unavailable"
+    retryable = False
+    message = "The installed AI engine is not compatible with this computer's CPU."
+
+
 class StructuredOutputError(ProviderError):
     code = "invalid_structured_output"
     status_code = 502

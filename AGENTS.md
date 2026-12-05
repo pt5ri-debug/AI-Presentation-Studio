@@ -162,6 +162,10 @@ scripts        dev orchestrator
 * **Tests use fakes, not the native package.** `backend/tests/support/ai_stub.py`
   serves OpenAI HTTP shapes and `llama_stub.py` installs a fake `llama_cpp`
   module; adapter control flow is still exercised for real.
+* **Windows wheel pin.** `llama-cpp-python` 0.3.38 Windows wheels are compiled
+  with AVX-512 and fail on CPUs without it (`0xc000001d`). Keep the install
+  script on 0.3.36 or build from source with `-DGGML_AVX512=off`; the adapter
+  maps the raw illegal-instruction error to `provider_build_mismatch`.
 
 ## Content engine conventions (Phase 4)
 

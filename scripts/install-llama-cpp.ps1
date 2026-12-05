@@ -1,5 +1,9 @@
 param(
-    [string]$Version = "0.3.38"
+    # 0.3.38 Windows wheels are built with AVX-512 instructions on the release
+    # runner. CPUs without AVX-512, including some Intel Core Ultra parts that
+    # report AVX-512 through CPUID, crash with Windows error 0xc000001d.
+    # 0.3.36 is the newest Windows wheel built without AVX-512.
+    [string]$Version = "0.3.36"
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +20,8 @@ $target = Join-Path $env:TEMP $wheel
 Write-Host "Downloading $url"
 Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $target
 try {
-    & $python -m pip install $target
+    # Force the downgrade when a newer, CPU-incompatible wheel is already present.
+    & $python -m pip install --force-reinstall $target
     if ($LASTEXITCODE -ne 0) {
         throw "llama-cpp-python installation failed."
     }

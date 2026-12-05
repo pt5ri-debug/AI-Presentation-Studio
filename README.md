@@ -20,7 +20,7 @@ Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 362 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
+| Tests | 363 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
@@ -165,7 +165,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 362 backend tests, 38 desktop tests, 63 renderer tests,
+Current results: 363 backend tests, 38 desktop tests, 63 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -201,10 +201,13 @@ Ollama service is needed.
    ```
 
    The script downloads the official Windows CPU wheel from the
-   `llama-cpp-python` release page. For CUDA, build from source with
-   `CMAKE_ARGS="-DGGML_CUDA=on"` and `FORCE_CMAKE=1`. The package is optional:
-   without it the backend still starts and the AI screen explains that the
-   engine is missing.
+   `llama-cpp-python` release page. It pins 0.3.36 because the 0.3.38 Windows
+   wheel is compiled with AVX-512; CPUs without AVX-512 fail at model load with
+   Windows error `0xc000001d`. If you already installed 0.3.38, run the script
+   again: it force-reinstalls the portable wheel. For CUDA, build from source
+   with `CMAKE_ARGS="-DGGML_CUDA=on -DGGML_AVX512=off"` and `FORCE_CMAKE=1`.
+   The package is optional: without it the backend still starts and the AI
+   screen explains that the engine is missing.
 
 2. Put one or more `.gguf` files in a folder, for example `C:\Models\GGUF`.
 3. Open **AI engine**, choose **Choose models folder**, then press **Scan models**.
