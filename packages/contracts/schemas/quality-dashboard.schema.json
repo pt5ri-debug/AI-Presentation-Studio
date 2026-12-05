@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "QualityCategoryStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "content",
+            "language",
+            "visual",
+            "data",
+            "notes",
+            "references",
+            "direction",
+            "integrity"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "warning",
+            "failed",
+            "not_reviewed",
+            "stale"
+          ],
+          "type": "string"
+        },
+        "open_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "critical": {
+          "default": 0,
+          "type": "integer"
+        },
+        "major": {
+          "default": 0,
+          "type": "integer"
+        },
+        "minor": {
+          "default": 0,
+          "type": "integer"
+        },
+        "suggestion": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "category",
+        "status"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "presentation_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "project_name": {
+      "default": "",
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "total_slides": {
+      "default": 0,
+      "type": "integer"
+    },
+    "total_checks": {
+      "default": 0,
+      "type": "integer"
+    },
+    "checks_passed": {
+      "default": 0,
+      "type": "integer"
+    },
+    "checks_failed": {
+      "default": 0,
+      "type": "integer"
+    },
+    "critical": {
+      "default": 0,
+      "type": "integer"
+    },
+    "major": {
+      "default": 0,
+      "type": "integer"
+    },
+    "minor": {
+      "default": 0,
+      "type": "integer"
+    },
+    "suggestions": {
+      "default": 0,
+      "type": "integer"
+    },
+    "resolved": {
+      "default": 0,
+      "type": "integer"
+    },
+    "open": {
+      "default": 0,
+      "type": "integer"
+    },
+    "stale": {
+      "default": 0,
+      "type": "integer"
+    },
+    "overall_status": {
+      "default": "not_reviewed",
+      "enum": [
+        "passed",
+        "warning",
+        "failed",
+        "not_reviewed",
+        "stale"
+      ],
+      "type": "string"
+    },
+    "approval_status": {
+      "default": "DRAFT",
+      "enum": [
+        "DRAFT",
+        "UNDER_REVIEW",
+        "CORRECTIONS_REQUIRED",
+        "READY_FOR_APPROVAL",
+        "APPROVED"
+      ],
+      "type": "string"
+    },
+    "current_version": {
+      "default": 0,
+      "type": "integer"
+    },
+    "latest_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "last_reviewed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "category_statuses": {
+      "items": {
+        "$ref": "#/$defs/QualityCategoryStatus"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "presentation_id",
+    "project_id",
+    "title"
+  ],
+  "type": "object",
+  "title": "QualityDashboard",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-dashboard.schema.json"
+}

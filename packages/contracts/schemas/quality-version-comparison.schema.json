@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "QualitySlideChange": {
+      "additionalProperties": false,
+      "properties": {
+        "slide_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "slide_id",
+        "title"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "presentation_id": {
+      "type": "string"
+    },
+    "from_version": {
+      "type": "integer"
+    },
+    "to_version": {
+      "type": "integer"
+    },
+    "added": {
+      "items": {
+        "$ref": "#/$defs/QualitySlideChange"
+      },
+      "type": "array"
+    },
+    "removed": {
+      "items": {
+        "$ref": "#/$defs/QualitySlideChange"
+      },
+      "type": "array"
+    },
+    "changed": {
+      "items": {
+        "$ref": "#/$defs/QualitySlideChange"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "presentation_id",
+    "from_version",
+    "to_version"
+  ],
+  "type": "object",
+  "title": "QualityVersionComparison",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-version-comparison.schema.json"
+}

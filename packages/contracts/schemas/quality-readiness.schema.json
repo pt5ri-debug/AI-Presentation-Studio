@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "presentation_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "UNDER_REVIEW",
+        "CORRECTIONS_REQUIRED",
+        "READY_FOR_APPROVAL",
+        "APPROVED"
+      ],
+      "type": "string"
+    },
+    "can_submit": {
+      "default": false,
+      "type": "boolean"
+    },
+    "can_approve": {
+      "default": false,
+      "type": "boolean"
+    },
+    "current_version": {
+      "default": 0,
+      "type": "integer"
+    },
+    "latest_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "latest_run_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "blocking_finding_ids": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "stale": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "presentation_id",
+    "status"
+  ],
+  "type": "object",
+  "title": "QualityReadiness",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-readiness.schema.json"
+}

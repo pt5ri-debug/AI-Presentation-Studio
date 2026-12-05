@@ -1,0 +1,364 @@
+{
+  "$defs": {
+    "QualityException": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "finding_id": {
+          "type": "string"
+        },
+        "approval_id": {
+          "type": "string"
+        },
+        "justification": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "finding_id",
+        "approval_id",
+        "justification",
+        "actor",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "QualityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "presentation_id": {
+          "type": "string"
+        },
+        "slide_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "code": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "content",
+            "language",
+            "visual",
+            "data",
+            "notes",
+            "references",
+            "direction",
+            "integrity"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "CRITICAL",
+            "MAJOR",
+            "MINOR",
+            "SUGGESTION"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "type": "string"
+        },
+        "recommendation": {
+          "default": "",
+          "type": "string"
+        },
+        "detection_method": {
+          "default": "deterministic",
+          "enum": [
+            "deterministic",
+            "ai_assisted",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "confidence": {
+          "default": "verified",
+          "enum": [
+            "verified",
+            "probable",
+            "suggestion"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "default": "OPEN",
+          "enum": [
+            "OPEN",
+            "IN_PROGRESS",
+            "RESOLVED",
+            "REJECTED",
+            "ACCEPTED_WITH_JUSTIFICATION"
+          ],
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "source": {
+          "default": "deterministic",
+          "enum": [
+            "deterministic",
+            "ai_assisted"
+          ],
+          "type": "string"
+        },
+        "first_seen_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "last_seen_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "stale_since": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reviewer": {
+          "default": "",
+          "type": "string"
+        },
+        "resolution_note": {
+          "default": "",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "presentation_id",
+        "code",
+        "category",
+        "severity",
+        "title",
+        "fingerprint",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "presentation_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "project_name": {
+      "default": "",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "review_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "review_date": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "version": {
+      "default": 0,
+      "type": "integer"
+    },
+    "scope": {
+      "default": "full",
+      "enum": [
+        "full",
+        "slide",
+        "element"
+      ],
+      "type": "string"
+    },
+    "checks_performed": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "overall_result": {
+      "default": "not_reviewed",
+      "enum": [
+        "passed",
+        "warning",
+        "failed",
+        "not_reviewed",
+        "stale"
+      ],
+      "type": "string"
+    },
+    "findings_summary": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "severity_distribution": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "category_distribution": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/QualityFinding"
+      },
+      "type": "array"
+    },
+    "resolved_findings": {
+      "items": {
+        "$ref": "#/$defs/QualityFinding"
+      },
+      "type": "array"
+    },
+    "unresolved_findings": {
+      "items": {
+        "$ref": "#/$defs/QualityFinding"
+      },
+      "type": "array"
+    },
+    "exceptions": {
+      "items": {
+        "$ref": "#/$defs/QualityException"
+      },
+      "type": "array"
+    },
+    "approval_status": {
+      "default": "DRAFT",
+      "enum": [
+        "DRAFT",
+        "UNDER_REVIEW",
+        "CORRECTIONS_REQUIRED",
+        "READY_FOR_APPROVAL",
+        "APPROVED"
+      ],
+      "type": "string"
+    },
+    "reviewer": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "presentation_id",
+    "title",
+    "generated_at"
+  ],
+  "type": "object",
+  "title": "QualityReportPreview",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-quality-report-preview.schema.json"
+}

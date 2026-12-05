@@ -121,19 +121,25 @@ def get_slide(service: Service, slide_id: str) -> Slide:
 
 
 @router.patch("/slides/{slide_id}", response_model=Slide)
-def update_slide(service: Service, slide_id: str, payload: SlideUpdate) -> Slide:
-    return service.update_slide(slide_id, payload)
+def update_slide(
+    service: Service,
+    slide_id: str,
+    payload: SlideUpdate,
+    autosave: bool = False,
+    actor: str = Query(default="user"),
+) -> Slide:
+    return service.update_slide(slide_id, payload, actor=actor, autosave=autosave)
 
 
 @router.delete("/slides/{slide_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_slide(service: Service, slide_id: str) -> Response:
-    service.delete_slide(slide_id)
+def delete_slide(service: Service, slide_id: str, actor: str = Query(default="user")) -> Response:
+    service.delete_slide(slide_id, actor=actor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/slides/{slide_id}/duplicate", response_model=Slide, status_code=201)
-def duplicate_slide(service: Service, slide_id: str) -> Slide:
-    return service.duplicate_slide(slide_id)
+def duplicate_slide(service: Service, slide_id: str, actor: str = Query(default="user")) -> Slide:
+    return service.duplicate_slide(slide_id, actor=actor)
 
 
 @router.get("/{presentation_id}", response_model=PresentationDetail)
@@ -191,13 +197,23 @@ def list_slides(service: Service, presentation_id: str) -> list[Slide]:
 
 
 @router.post("/{presentation_id}/slides", response_model=Slide, status_code=201)
-def add_slide(service: Service, presentation_id: str, payload: SlideCreate) -> Slide:
-    return service.add_slide(presentation_id, payload)
+def add_slide(
+    service: Service,
+    presentation_id: str,
+    payload: SlideCreate,
+    actor: str = Query(default="user"),
+) -> Slide:
+    return service.add_slide(presentation_id, payload, actor=actor)
 
 
 @router.post("/{presentation_id}/slides/reorder", response_model=list[Slide])
-def reorder_slides(service: Service, presentation_id: str, payload: SlideReorder) -> list[Slide]:
-    return service.reorder_slides(presentation_id, payload)
+def reorder_slides(
+    service: Service,
+    presentation_id: str,
+    payload: SlideReorder,
+    actor: str = Query(default="user"),
+) -> list[Slide]:
+    return service.reorder_slides(presentation_id, payload, actor=actor)
 
 
 @router.post("/{presentation_id}/assets", response_model=Asset, status_code=201)

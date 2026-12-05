@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "QualityRules": {
+      "additionalProperties": false,
+      "properties": {
+        "max_bullets": {
+          "default": 7,
+          "maximum": 40,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_chars_per_bullet": {
+          "default": 180,
+          "maximum": 2000,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "max_text_chars_per_slide": {
+          "default": 1200,
+          "maximum": 20000,
+          "minimum": 100,
+          "type": "integer"
+        },
+        "max_elements_per_slide": {
+          "default": 16,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "min_font_pt": {
+          "default": 11.0,
+          "maximum": 48.0,
+          "minimum": 6.0,
+          "type": "number"
+        },
+        "min_contrast_ratio": {
+          "default": 4.5,
+          "maximum": 21.0,
+          "minimum": 1.0,
+          "type": "number"
+        },
+        "overlap_tolerance_in": {
+          "default": 0.02,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "require_notes": {
+          "default": true,
+          "type": "boolean"
+        },
+        "require_objectives_slide": {
+          "default": true,
+          "type": "boolean"
+        },
+        "require_summary_slide": {
+          "default": true,
+          "type": "boolean"
+        },
+        "require_references": {
+          "default": false,
+          "type": "boolean"
+        },
+        "require_exercises": {
+          "default": false,
+          "type": "boolean"
+        },
+        "require_case_studies": {
+          "default": false,
+          "type": "boolean"
+        },
+        "require_pptx": {
+          "default": false,
+          "type": "boolean"
+        },
+        "require_pdf": {
+          "default": false,
+          "type": "boolean"
+        },
+        "major_blocks_approval": {
+          "default": true,
+          "type": "boolean"
+        },
+        "minor_blocks_approval": {
+          "default": false,
+          "type": "boolean"
+        },
+        "allow_major_exceptions": {
+          "default": true,
+          "type": "boolean"
+        },
+        "ai_review_enabled": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "rules": {
+      "$ref": "#/$defs/QualityRules"
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object",
+  "title": "QualitySettings",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-settings.schema.json"
+}

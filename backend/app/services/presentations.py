@@ -19,6 +19,7 @@ from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.domain.repositories.content import ContentRepository
 from app.domain.repositories.presentations import PresentationRepository
 from app.domain.repositories.projects import ProjectRepository
+from app.domain.repositories.quality import QualityRepository
 from app.domain.schemas.content import (
     ContentPackage,
     ContentSection,
@@ -57,6 +58,11 @@ from app.domain.schemas.presentation import (
     VersionList,
     VersionRecord,
 )
+from app.domain.schemas.quality import (
+    PresentationEditEventList,
+    QualitySlideChange,
+    QualityVersionComparison,
+)
 from app.domain.schemas.training_plan import TrainingPlanDetail
 from app.presentation import media
 from app.presentation.composition import ComposedSlide, compose_slide
@@ -89,6 +95,7 @@ class PresentationService:
         plans: TrainingPlanService,
         projects: ProjectRepository,
         storage: PresentationStorage,
+        quality: QualityRepository | None = None,
     ) -> None:
         self.repo = repo
         self.content_repo = content_repo
@@ -96,6 +103,7 @@ class PresentationService:
         self.plans = plans
         self.projects = projects
         self.storage = storage
+        self.quality = quality
 
     # ----------------------------------------------------------------- themes
     def list_themes(self, project_id: str | None = None) -> ThemeList:
@@ -230,6 +238,7 @@ class PresentationService:
         updated = self.repo.update_presentation(presentation_id, fields)
         if payload.theme_key or payload.settings:
             self._recompose(updated)
+            self._invalidate_quality(presentation_id)
         return self.detail(presentation_id)
 
     def delete(self, presentation_id: str) -> None:
@@ -459,8 +468,11 @@ class PresentationService:
     def get_slide(self, slide_id: str) -> Slide:
         return self.repo.get_slide(slide_id)
 
-    def add_slide(self, presentation_id: str, payload: SlideCreate) -> Slide:
+    def add_slide(
+        self, presentation_id: str, payload: SlideCreate, *, actor: str = "user"
+    ) -> Slide:
         presentation = self.repo.get_presentation(presentation_id)
+        before = self.repo.deck_snapshot(presentation_id)
         slides = self.repo.list_slides(presentation_id)
         position = (
             len(slides)
@@ -482,33 +494,99 @@ class PresentationService:
         )
         self._recompose_slide(presentation, slide.id)
         self._capture_version(presentation_id, "Slide added")
+        self._record_edit(
+            presentation_id,
+            slide.id,
+            "slide_added",
+            actor,
+            "Slide added",
+            before,
+            self.repo.deck_snapshot(presentation_id),
+        )
+        self._invalidate_quality(presentation_id)
         return self.repo.get_slide(slide.id)
 
-    def update_slide(self, slide_id: str, payload: SlideUpdate) -> Slide:
+    def update_slide(
+        self,
+        slide_id: str,
+        payload: SlideUpdate,
+        *,
+        actor: str = "user",
+        autosave: bool = False,
+    ) -> Slide:
+        before = self._slide_snapshot(self.repo.get_slide(slide_id))
         fields = payload.model_dump(exclude_none=True)
         slide = self.repo.update_slide(slide_id, fields)
         presentation = self.repo.get_presentation(slide.presentation_id)
         self._recompose_slide(presentation, slide_id)
         self._capture_version(presentation.id, "Slide edited")
+        after = self._slide_snapshot(self.repo.get_slide(slide_id))
+        if before != after:
+            self._record_edit(
+                presentation.id,
+                slide_id,
+                "autosave" if autosave else "slide_edited",
+                actor,
+                "Slide autosaved" if autosave else "Slide edited",
+                before,
+                after,
+            )
+            self._invalidate_quality_for_slide(presentation.id, slide_id)
         return self.repo.get_slide(slide_id)
 
-    def delete_slide(self, slide_id: str) -> None:
+    def delete_slide(self, slide_id: str, *, actor: str = "user") -> None:
         slide = self.repo.get_slide(slide_id)
+        before = self.repo.deck_snapshot(slide.presentation_id)
         self.repo.delete_slide(slide_id)
         self._capture_version(slide.presentation_id, "Slide deleted")
+        self._record_edit(
+            slide.presentation_id,
+            slide_id,
+            "slide_deleted",
+            actor,
+            "Slide deleted",
+            before,
+            self.repo.deck_snapshot(slide.presentation_id),
+        )
+        self._invalidate_quality(slide.presentation_id)
 
-    def duplicate_slide(self, slide_id: str) -> Slide:
+    def duplicate_slide(self, slide_id: str, *, actor: str = "user") -> Slide:
+        original = self.repo.get_slide(slide_id)
+        before = self.repo.deck_snapshot(original.presentation_id)
         duplicate = self.repo.duplicate_slide(slide_id)
         presentation = self.repo.get_presentation(duplicate.presentation_id)
         self._recompose_slide(presentation, duplicate.id)
         self._capture_version(presentation.id, "Slide duplicated")
+        self._record_edit(
+            presentation.id,
+            duplicate.id,
+            "slide_duplicated",
+            actor,
+            "Slide duplicated",
+            before,
+            self.repo.deck_snapshot(presentation.id),
+        )
+        self._invalidate_quality(presentation.id)
         return self.repo.get_slide(duplicate.id)
 
-    def reorder_slides(self, presentation_id: str, payload: SlideReorder) -> list[Slide]:
+    def reorder_slides(
+        self, presentation_id: str, payload: SlideReorder, *, actor: str = "user"
+    ) -> list[Slide]:
+        before = self.repo.deck_snapshot(presentation_id)
         self.repo.reorder_slides(presentation_id, payload.slide_ids)
         presentation = self.repo.get_presentation(presentation_id)
         self._recompose(presentation)
         self._capture_version(presentation_id, "Slides reordered")
+        self._record_edit(
+            presentation_id,
+            None,
+            "slides_reordered",
+            actor,
+            "Slides reordered",
+            before,
+            self.repo.deck_snapshot(presentation_id),
+        )
+        self._invalidate_quality(presentation_id)
         return self.repo.list_slides(presentation_id)
 
     # ----------------------------------------------------------------- assets
@@ -600,7 +678,6 @@ class PresentationService:
                 }
             )
             self.repo.update_presentation(presentation_id, {"status": "exported"})
-            self._capture_version(presentation_id, "PPTX exported")
             self.repo.update_job(
                 job.id, status="completed", progress=100, message=f"Exported {filename}."
             )
@@ -667,7 +744,6 @@ class PresentationService:
                 }
             )
             self.repo.update_presentation(presentation_id, {"status": "exported"})
-            self._capture_version(presentation_id, f"PDF exported ({result.engine})")
             self.repo.update_job(
                 job.id,
                 status="completed",
@@ -728,6 +804,7 @@ class PresentationService:
         return VersionList(items=items, total=len(items))
 
     def restore_version(self, presentation_id: str, payload: RestoreRequest) -> PresentationDetail:
+        before = self.repo.deck_snapshot(presentation_id)
         snapshot = self.repo.version_snapshot(presentation_id, payload.version)
         slides = snapshot.get("slides", [])
         if not slides:
@@ -743,6 +820,16 @@ class PresentationService:
             f"Restored version {payload.version}",
             self._snapshot(presentation_id),
         )
+        self._record_edit(
+            presentation_id,
+            None,
+            "version_restored",
+            "user",
+            f"Restored version {payload.version}",
+            before,
+            self.repo.deck_snapshot(presentation_id),
+        )
+        self._invalidate_quality(presentation_id)
         return self.detail(presentation_id)
 
     def save_version(self, presentation_id: str, description: str) -> VersionRecord:
@@ -751,10 +838,193 @@ class PresentationService:
             presentation_id, description, self._snapshot(presentation_id)
         )
 
-    def _capture_version(self, presentation_id: str, description: str) -> VersionRecord:
-        return self.repo.create_version(
+    # ---------------------------------------------------------- edit history
+    def recompose(self, presentation_id: str) -> None:
+        self._recompose(self.repo.get_presentation(presentation_id))
+
+    def list_edit_events(self, presentation_id: str, limit: int = 100) -> PresentationEditEventList:
+        self.repo.get_presentation(presentation_id)
+        items = self.quality.list_edit_events(presentation_id, limit) if self.quality else []
+        return PresentationEditEventList(items=items, total=len(items))
+
+    def undo(self, presentation_id: str, *, actor: str = "user") -> PresentationDetail:
+        if self.quality is None:
+            raise ValidationFailed("Edit history is not available.")
+        event = self.quality.last_undoable(presentation_id)
+        if event is None:
+            raise ValidationFailed("There is no edit to undo.")
+        before, _ = self.quality.edit_snapshots(event.id)
+        self._apply_edit_snapshot(presentation_id, event.action, event.slide_id, before)
+        self.quality.set_undone(event.id, True)
+        self._capture_undo_version(presentation_id, f"Undo: {event.summary}")
+        return self.detail(presentation_id)
+
+    def redo(self, presentation_id: str, *, actor: str = "user") -> PresentationDetail:
+        if self.quality is None:
+            raise ValidationFailed("Edit history is not available.")
+        event = self.quality.last_redoable(presentation_id)
+        if event is None:
+            raise ValidationFailed("There is no edit to redo.")
+        _, after = self.quality.edit_snapshots(event.id)
+        self._apply_edit_snapshot(presentation_id, event.action, event.slide_id, after)
+        self.quality.set_undone(event.id, False)
+        self._capture_undo_version(presentation_id, f"Redo: {event.summary}")
+        return self.detail(presentation_id)
+
+    def compare_versions(
+        self, presentation_id: str, from_version: int, to_version: int
+    ) -> QualityVersionComparison:
+        before = self.repo.version_snapshot(presentation_id, from_version).get("slides", [])
+        after = self.repo.version_snapshot(presentation_id, to_version).get("slides", [])
+        before_map = self._snapshot_slide_map(before)
+        after_map = self._snapshot_slide_map(after)
+        added = [
+            QualitySlideChange(slide_id=key, title=value.get("title", ""))
+            for key, value in after_map.items()
+            if key not in before_map
+        ]
+        removed = [
+            QualitySlideChange(slide_id=key, title=value.get("title", ""))
+            for key, value in before_map.items()
+            if key not in after_map
+        ]
+        changed: list[QualitySlideChange] = []
+        for key, old in before_map.items():
+            new = after_map.get(key)
+            if new is None:
+                continue
+            fields = [
+                field
+                for field in (
+                    "layout",
+                    "title",
+                    "subtitle",
+                    "body",
+                    "notes",
+                    "language",
+                    "direction",
+                )
+                if old.get(field) != new.get(field)
+            ]
+            if fields:
+                changed.append(
+                    QualitySlideChange(
+                        slide_id=key,
+                        title=new.get("title") or old.get("title", ""),
+                        fields=fields,
+                    )
+                )
+        return QualityVersionComparison(
+            presentation_id=presentation_id,
+            from_version=from_version,
+            to_version=to_version,
+            added=added,
+            removed=removed,
+            changed=changed,
+        )
+
+    def _snapshot_slide_map(self, slides: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        mapped: dict[str, dict[str, Any]] = {}
+        for index, slide in enumerate(slides):
+            key = slide.get("id") or f"index:{index}"
+            mapped[key] = slide
+        return mapped
+
+    def _apply_edit_snapshot(
+        self, presentation_id: str, action: str, slide_id: str | None, snapshot: dict[str, Any]
+    ) -> None:
+        if action in {"slide_edited", "autosave"} and slide_id:
+            self.repo.restore_slide_snapshot(slide_id, snapshot)
+            self._recompose_slide(self.repo.get_presentation(presentation_id), slide_id)
+            return
+        self.repo.restore_deck_snapshot(presentation_id, snapshot)
+        self._recompose(self.repo.get_presentation(presentation_id))
+
+    def _capture_undo_version(self, presentation_id: str, description: str) -> VersionRecord:
+        version = self.repo.create_version(
             presentation_id, description, self._snapshot(presentation_id)
         )
+        self._invalidate_approval(presentation_id, version.version)
+        self._invalidate_quality(presentation_id)
+        return version
+
+    def _slide_snapshot(self, slide: Slide) -> dict[str, Any]:
+        return {
+            "id": slide.id,
+            "position": slide.position,
+            "layout": slide.layout,
+            "title": slide.title,
+            "subtitle": slide.subtitle,
+            "body": slide.body.model_dump(mode="json"),
+            "notes": slide.notes,
+            "language": slide.language,
+            "direction": slide.direction,
+            "source_kind": slide.source_kind,
+            "source_id": slide.source_id,
+            "elements": [
+                {
+                    "id": element.id,
+                    "kind": element.kind,
+                    "x": element.x,
+                    "y": element.y,
+                    "w": element.w,
+                    "h": element.h,
+                    "z_index": element.z_index,
+                    "payload": element.payload,
+                }
+                for element in slide.elements
+            ],
+        }
+
+    def _record_edit(
+        self,
+        presentation_id: str,
+        slide_id: str | None,
+        action: str,
+        actor: str,
+        summary: str,
+        before: dict[str, Any],
+        after: dict[str, Any],
+    ) -> None:
+        if self.quality is not None:
+            self.quality.record_edit(
+                presentation_id,
+                slide_id=slide_id,
+                action=action,
+                actor=actor,
+                summary=summary,
+                before=before,
+                after=after,
+            )
+
+    def _invalidate_quality(self, presentation_id: str) -> None:
+        if self.quality is not None:
+            self.quality.mark_all_stale(presentation_id)
+
+    def _invalidate_quality_for_slide(self, presentation_id: str, slide_id: str) -> None:
+        if self.quality is not None:
+            self.quality.mark_stale_for_slide(presentation_id, slide_id)
+
+    def _invalidate_approval(self, presentation_id: str, version: int) -> None:
+        if self.quality is None:
+            return
+        latest = self.quality.latest_approval(presentation_id)
+        if latest is not None and latest.decision == "approved" and latest.version < version:
+            self.quality.create_approval(
+                presentation_id,
+                version=version,
+                run_id=None,
+                decision="invalidated",
+                actor="system",
+                notes="A material edit invalidated the previous approval.",
+            )
+
+    def _capture_version(self, presentation_id: str, description: str) -> VersionRecord:
+        version = self.repo.create_version(
+            presentation_id, description, self._snapshot(presentation_id)
+        )
+        self._invalidate_approval(presentation_id, version.version)
+        return version
 
     # ------------------------------------------------------------------- jobs
     def get_job(self, job_id: str) -> JobRecord:
@@ -925,6 +1195,7 @@ class PresentationService:
             "slide_height_in": presentation.slide_height_in,
             "slides": [
                 {
+                    "id": slide.id,
                     "layout": slide.layout,
                     "title": slide.title,
                     "subtitle": slide.subtitle,
@@ -1019,4 +1290,5 @@ def build_presentation_service(
         plans,
         projects,
         PresentationStorage(data_dir),
+        QualityRepository(db),
     )

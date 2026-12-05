@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "presentation_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "filename": {
+      "type": "string"
+    },
+    "byte_size": {
+      "default": 0,
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "url": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "presentation_id",
+    "filename",
+    "created_at"
+  ],
+  "type": "object",
+  "title": "QualityReportRecord",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-quality-report-record.schema.json"
+}

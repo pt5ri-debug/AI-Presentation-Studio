@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "finding_id": {
+      "type": "string"
+    },
+    "approval_id": {
+      "type": "string"
+    },
+    "justification": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "finding_id",
+    "approval_id",
+    "justification",
+    "actor",
+    "created_at"
+  ],
+  "type": "object",
+  "title": "QualityException",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-exception.schema.json"
+}

@@ -389,6 +389,134 @@ class PresentationRepository:
             )
         return self.list_slides(presentation_id)
 
+    def deck_snapshot(self, presentation_id: str) -> dict[str, Any]:
+        slides = self.list_slides(presentation_id)
+        return {
+            "slides": [
+                {
+                    "id": slide.id,
+                    "position": slide.position,
+                    "layout": slide.layout,
+                    "title": slide.title,
+                    "subtitle": slide.subtitle,
+                    "body": slide.body.model_dump(mode="json"),
+                    "notes": slide.notes,
+                    "language": slide.language,
+                    "direction": slide.direction,
+                    "source_kind": slide.source_kind,
+                    "source_id": slide.source_id,
+                    "elements": [
+                        {
+                            "id": element.id,
+                            "kind": element.kind,
+                            "x": element.x,
+                            "y": element.y,
+                            "w": element.w,
+                            "h": element.h,
+                            "z_index": element.z_index,
+                            "payload": element.payload,
+                        }
+                        for element in slide.elements
+                    ],
+                }
+                for slide in slides
+            ]
+        }
+
+    def restore_deck_snapshot(self, presentation_id: str, snapshot: dict[str, Any]) -> None:
+        slides = snapshot.get("slides", [])
+        timestamp = _now()
+        with self.db.transaction() as conn:
+            conn.execute("DELETE FROM slides WHERE presentation_id = ?", (presentation_id,))
+            for position, slide in enumerate(slides):
+                slide_id = slide.get("id") or _new_id()
+                conn.execute(
+                    "INSERT INTO slides (id, presentation_id, position, layout, title, subtitle,"
+                    " body, notes, language, direction, source_kind, source_id, created_at,"
+                    " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        slide_id,
+                        presentation_id,
+                        position,
+                        slide["layout"],
+                        slide.get("title", ""),
+                        slide.get("subtitle", ""),
+                        _dumps(slide.get("body", {})),
+                        slide.get("notes", ""),
+                        slide.get("language", "en"),
+                        slide.get("direction", "ltr"),
+                        slide.get("source_kind", "manual"),
+                        slide.get("source_id"),
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+                for element in slide.get("elements", []):
+                    conn.execute(
+                        "INSERT INTO slide_elements (id, slide_id, kind, x, y, w, h,"
+                        " z_index, payload, created_at, updated_at)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            element.get("id") or _new_id(),
+                            slide_id,
+                            element["kind"],
+                            element["x"],
+                            element["y"],
+                            element["w"],
+                            element["h"],
+                            element.get("z_index", 0),
+                            _dumps(element.get("payload", {})),
+                            timestamp,
+                            timestamp,
+                        ),
+                    )
+            conn.execute(
+                "UPDATE presentations SET slide_count = ?, status = 'edited', updated_at = ?"
+                " WHERE id = ?",
+                (len(slides), timestamp, presentation_id),
+            )
+
+    def restore_slide_snapshot(self, slide_id: str, snapshot: dict[str, Any]) -> None:
+        timestamp = _now()
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE slides SET layout = ?, title = ?, subtitle = ?, body = ?, notes = ?,"
+                " language = ?, direction = ?, source_kind = ?, source_id = ?, updated_at = ?"
+                " WHERE id = ?",
+                (
+                    snapshot["layout"],
+                    snapshot.get("title", ""),
+                    snapshot.get("subtitle", ""),
+                    _dumps(snapshot.get("body", {})),
+                    snapshot.get("notes", ""),
+                    snapshot.get("language", "en"),
+                    snapshot.get("direction", "ltr"),
+                    snapshot.get("source_kind", "manual"),
+                    snapshot.get("source_id"),
+                    timestamp,
+                    slide_id,
+                ),
+            )
+            conn.execute("DELETE FROM slide_elements WHERE slide_id = ?", (slide_id,))
+            for element in snapshot.get("elements", []):
+                conn.execute(
+                    "INSERT INTO slide_elements (id, slide_id, kind, x, y, w, h, z_index,"
+                    " payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        element.get("id") or _new_id(),
+                        slide_id,
+                        element["kind"],
+                        element["x"],
+                        element["y"],
+                        element["w"],
+                        element["h"],
+                        element.get("z_index", 0),
+                        _dumps(element.get("payload", {})),
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+
     def create_slide(self, presentation_id: str, position: int, data: dict[str, Any]) -> Slide:
         slide_id = _new_id()
         timestamp = _now()

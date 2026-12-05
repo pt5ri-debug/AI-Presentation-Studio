@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "presentation_id": {
+      "type": "string"
+    },
+    "slide_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "action": {
+      "type": "string"
+    },
+    "actor": {
+      "default": "user",
+      "type": "string"
+    },
+    "summary": {
+      "default": "",
+      "type": "string"
+    },
+    "undone": {
+      "default": false,
+      "type": "boolean"
+    },
+    "redoable": {
+      "default": true,
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "presentation_id",
+    "action",
+    "created_at"
+  ],
+  "type": "object",
+  "title": "PresentationEditEvent",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-edit-event.schema.json"
+}

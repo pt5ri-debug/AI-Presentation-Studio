@@ -40,6 +40,9 @@ class PresentationStorage:
     def export_file(self, project_id: str, presentation_id: str, stored_name: str) -> Path:
         return self.exports_dir(project_id, presentation_id) / safe_filename(stored_name)
 
+    def quality_file(self, project_id: str, presentation_id: str, stored_name: str) -> Path:
+        return self.exports_dir(project_id, presentation_id) / safe_filename(stored_name)
+
     def write_export(
         self, project_id: str, presentation_id: str, stored_name: str, payload: bytes
     ) -> Path:

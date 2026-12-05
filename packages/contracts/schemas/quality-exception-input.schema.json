@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "finding_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "justification": {
+      "maxLength": 4000,
+      "minLength": 3,
+      "type": "string"
+    }
+  },
+  "required": [
+    "finding_id",
+    "justification"
+  ],
+  "type": "object",
+  "title": "QualityExceptionInput",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-exception-input.schema.json"
+}

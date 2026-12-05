@@ -181,3 +181,24 @@ scripts        dev orchestrator
   to `api/client.ts`; contract types come from `npm run contracts:generate`.
 * **Renderer tests** extend `tests/helpers/fakeContent.ts` and the shared fake
   API; keep the fake's status codes and 404 semantics aligned with FastAPI.
+
+## Quality assurance conventions (Phase 6)
+
+* **Reviews are immutable.** A quality run snapshots the presentation version
+  and the checks that produced it. Never edit a completed run; re-run instead.
+* **Findings are stable.** A finding is keyed by presentation + fingerprint, so
+  repeated reviews update the same row and keep its resolution history. Edits
+  mark affected findings stale instead of deleting them.
+* **Approval is server-side.** Readiness, blocking severities, exception
+  justification and edit invalidation live in `QualityService`. The renderer
+  may explain a decision but must not bypass these checks.
+* **Reports use the stored run.** Generate PDFs from a specific review run and
+  keep the report record; download through the authenticated quality route.
+* **Export does not edit.** PPTX/PDF export updates presentation status and job
+  records, but never bumps the version or invalidates a completed review.
+* **Edit history.** Slide updates record before/after snapshots and support
+  undo/redo. Autosave and manual saves use the same path; do not write slides
+  directly from the renderer.
+* **Routes and UI.** Phase 6 endpoints live under `/api/v1/quality/*`; the
+  renderer workspace is `components/quality/QualityView.tsx`, with the visual
+  slide preview in `components/presentation/SlidePreview.tsx`.

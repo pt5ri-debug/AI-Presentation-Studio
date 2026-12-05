@@ -13,6 +13,7 @@ import { PlannerView } from "./components/planner/PlannerView";
 import { AIStudioView } from "./components/ai/AIStudioView";
 import { ContentView } from "./components/content/ContentView";
 import { PresentationView } from "./components/presentation/PresentationView";
+import { QualityView } from "./components/quality/QualityView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { Button } from "./components/ui/Button";
 import { Toast, type ToastMessage, type ToastTone } from "./components/ui/Toast";
@@ -54,6 +55,7 @@ const VIEW_TITLE_KEY: Record<View, string> = {
   planner: "plannerTitle",
   content: "contentTitle",
   presentations: "presentationsTitle",
+  quality: "qualityTitle",
   ai: "aiTitle",
   settings: "settingsTitle",
 };
@@ -64,6 +66,7 @@ const VIEW_SUBTITLE_KEY: Record<View, string> = {
   planner: "plannerSubtitle",
   content: "contentSubtitle",
   presentations: "presentationsSubtitle",
+  quality: "qualitySubtitle",
   ai: "aiSubtitle",
   settings: "settingsSubtitle",
 };
@@ -328,6 +331,15 @@ export function App({
 
           {view === "presentations" ? (
             <PresentationView
+              client={client}
+              locale={locale}
+              onNotify={notify}
+              projectId={plannerProjectId ?? undefined}
+            />
+          ) : null}
+
+          {view === "quality" ? (
+            <QualityView
               client={client}
               locale={locale}
               onNotify={notify}

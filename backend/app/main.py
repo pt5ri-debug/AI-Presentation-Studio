@@ -32,6 +32,7 @@ from app.domain.repositories.projects import ProjectRepository
 from app.services.ai import AIService
 from app.services.content import build_content_service, build_plan_service
 from app.services.presentations import build_presentation_service
+from app.services.quality import build_quality_service
 
 REQUEST_ID_HEADER = "x-request-id"
 
@@ -130,6 +131,14 @@ def create_app(
 
     app.state.presentations = build_presentation_service(
         database,
+        content,
+        build_plan_service(database),
+        ProjectRepository(database),
+        settings.resolved_data_dir,
+    )
+    app.state.quality = build_quality_service(
+        database,
+        app.state.presentations,
         content,
         build_plan_service(database),
         ProjectRepository(database),

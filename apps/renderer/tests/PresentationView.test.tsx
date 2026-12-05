@@ -134,6 +134,7 @@ describe("PresentationView", () => {
     expect(screen.getAllByText("Demo deck").length).toBeGreaterThan(0);
     expect(screen.getByText("Concepts")).toBeTruthy();
     expect(screen.getByText(/v3/)).toBeTruthy();
+    expect(screen.getByTestId("slide-preview")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Plan slides" }));
 

@@ -9,6 +9,7 @@ import {
   SlidesIcon,
   ProjectsIcon,
   SettingsIcon,
+  ShieldIcon,
   SparkIcon,
 } from "../ui/Icons";
 
@@ -18,6 +19,7 @@ export type View =
   | "planner"
   | "content"
   | "presentations"
+  | "quality"
   | "ai"
   | "settings";
 
@@ -37,6 +39,7 @@ export function Sidebar({ locale, view, status, appVersion, onNavigate }: Sideba
     { id: "planner", label: t("navPlanner"), icon: <CalendarIcon /> },
     { id: "content", label: t("navContent"), icon: <ContentIcon /> },
     { id: "presentations", label: t("navPresentations"), icon: <SlidesIcon /> },
+    { id: "quality", label: t("navQuality"), icon: <ShieldIcon /> },
     { id: "ai", label: t("navAI"), icon: <SparkIcon /> },
     { id: "settings", label: t("navSettings"), icon: <SettingsIcon /> },
   ];

@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "project_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "source_term": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "preferred_term": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ],
+      "type": "string"
+    },
+    "case_sensitive": {
+      "default": false,
+      "type": "boolean"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "active": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "project_id",
+    "source_term",
+    "preferred_term"
+  ],
+  "type": "object",
+  "title": "GlossaryEntryCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/glossary-entry-create.schema.json"
+}

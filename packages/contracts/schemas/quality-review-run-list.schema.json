@@ -1,0 +1,166 @@
+{
+  "$defs": {
+    "QualityReviewRun": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "presentation_id": {
+          "type": "string"
+        },
+        "version": {
+          "default": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "enum": [
+            "full",
+            "slide",
+            "element"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "enum": [
+              "content",
+              "language",
+              "visual",
+              "data",
+              "notes",
+              "references",
+              "direction",
+              "integrity"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slide_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "element_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "requested_by": {
+          "default": "user",
+          "type": "string"
+        },
+        "ai_requested": {
+          "default": false,
+          "type": "boolean"
+        },
+        "ai_used": {
+          "default": false,
+          "type": "boolean"
+        },
+        "checks_total": {
+          "default": 0,
+          "type": "integer"
+        },
+        "checks_passed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "checks_failed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "critical_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "major_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "minor_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "suggestion_count": {
+          "default": 0,
+          "type": "integer"
+        },
+        "error": {
+          "default": "",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "presentation_id",
+        "scope",
+        "status",
+        "created_at"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/QualityReviewRun"
+      },
+      "type": "array"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total"
+  ],
+  "type": "object",
+  "title": "QualityReviewRunList",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-review-run-list.schema.json"
+}

@@ -1,0 +1,58 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "scope": {
+      "default": "full",
+      "enum": [
+        "full",
+        "slide",
+        "element"
+      ],
+      "type": "string"
+    },
+    "slide_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "element_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "categories": {
+      "items": {
+        "enum": [
+          "content",
+          "language",
+          "visual",
+          "data",
+          "notes",
+          "references",
+          "direction",
+          "integrity"
+        ],
+        "type": "string"
+      },
+      "maxItems": 8,
+      "type": "array"
+    },
+    "include_ai": {
+      "default": false,
+      "type": "boolean"
+    },
+    "actor": {
+      "default": "user",
+      "maxLength": 120,
+      "type": "string"
+    }
+  },
+  "type": "object",
+  "title": "QualityReviewRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/quality-review-request.schema.json"
+}

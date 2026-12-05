@@ -1,0 +1,194 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "presentation_id": {
+      "type": "string"
+    },
+    "slide_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "element_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "code": {
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "content",
+        "language",
+        "visual",
+        "data",
+        "notes",
+        "references",
+        "direction",
+        "integrity"
+      ],
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "CRITICAL",
+        "MAJOR",
+        "MINOR",
+        "SUGGESTION"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "type": "string"
+    },
+    "recommendation": {
+      "default": "",
+      "type": "string"
+    },
+    "detection_method": {
+      "default": "deterministic",
+      "enum": [
+        "deterministic",
+        "ai_assisted",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "confidence": {
+      "default": "verified",
+      "enum": [
+        "verified",
+        "probable",
+        "suggestion"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "default": "OPEN",
+      "enum": [
+        "OPEN",
+        "IN_PROGRESS",
+        "RESOLVED",
+        "REJECTED",
+        "ACCEPTED_WITH_JUSTIFICATION"
+      ],
+      "type": "string"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "source": {
+      "default": "deterministic",
+      "enum": [
+        "deterministic",
+        "ai_assisted"
+      ],
+      "type": "string"
+    },
+    "first_seen_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "last_seen_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "stale": {
+      "default": false,
+      "type": "boolean"
+    },
+    "stale_since": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reviewer": {
+      "default": "",
+      "type": "string"
+    },
+    "resolution_note": {
+      "default": "",
+      "type": "string"
+    },
+    "resolved_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "presentation_id",
+    "code",
+    "category",
+    "severity",
+    "title",
+    "fingerprint",
+    "created_at",
+    "updated_at"
+  ],
+  "type": "object",
+  "title": "PresentationQualityFinding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-presentation-studio.local/schemas/presentation-quality-finding.schema.json"
+}
