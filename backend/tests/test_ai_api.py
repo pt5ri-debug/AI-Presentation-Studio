@@ -5,23 +5,10 @@ from __future__ import annotations
 import time
 
 from fastapi.testclient import TestClient
-from tests.support.ai_stub import (
-    StubResponse,
-    StubServer,
-    ollama_chat,
-    ollama_tags,
-    openai_chat,
-)
+from tests.support.ai_stub import StubServer, openai_chat
+from tests.support.llama_stub import NativeLlama, configure_native_api, local_provider_id
 
 API_KEY = "sk-test-endpoint-key-999"
-
-
-def _point_local_at_stub(api: TestClient, stub: StubServer) -> None:
-    response = api.put(
-        "/api/v1/ai/providers/ollama-local",
-        json={"base_url": stub.base_url, "default_model": "llama3.1:8b", "max_retries": 0},
-    )
-    assert response.status_code == 200, response.text
 
 
 def _wait_for_task(api: TestClient, task_id: str, timeout: float = 15.0) -> dict:
@@ -48,17 +35,17 @@ def test_default_local_provider_exists(api: TestClient) -> None:
 
     assert response.status_code == 200
     providers = response.json()["items"]
-    local = next(item for item in providers if item["kind"] == "ollama")
-    assert local["id"] == "ollama-local"
-    assert local["base_url"] == "http://127.0.0.1:11434"
+    local = next(item for item in providers if item["kind"] == "llama_cpp")
+    assert local["id"] == "llama-cpp-local"
+    assert local["base_url"] is None
     assert local["has_credential"] is False
 
 
-def test_provider_crud_and_connection_test(api: TestClient, stub_server: StubServer) -> None:
-    stub_server.add("GET", "/api/tags", body=ollama_tags("llama3.1:8b", "qwen2.5:7b"))
-    _point_local_at_stub(api, stub_server)
+def test_provider_crud_and_connection_test(api: TestClient, native_llama: NativeLlama) -> None:
+    native_llama.add_model("qwen2.5-7b.Q4_K_M.gguf")
+    provider_id = configure_native_api(api, native_llama)
 
-    tested = api.post("/api/v1/ai/providers/ollama-local/test")
+    tested = api.post(f"/api/v1/ai/providers/{provider_id}/test")
 
     assert tested.status_code == 200
     body = tested.json()
@@ -66,39 +53,38 @@ def test_provider_crud_and_connection_test(api: TestClient, stub_server: StubSer
     assert body["model_count"] == 2
 
     models = api.get("/api/v1/ai/models").json()["items"]
-    assert {model["name"] for model in models} == {"llama3.1:8b", "qwen2.5:7b"}
+    assert {model["name"] for model in models} == {"test-model.gguf", "qwen2.5-7b.Q4_K_M.gguf"}
     assert models[0]["source"] == "discovered"
+    assert models[0]["quantization"] == "Q4_K_M"
 
 
-def test_ollama_status_and_refresh(api: TestClient, stub_server: StubServer) -> None:
-    _point_local_at_stub(api, stub_server)
-    stub_server.add("GET", "/api/tags", body=ollama_tags("llama3.1:8b"))
-    stub_server.add("GET", "/api/version", body={"version": "0.5.4"})
+def test_local_status_and_refresh(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
 
-    status = api.get("/api/v1/ai/local/ollama/status")
+    status = api.get("/api/v1/ai/local/status")
 
     assert status.status_code == 200
-    assert status.json()["reachable"] is True
-    assert status.json()["version"] == "0.5.4"
-    assert status.json()["models"] == ["llama3.1:8b"]
+    body = status.json()
+    assert body["engine_available"] is True
+    assert body["models_dir"] == str(native_llama.models_dir)
+    assert body["models"] == ["test-model.gguf"]
+    assert body["selected_model"] == "test-model.gguf"
 
-    stub_server.add("GET", "/api/tags", body=ollama_tags("llama3.1:8b", "mistral:7b"))
-    refreshed = api.post("/api/v1/ai/local/ollama/refresh")
+    native_llama.add_model("mistral-7b.gguf")
+    refreshed = api.post("/api/v1/ai/local/refresh")
 
     assert refreshed.status_code == 200
     assert [model["name"] for model in refreshed.json()["items"]] == [
-        "llama3.1:8b",
-        "mistral:7b",
+        "mistral-7b.gguf",
+        "test-model.gguf",
     ]
 
 
-def test_ollama_status_reports_unreachable_service(api: TestClient) -> None:
-    api.put("/api/v1/ai/providers/ollama-local", json={"base_url": "http://127.0.0.1:1"})
-
-    status = api.get("/api/v1/ai/local/ollama/status")
+def test_local_status_reports_missing_models_folder(api: TestClient) -> None:
+    status = api.get("/api/v1/ai/local/status")
 
     assert status.status_code == 200
-    assert status.json()["reachable"] is False
+    assert status.json()["models_dir"] is None
     assert status.json()["message"]
 
 
@@ -223,9 +209,9 @@ def test_invalid_prompt_update_is_rejected(api: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_local_task_runs_end_to_end(api: TestClient, stub_server: StubServer) -> None:
-    _point_local_at_stub(api, stub_server)
-    stub_server.add("POST", "/api/chat", body=ollama_chat("Variables are named slots."))
+def test_local_task_runs_end_to_end(api: TestClient, native_llama: NativeLlama) -> None:
+    provider_id = configure_native_api(api, native_llama)
+    native_llama.respond("Variables are named slots.")
 
     created = api.post(
         "/api/v1/ai/tasks",
@@ -237,7 +223,7 @@ def test_local_task_runs_end_to_end(api: TestClient, stub_server: StubServer) ->
 
     assert finished["status"] == "completed"
     assert finished["result_text"] == "Variables are named slots."
-    assert finished["provider_id"] == "ollama-local"
+    assert finished["provider_id"] == provider_id
     assert finished["runs"][0]["status"] == "completed"
 
     usage = api.get("/api/v1/ai/usage").json()
@@ -245,9 +231,9 @@ def test_local_task_runs_end_to_end(api: TestClient, stub_server: StubServer) ->
     assert usage["items"][0]["usage_source"] == "measured"
 
 
-def test_task_uses_template_and_records_version(api: TestClient, stub_server: StubServer) -> None:
-    _point_local_at_stub(api, stub_server)
-    stub_server.add("POST", "/api/chat", body=ollama_chat("اهداف تعليمية"))
+def test_task_uses_template_and_records_version(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
+    native_llama.respond("اهداف تعليمية")
 
     created = api.post(
         "/api/v1/ai/tasks",
@@ -263,7 +249,7 @@ def test_task_uses_template_and_records_version(api: TestClient, stub_server: St
 
     assert finished["status"] == "completed"
     assert finished["prompt_version"] == 1
-    sent = stub_server.requests[-1].body
+    sent = native_llama.requests[-1]
     assert "الشبكات" in sent["messages"][-1]["content"]
     assert "أجب بالعربية" in sent["messages"][0]["content"]
 
@@ -344,13 +330,13 @@ def test_task_preview(api: TestClient) -> None:
     )
 
     assert preview.status_code == 200
-    assert preview.json()["provider_id"] == "ollama-local"
+    assert preview.json()["provider_id"] == local_provider_id(api)
     assert preview.json()["requires_consent"] is False
 
 
-def test_task_listing_and_cancellation(api: TestClient, stub_server: StubServer) -> None:
-    _point_local_at_stub(api, stub_server)
-    stub_server.add("POST", "/api/chat", response=StubResponse(delay=3.0, body=ollama_chat("slow")))
+def test_task_listing_and_cancellation(api: TestClient, native_llama: NativeLlama) -> None:
+    configure_native_api(api, native_llama)
+    native_llama.respond("slow", delay=3.0)
 
     created = api.post(
         "/api/v1/ai/tasks",

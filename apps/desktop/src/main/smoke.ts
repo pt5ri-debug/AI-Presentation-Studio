@@ -105,7 +105,8 @@ const RENDERER_SCRIPT = `(async () => {
   return {
     bridge:
       typeof window.aps.getRuntimeConfig === "function" &&
-      typeof window.aps.chooseProjectDirectory === "function",
+      typeof window.aps.chooseProjectDirectory === "function" &&
+      typeof window.aps.chooseModelsDirectory === "function",
     title: document.title,
     dir: document.documentElement.dir,
     heading: await waitForHeading(5000),

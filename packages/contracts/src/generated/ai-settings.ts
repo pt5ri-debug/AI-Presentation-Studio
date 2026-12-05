@@ -13,5 +13,9 @@ export interface AISettings {
   max_context_chars: number;
   request_timeout_seconds: number;
   locale: 'en' | 'ar';
+  local_models_dir?: string | null;
+  local_context_window: number;
+  local_gpu_layers: number;
+  local_threads: number;
   updated_at: string;
 }

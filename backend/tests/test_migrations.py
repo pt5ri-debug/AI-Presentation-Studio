@@ -38,7 +38,7 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
     db = Database(tmp_path / "studio.db")
     applied = db.initialize()
 
-    assert applied == ["0001", "0002", "0003", "0004", "0005", "0006", "0007"]
+    assert applied == ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008"]
     assert db.schema_versions() == [
         "0001",
         "0002",
@@ -47,6 +47,7 @@ def test_initialize_creates_schema_and_records_version(tmp_path: Path) -> None:
         "0005",
         "0006",
         "0007",
+        "0008",
     ]
     assert db.health()
 
@@ -123,6 +124,7 @@ def test_migration_0002_upgrades_phase0_rows(tmp_path: Path) -> None:
         "0005",
         "0006",
         "0007",
+        "0008",
     ]
     with upgraded.connection() as conn:
         row = dict(conn.execute("SELECT * FROM projects").fetchone())
@@ -149,6 +151,7 @@ def test_initialize_is_idempotent(tmp_path: Path) -> None:
         "0005",
         "0006",
         "0007",
+        "0008",
     ]
 
 
@@ -223,5 +226,60 @@ def test_apply_migrations_requires_connection(tmp_path: Path) -> None:
             "0005",
             "0006",
             "0007",
+            "0008",
         ]
         conn.execute("COMMIT")
+
+
+def test_migration_0008_replaces_ollama_without_losing_children(tmp_path: Path) -> None:
+    """The provider table rebuild keeps routing rules and preferences intact."""
+    migrations_dir = tmp_path / "migrations"
+    migrations_dir.mkdir()
+    for migration in discover_migrations():
+        if migration.version <= "0007":
+            (migrations_dir / migration.path.name).write_text(migration.sql, encoding="utf-8")
+
+    db = Database(tmp_path / "studio.db", migrations_dir=migrations_dir)
+    db.initialize()
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO ai_providers (id, kind, label, base_url, default_model,"
+            " timeout_seconds, max_retries, enabled, has_credential, last_status,"
+            " created_at, updated_at)"
+            " VALUES ('ollama-local', 'ollama', 'Ollama (local)',"
+            " 'http://127.0.0.1:11434', 'llama3.1:8b', 120, 2, 1, 0, 'ready',"
+            " '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00')"
+        )
+        conn.execute(
+            "INSERT INTO ai_models (id, provider_id, name, discovered_at)"
+            " VALUES ('m1', 'ollama-local', 'llama3.1:8b', '2026-01-01T00:00:00+00:00')"
+        )
+        conn.execute(
+            "INSERT INTO ai_routing_rules (id, task, mode, provider_id, priority,"
+            " allow_fallback, enabled, updated_at)"
+            " VALUES ('r1', 'content', 'local_only', 'ollama-local', 0, 0, 1,"
+            " '2026-01-01T00:00:00+00:00')"
+        )
+        conn.execute(
+            "UPDATE ai_user_preferences SET default_provider_id = 'ollama-local' WHERE id = 1"
+        )
+
+    upgraded = Database(tmp_path / "studio.db")
+    assert upgraded.initialize() == ["0008"]
+
+    with upgraded.connection() as conn:
+        provider = dict(conn.execute("SELECT * FROM ai_providers").fetchone())
+        rule = dict(conn.execute("SELECT * FROM ai_routing_rules").fetchone())
+        prefs = dict(conn.execute("SELECT * FROM ai_user_preferences").fetchone())
+        models = conn.execute("SELECT * FROM ai_models").fetchall()
+        violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+
+    assert provider["kind"] == "llama_cpp"
+    assert provider["label"] == "GGUF models (llama.cpp)"
+    assert provider["base_url"] is None
+    assert provider["default_model"] is None
+    assert rule["provider_id"] == "ollama-local"
+    assert prefs["default_provider_id"] == "ollama-local"
+    assert prefs["local_context_window"] == 8192
+    assert models == []
+    assert violations == []

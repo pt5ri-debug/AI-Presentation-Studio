@@ -20,14 +20,14 @@ Packaging and release arrive in Phase 7 — see [ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | Install (`npm ci` + `npm run backend:install`) | verified on Linux and Windows, clean clone |
 | Typecheck / build / lint | verified on Linux and Windows |
-| Tests | 335 backend, 37 desktop, 58 renderer, 2 contracts, 13 scripts |
+| Tests | 348 backend, 38 desktop, 63 renderer, 2 contracts, 13 scripts |
 | Desktop smoke (Electron ↔ Python handshake) | green in CI (Ubuntu) |
 | Full window smoke (window, preload bridge, RTL, API auth) | green in CI (`xvfb-run`, Ubuntu) |
 | Project management UI | create, edit, rename, duplicate, open, delete, search, sort |
 | Training planner | days, sessions, topic tree, objectives, time allocation, validation, approval |
 | Content engine | packages from approved plans, topic content, activities, assessment questions, trainer guides, references, quality and review |
 | Presentation engine | 28 layouts, ten themes, program/day/session/topic scopes, diagrams, charts, tables, images, slide editing, versions, PPTX + PDF export |
-| AI engine | Ollama + OpenAI-compatible providers, routing with fallbacks, job queue, consent gate, keyring secrets, usage report |
+| AI engine | Native GGUF models through llama.cpp + OpenAI-compatible providers, routing with fallbacks, job queue, consent gate, keyring secrets, usage report |
 | Themes | light, dark, follow system (persisted) |
 | CI | `.github/workflows/ci.yml`, six jobs, all green |
 | Windows GUI runtime | **not yet verified** — see [TEST_PLAN.md](docs/TEST_PLAN.md#windows-verification) |
@@ -43,7 +43,7 @@ without it.
 Electron main process ──spawns──> Python FastAPI backend (127.0.0.1, random port)
         │                                   │
         │ IPC: runtime config only          ├── SQLite (local project store)
-        ▼                                   ├── AI orchestration (Ollama / cloud)
+        ▼                                   ├── AI orchestration (llama.cpp / cloud)
 React renderer (sandboxed) ──HTTP+token─────┘
 ```
 
@@ -70,7 +70,7 @@ Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [SRS.md](docs/SRS.md) ·
 | Training planner | Six tabs: overview, daily planner, topic builder, objectives, time allocation, validation. Days with working hours, sessions with types, unlimited-depth topic tree, Bloom-tagged objectives, revision history, approval gate |
 | Content engine | Create a package from an approved plan, edit topic content, add activities, assessment questions, trainer guides and references, run quality checks, review and approve |
 | Presentation engine | Create a deck from a content package, plan or generate slides, edit titles, bullets and notes, reorder or duplicate slides, upload images, save and restore versions, export PPTX and PDF |
-| AI engine | Local Ollama status and model list, provider list with connection test, add a cloud provider (key stored in the OS keyring), execution mode (local only / hybrid / cloud only / manual), cloud consent records with revoke, usage summary, recent tasks |
+| AI engine | Native GGUF folder picker and model list, in-app model selection, engine settings (context window, GPU layers, threads), provider list with connection test, add a cloud provider (key stored in the OS keyring), execution mode (local only / hybrid / cloud only / manual), cloud consent records with revoke, usage summary, recent tasks |
 | Settings | Light/dark/system theme, interface language (English/Arabic), backend address, platform, database schema, version |
 | Everywhere | English LTR and Arabic RTL, keyboard-operable dialogs, offline banner, toasts |
 
@@ -162,7 +162,7 @@ npm run smoke:api        # Electron main process <-> Python backend handshake
 npm run smoke:desktop    # full window + preload bridge + API calls (needs a display)
 ```
 
-Current results: 250 backend tests, 37 desktop tests, 52 renderer tests,
+Current results: 348 backend tests, 38 desktop tests, 63 renderer tests,
 2 contract tests, 13 dev-script tests, plus the two smoke runs. See
 [TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -186,9 +186,30 @@ the committed types drift from the schemas.
 
 ## AI engine
 
-The default engine is Ollama on the same machine. Install Ollama, pull a model
-(for example `ollama pull llama3.1:8b`), then open **AI engine** in the app and
-press **Check Ollama**.
+The default engine runs GGUF files in-process through
+[`llama-cpp-python`](https://github.com/abetlen/llama-cpp-python). No separate
+Ollama service is needed.
+
+1. Install the optional native runtime on Windows:
+
+   ```powershell
+   npm run backend:install
+   npm run backend:install-llama
+   ```
+
+   The script downloads the official Windows CPU wheel from the
+   `llama-cpp-python` release page. For CUDA, build from source with
+   `CMAKE_ARGS="-DGGML_CUDA=on"` and `FORCE_CMAKE=1`. The package is optional:
+   without it the backend still starts and the AI screen explains that the
+   engine is missing.
+
+2. Put one or more `.gguf` files in a folder, for example `C:\Models\GGUF`.
+3. Open **AI engine**, choose **Choose models folder**, then press **Scan models**.
+4. Pick the model in **Selected model**. Context window, GPU layers and CPU
+   threads are saved next to the model choice.
+
+Model paths are confined to the selected folder. The backend rejects `..`
+segments and symlinks that escape it.
 
 * **Execution mode** — `local only` (default) never leaves the machine;
   `hybrid` allows a cloud fallback; `cloud only` skips local models; `manual`

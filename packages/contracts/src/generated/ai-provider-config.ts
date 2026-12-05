@@ -4,7 +4,7 @@
  * Do not edit by hand.
  */
 
-export type ProviderKind = 'ollama' | 'openai' | 'anthropic' | 'azure_openai' | 'custom';
+export type ProviderKind = 'llama_cpp' | 'openai' | 'anthropic' | 'azure_openai' | 'custom';
 
 /**
  * Persisted provider configuration. Secrets live in the OS keychain only.

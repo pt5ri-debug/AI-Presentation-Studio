@@ -57,7 +57,7 @@ def test_json_formatter_redacts_sensitive_extras() -> None:
         args=(),
         exc_info=None,
     )
-    record.provider = "ollama"
+    record.provider = "llama_cpp"
     payload = json.loads(JsonFormatter().format(record))
     assert "token" not in payload
 

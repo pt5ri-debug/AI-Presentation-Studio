@@ -26,20 +26,20 @@ export interface FakeAIState {
   consent: Array<Record<string, unknown>>;
   models: Array<Record<string, unknown>>;
   tasks: Array<Record<string, unknown>>;
-  ollamaReachable: boolean;
+  localEngineAvailable: boolean;
 }
 
 function createAIState(): FakeAIState {
   return {
     providers: [
       {
-        id: "ollama-local",
-        kind: "ollama",
-        label: "Ollama (local)",
-        base_url: "http://127.0.0.1:11434",
-        default_model: "llama3.1:8b",
-        timeout_seconds: 120,
-        max_retries: 2,
+        id: "llama-cpp-local",
+        kind: "llama_cpp",
+        label: "GGUF models (llama.cpp)",
+        base_url: null,
+        default_model: "qwen2.5-7b.gguf",
+        timeout_seconds: 600,
+        max_retries: 0,
         enabled: true,
         has_credential: false,
         last_status: null,
@@ -51,24 +51,39 @@ function createAIState(): FakeAIState {
     ],
     settings: {
       mode: "local_only",
-      default_provider_id: "ollama-local",
+      default_provider_id: "llama-cpp-local",
       fallback_provider_id: null,
       allow_cloud_fallback: false,
       local_only_locked: false,
       max_context_chars: 24000,
-      request_timeout_seconds: 120,
+      request_timeout_seconds: 600,
       locale: "en",
+      local_models_dir: "C:/Models/GGUF",
+      local_context_window: 8192,
+      local_gpu_layers: 0,
+      local_threads: 0,
       updated_at: now(),
     },
     consent: [],
-    models: [{ name: "llama3.1:8b", capabilities: ["chat", "streaming"], source: "discovered" }],
+    models: [
+      {
+        id: "model-1",
+        provider_id: "llama-cpp-local",
+        name: "qwen2.5-7b.gguf",
+        quantization: "Q4_K_M",
+        size_bytes: 4_600_000_000,
+        capabilities: ["chat", "json", "streaming"],
+        source: "discovered",
+        discovered_at: now(),
+      },
+    ],
     tasks: [
       {
         id: "task-1",
         task: "content",
         mode: "local_only",
-        provider_id: "ollama-local",
-        model: "llama3.1:8b",
+        provider_id: "llama-cpp-local",
+        model: "qwen2.5-7b.gguf",
         status: "completed",
         request_text: "Explain loops",
         result_text: "Loops repeat work.",
@@ -80,7 +95,7 @@ function createAIState(): FakeAIState {
         runs: [],
       },
     ],
-    ollamaReachable: true,
+    localEngineAvailable: true,
   };
 }
 
@@ -133,32 +148,36 @@ function handleAIRoute(
   if (path === "/api/v1/ai/models" && method === "GET") {
     return { status: 200, payload: { items: ai.models } };
   }
-  if (path === "/api/v1/ai/local/ollama/status" && method === "GET") {
+  if (path === "/api/v1/ai/local/status" && method === "GET") {
+    const local = ai.providers.find((item) => item.kind === "llama_cpp");
     return {
       status: 200,
-      payload: ai.ollamaReachable
-        ? {
-            base_url: "http://127.0.0.1:11434",
-            reachable: true,
-            version: "0.5.4",
-            model_count: ai.models.length,
-            models: ai.models.map((model) => model.name),
-            latency_ms: 12,
-            message: null,
-          }
-        : {
-            base_url: "http://127.0.0.1:11434",
-            reachable: false,
-            version: null,
-            model_count: 0,
-            models: [],
-            latency_ms: null,
-            message: "Ollama is not reachable.",
-          },
+      payload: {
+        engine: "llama_cpp",
+        engine_available: ai.localEngineAvailable,
+        models_dir: ai.settings.local_models_dir,
+        model_count: ai.models.length,
+        models: ai.models.map((model) => model.name),
+        selected_model: local?.default_model ?? null,
+        loaded_models: [],
+        context_window: ai.settings.local_context_window,
+        gpu_layers: ai.settings.local_gpu_layers,
+        threads: ai.settings.local_threads,
+        message: ai.localEngineAvailable ? null : "llama-cpp-python is not installed.",
+      },
     };
   }
-  if (path === "/api/v1/ai/local/ollama/refresh" && method === "POST") {
+  if (path === "/api/v1/ai/local/refresh" && method === "POST") {
     return { status: 200, payload: { items: ai.models } };
+  }
+  const providerMatch = path.match(/^\/api\/v1\/ai\/providers\/([^/]+)$/);
+  if (providerMatch && method === "PUT") {
+    const index = ai.providers.findIndex((item) => item.id === providerMatch[1]);
+    if (index === -1) {
+      return { status: 404, payload: { error: { code: "not_found", message: "missing" } } };
+    }
+    ai.providers[index] = { ...ai.providers[index], ...json(), updated_at: now() };
+    return { status: 200, payload: ai.providers[index] };
   }
   if (path === "/api/v1/ai/settings" && method === "GET") {
     return { status: 200, payload: ai.settings };

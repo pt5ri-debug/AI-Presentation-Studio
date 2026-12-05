@@ -9,6 +9,8 @@ interface DesktopBridge {
   getRuntimeConfig(): Promise<RuntimeConfig>;
   /** Native folder picker. Returns null when the user cancels. */
   chooseProjectDirectory(): Promise<string | null>;
+  /** Native folder picker for the local GGUF catalogue. */
+  chooseModelsDirectory(): Promise<string | null>;
 }
 
 declare global {
@@ -47,4 +49,12 @@ export async function chooseProjectDirectory(): Promise<string | null> {
     return null;
   }
   return window.aps.chooseProjectDirectory();
+}
+
+/** Ask the desktop shell for the folder that holds local GGUF models. */
+export async function chooseModelsDirectory(): Promise<string | null> {
+  if (!window.aps?.chooseModelsDirectory) {
+    return null;
+  }
+  return window.aps.chooseModelsDirectory();
 }

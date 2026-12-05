@@ -123,11 +123,17 @@ Migration `0004_ai_intelligence.sql` adds ten tables:
 | `ai_prompt_templates` | task + locale template header | `UNIQUE(key, locale)`, `active_version` |
 | `ai_prompt_versions` | immutable prompt bodies | `UNIQUE(template_id, version)`, `response_schema` JSON |
 | `ai_routing_rules` | task → provider preference | one row per task, `providers` JSON list |
-| `ai_user_preferences` | singleton settings row | `mode` CHECK, `local_only_locked`, `allow_cloud_fallback` |
+| `ai_user_preferences` | singleton settings row | `mode` CHECK, `local_only_locked`, `allow_cloud_fallback`, `local_models_dir`, `local_context_window`, `local_gpu_layers`, `local_threads` |
 | `ai_consent_records` | revocable cloud consent | `granted`, `revoked_at`, `expires_at`, scope CHECK |
 | `ai_tasks` | one generation request | `status` CHECK, `attempts`/`max_attempts`, `result_json` |
 | `ai_task_runs` | every attempt | `UNIQUE(task_id, attempt)`, `error_category`, `latency_ms` |
 | `ai_usage_records` | token and cost accounting | `usage_source` (`measured`/`estimated`/`unavailable`), `cost_source` |
+
+Migration `0008_native_gguf.sql` rebuilds `ai_providers` so its `kind` CHECK
+accepts `llama_cpp` instead of `ollama`, and adds the local engine settings to
+`ai_user_preferences`. The rebuild keeps consent and routing references: SQLite
+foreign keys are switched off for the table swap, child rows are copied
+unchanged, and `PRAGMA foreign_key_check` is part of the migration test.
 
 Rules:
 

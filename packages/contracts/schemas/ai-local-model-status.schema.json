@@ -1,13 +1,16 @@
 {
   "additionalProperties": false,
+  "description": "State of the in-process llama.cpp engine and its GGUF catalogue.",
   "properties": {
-    "base_url": {
+    "engine": {
+      "const": "llama_cpp",
+      "default": "llama_cpp",
       "type": "string"
     },
-    "reachable": {
+    "engine_available": {
       "type": "boolean"
     },
-    "version": {
+    "models_dir": {
       "anyOf": [
         {
           "type": "string"
@@ -28,16 +31,31 @@
       },
       "type": "array"
     },
-    "latency_ms": {
+    "selected_model": {
       "anyOf": [
         {
-          "type": "integer"
+          "type": "string"
         },
         {
           "type": "null"
         }
       ],
       "default": null
+    },
+    "loaded_models": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "context_window": {
+      "type": "integer"
+    },
+    "gpu_layers": {
+      "type": "integer"
+    },
+    "threads": {
+      "type": "integer"
     },
     "message": {
       "anyOf": [
@@ -52,11 +70,13 @@
     }
   },
   "required": [
-    "base_url",
-    "reachable"
+    "engine_available",
+    "context_window",
+    "gpu_layers",
+    "threads"
   ],
   "type": "object",
-  "title": "OllamaStatus",
+  "title": "LocalModelStatus",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ai-presentation-studio.local/schemas/ai-ollama-status.schema.json"
+  "$id": "https://ai-presentation-studio.local/schemas/ai-local-model-status.schema.json"
 }

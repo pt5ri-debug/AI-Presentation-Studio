@@ -44,7 +44,7 @@ integration, live presentation delivery.
 | FR-14 | Slide preview and editing before export. | 6 | Planned |
 | FR-15 | Content and design QA: overflow, overlap, missing assets, contrast, RTL/LTR correctness. | 6 | Planned |
 | FR-16 | Local project storage (SQLite + project assets) with migrations and backup/restore. | 0–2 | Partly (schema v2 + projects; assets and backup in Phase 2) |
-| FR-17 | Hybrid AI provider management: local Ollama plus cloud adapters, per-task routing, health checks, consent gates. | 3 | **Met (Phase 3)** |
+| FR-17 | Hybrid AI provider management: local GGUF models through llama.cpp plus cloud adapters, per-task routing, health checks, consent gates. | 3 | **Met (Phase 3 / 3b)** |
 
 ## 5. Non-functional requirements
 
@@ -89,8 +89,9 @@ integration, live presentation delivery.
 5. The interface is fully bilingual: English LTR and Arabic RTL, with identical
    key sets and no hard-coded strings in components.
 6. Light, dark and system themes are available and persisted per user.
-7. The native folder picker is the only filesystem surface exposed to the
-   renderer, and it returns a path string only.
+7. The native folder pickers (project folder and GGUF models folder) are the
+   only filesystem surface exposed to the renderer, and they return a path
+   string only.
 8. Every screen handles loading, empty, error and offline states.
 9. Automated tests: 87 backend, 37 desktop, 34 renderer, 2 contracts — all green.
 

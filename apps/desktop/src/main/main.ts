@@ -203,6 +203,18 @@ async function bootstrap(): Promise<void> {
     return chooseDirectory(dialog, app.getPath("documents"));
   });
 
+  ipcMain.handle(IPC_CHANNELS.chooseModelsDirectory, async (event, ...args: unknown[]) => {
+    assertNoArguments(args);
+    if (!isTrustedSender(event.senderFrame?.url, activePolicy)) {
+      throw new Error("Untrusted renderer requested a directory dialog.");
+    }
+    return chooseDirectory(
+      dialog,
+      app.getPath("documents"),
+      "Select the folder that contains your GGUF models",
+    );
+  });
+
   if (!DEV_SERVER_URL) {
     applyContentSecurityPolicy();
   }

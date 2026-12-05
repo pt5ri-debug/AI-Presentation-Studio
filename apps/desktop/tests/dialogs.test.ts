@@ -24,6 +24,20 @@ describe("chooseDirectory", () => {
     });
   });
 
+  it("uses a custom title for the GGUF folder picker", async () => {
+    const calls: unknown[] = [];
+    const dialog = {
+      showOpenDialog: async (options: unknown) => {
+        calls.push(options);
+        return result(["C:/Models/GGUF"]);
+      },
+    };
+
+    await chooseDirectory(dialog, "C:/Users/owner/Documents", "Select GGUF models");
+
+    expect(calls[0]).toMatchObject({ title: "Select GGUF models" });
+  });
+
   it("returns null when the user cancels", async () => {
     const dialog = { showOpenDialog: async () => result([], true) };
 

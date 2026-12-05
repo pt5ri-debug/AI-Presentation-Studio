@@ -6,24 +6,22 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from app.ai.errors import ProviderConnectionError
 from app.ai.secrets import MemorySecretStore
 from app.db.engine import Database
 from app.domain.repositories.ai import AIRepository
 from app.domain.schemas.ai import AIProviderUpdate, AITaskCreate
 from app.services.ai import AIService
-from tests.support.ai_stub import StubResponse, StubServer, ollama_chat, ollama_tags
+from tests.support.llama_stub import NativeLlama, configure_native_service
 
 
 @pytest.fixture
-def service(tmp_path: Path, stub_server: StubServer) -> Iterator[AIService]:
+def service(tmp_path: Path, native_llama: NativeLlama) -> Iterator[AIService]:
     db = Database(tmp_path / "ai.db")
     db.initialize()
     ai = AIService(AIRepository(db), MemorySecretStore(), retry_base_delay=0.0)
     ai.startup()
-    ai.update_provider(
-        "ollama-local",
-        AIProviderUpdate(base_url=stub_server.base_url, default_model="llama3.1:8b", max_retries=0),
-    )
+    configure_native_service(ai, native_llama)
     yield ai
 
 
@@ -40,9 +38,9 @@ def _task(**kwargs) -> AITaskCreate:
 
 
 async def test_job_completes_and_records_measured_usage(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", body=ollama_chat("Variables hold values."))
+    native_llama.respond("Variables hold values.")
 
     task = await service.create_task(_task())
     assert task.status == "pending"
@@ -51,7 +49,7 @@ async def test_job_completes_and_records_measured_usage(
 
     assert finished.status == "completed"
     assert finished.result_text == "Variables hold values."
-    assert finished.provider_id == "ollama-local"
+    assert finished.provider_id == "llama-cpp-local"
     assert finished.started_at is not None and finished.finished_at is not None
     assert [run.status for run in finished.runs] == ["completed"]
 
@@ -63,8 +61,8 @@ async def test_job_completes_and_records_measured_usage(
     assert usage.cost_source == "none"
 
 
-async def test_job_failure_is_recorded(service: AIService, stub_server: StubServer) -> None:
-    stub_server.add("POST", "/api/chat", status=500, body={"error": "boom"})
+async def test_job_failure_is_recorded(service: AIService, native_llama: NativeLlama) -> None:
+    native_llama.fail(ProviderConnectionError())
 
     task = await service.create_task(_task())
     finished = await service.jobs.wait(task.id)
@@ -76,16 +74,10 @@ async def test_job_failure_is_recorded(service: AIService, stub_server: StubServ
     assert service.usage_report().items[0].error_category == "unavailable"
 
 
-async def test_retry_then_success(service: AIService, stub_server: StubServer) -> None:
-    stub_server.add_sequence(
-        "POST",
-        "/api/chat",
-        [
-            StubResponse(status=503, body={"error": "warming up"}),
-            StubResponse(body=ollama_chat("Second attempt worked.")),
-        ],
-    )
-    service.update_provider("ollama-local", AIProviderUpdate(max_retries=2))
+async def test_retry_then_success(service: AIService, native_llama: NativeLlama) -> None:
+    native_llama.fail(ProviderConnectionError())
+    native_llama.respond("Second attempt worked.")
+    service.update_provider("llama-cpp-local", AIProviderUpdate(max_retries=2))
 
     task = await service.create_task(_task())
     finished = await service.jobs.wait(task.id)
@@ -96,9 +88,9 @@ async def test_retry_then_success(service: AIService, stub_server: StubServer) -
 
 
 async def test_timeout_marks_the_task_timed_out(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", response=StubResponse(delay=2.0, body=ollama_chat("late")))
+    native_llama.respond("late", delay=2.0)
 
     task = await service.create_task(_task(timeout_seconds=0.3))
     finished = await service.jobs.wait(task.id, limit_seconds=15)
@@ -107,8 +99,8 @@ async def test_timeout_marks_the_task_timed_out(
     assert finished.runs[0].error_category == "timeout"
 
 
-async def test_cancellation(service: AIService, stub_server: StubServer) -> None:
-    stub_server.add("POST", "/api/chat", response=StubResponse(delay=3.0, body=ollama_chat("slow")))
+async def test_cancellation(service: AIService, native_llama: NativeLlama) -> None:
+    native_llama.respond("slow", delay=3.0)
 
     task = await service.create_task(_task(timeout_seconds=30))
     cancelled = await service.cancel_task(task.id)
@@ -120,9 +112,9 @@ async def test_cancellation(service: AIService, stub_server: StubServer) -> None
 
 
 async def test_cancelling_a_finished_task_is_a_no_op(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", body=ollama_chat("done"))
+    native_llama.respond("done")
 
     task = await service.create_task(_task())
     await service.jobs.wait(task.id)
@@ -133,9 +125,9 @@ async def test_cancelling_a_finished_task_is_a_no_op(
 
 
 async def test_duplicate_submission_is_prevented(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", body=ollama_chat("once"))
+    native_llama.respond("once")
 
     first = await service.create_task(_task(idempotency_key="same-key"))
     second = await service.create_task(_task(idempotency_key="same-key"))
@@ -147,15 +139,15 @@ async def test_duplicate_submission_is_prevented(
 
 
 async def test_restart_recovery_marks_running_tasks_failed(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", body=ollama_chat("ok"))
+    native_llama.respond("ok")
     repo = service.repo
     orphan = repo.create_task(
         {
             "task": "content",
             "mode": "local_only",
-            "provider_id": "ollama-local",
+            "provider_id": "llama-cpp-local",
             "request_json": '{"prompt": "orphan"}',
             "timeout_seconds": 5,
             "max_attempts": 1,
@@ -171,10 +163,9 @@ async def test_restart_recovery_marks_running_tasks_failed(
 
 
 async def test_prompt_version_is_pinned_to_the_task(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
-    stub_server.add("POST", "/api/chat", body=ollama_chat("ok"))
-    stub_server.add("GET", "/api/tags", body=ollama_tags("llama3.1:8b"))
+    native_llama.respond("ok")
 
     task = await service.create_task(
         _task(prompt=None, template_key="content", template_variables={"topic": "Loops"})
@@ -184,20 +175,20 @@ async def test_prompt_version_is_pinned_to_the_task(
     assert finished.status == "completed"
     assert finished.prompt_template_id is not None
     assert finished.prompt_version == 1
-    sent = stub_server.requests[-1].body
+    sent = native_llama.requests[-1]
     assert "Loops" in sent["messages"][-1]["content"]
     assert "<<<CONTENT>>>" in sent["messages"][-1]["content"]
 
 
 async def test_structured_output_is_validated_and_parsed(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
     schema = {
         "type": "object",
         "required": ["items"],
         "properties": {"items": {"type": "array", "items": {"type": "string"}}},
     }
-    stub_server.add("POST", "/api/chat", body=ollama_chat('{"items": ["a", "b"]}'))
+    native_llama.respond('{"items": ["a", "b"]}')
 
     task = await service.create_task(_task(json_schema=schema))
     finished = await service.jobs.wait(task.id)
@@ -207,32 +198,26 @@ async def test_structured_output_is_validated_and_parsed(
 
 
 async def test_structured_output_is_repaired_once(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
     schema = {"type": "object", "required": ["items"]}
-    stub_server.add_sequence(
-        "POST",
-        "/api/chat",
-        [
-            StubResponse(body=ollama_chat("not json")),
-            StubResponse(body=ollama_chat('{"items": []}')),
-        ],
-    )
+    native_llama.respond("not json")
+    native_llama.respond('{"items": []}')
 
     task = await service.create_task(_task(json_schema=schema))
     finished = await service.jobs.wait(task.id)
 
     assert finished.status == "completed"
     assert finished.result_json == {"items": []}
-    assert stub_server.count("POST") == 2
-    assert "could not be parsed" in stub_server.requests[-1].body["messages"][-1]["content"]
+    assert len(native_llama.requests) == 2
+    assert "could not be parsed" in native_llama.requests[-1]["messages"][-1]["content"]
 
 
 async def test_unrepairable_structured_output_fails(
-    service: AIService, stub_server: StubServer
+    service: AIService, native_llama: NativeLlama
 ) -> None:
     schema = {"type": "object", "required": ["items"]}
-    stub_server.add("POST", "/api/chat", body=ollama_chat("still not json"))
+    native_llama.respond("still not json")
 
     task = await service.create_task(_task(json_schema=schema))
     finished = await service.jobs.wait(task.id)

@@ -12,6 +12,9 @@ const bridge = {
   /** Native folder picker; resolves to null when the user cancels. */
   chooseProjectDirectory: (): Promise<string | null> =>
     ipcRenderer.invoke(IPC_CHANNELS.chooseDirectory),
+  /** Native folder picker for the local GGUF catalogue. */
+  chooseModelsDirectory: (): Promise<string | null> =>
+    ipcRenderer.invoke(IPC_CHANNELS.chooseModelsDirectory),
 };
 
 contextBridge.exposeInMainWorld("aps", bridge);
