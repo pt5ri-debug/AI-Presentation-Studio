@@ -11,9 +11,10 @@ export interface DirectoryDialog {
 export async function chooseDirectory(
   dialog: DirectoryDialog,
   defaultPath?: string,
+  title = "Select the project folder",
 ): Promise<string | null> {
   const result = await dialog.showOpenDialog({
-    title: "Select the project folder",
+    title,
     properties: ["openDirectory", "createDirectory"],
     defaultPath,
   });

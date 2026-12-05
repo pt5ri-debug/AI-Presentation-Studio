@@ -154,34 +154,6 @@ class StubServer:
         self._server.server_close()
 
 
-def ollama_tags(*models: str) -> dict[str, Any]:
-    return {
-        "models": [
-            {
-                "name": name,
-                "model": name,
-                "size": 4_661_224_676,
-                "details": {
-                    "family": "llama",
-                    "parameter_size": "8.0B",
-                    "quantization_level": "Q4_K_M",
-                },
-            }
-            for name in models
-        ]
-    }
-
-
-def ollama_chat(text: str, *, prompt_tokens: int = 12, eval_tokens: int = 34) -> dict[str, Any]:
-    return {
-        "model": "llama3.1:8b",
-        "message": {"role": "assistant", "content": text},
-        "done": True,
-        "prompt_eval_count": prompt_tokens,
-        "eval_count": eval_tokens,
-    }
-
-
 def openai_chat(
     text: str, *, prompt_tokens: int = 10, completion_tokens: int = 20
 ) -> dict[str, Any]:

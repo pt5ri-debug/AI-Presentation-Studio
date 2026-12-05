@@ -19,9 +19,9 @@ from pydantic import ValidationError
 class FakeProvider:
     """Minimal adapter proving the protocol is implementable and runtime checkable."""
 
-    def __init__(self, provider_id: str = "local-ollama") -> None:
+    def __init__(self, provider_id: str = "local-llama") -> None:
         self._provider_id = provider_id
-        self._kind = ProviderKind.OLLAMA
+        self._kind = ProviderKind.LLAMA_CPP
 
     @property
     def provider_id(self) -> str:
@@ -35,16 +35,18 @@ class FakeProvider:
         return GenerationResult(
             text=f"echo:{request.prompt}",
             provider_id=self._provider_id,
-            model="llama3.1:8b",
+            model="test-model.gguf",
             latency_ms=1,
             usage=TokenUsage(prompt_tokens=1, completion_tokens=1, total_tokens=2),
         )
 
     async def health(self) -> ProviderHealth:
-        return ProviderHealth(provider_id=self._provider_id, available=True, model="llama3.1:8b")
+        return ProviderHealth(
+            provider_id=self._provider_id, available=True, model="test-model.gguf"
+        )
 
     async def list_models(self) -> list[str]:
-        return ["llama3.1:8b"]
+        return ["test-model.gguf"]
 
 
 def test_fake_provider_satisfies_protocol() -> None:
@@ -58,7 +60,7 @@ async def test_protocol_round_trip() -> None:
     result = await provider.generate(request)
     assert result.text == "echo:Explain TLS"
     assert (await provider.health()).available is True
-    assert await provider.list_models() == ["llama3.1:8b"]
+    assert await provider.list_models() == ["test-model.gguf"]
 
 
 def test_registry_register_and_lookup() -> None:
@@ -67,7 +69,7 @@ def test_registry_register_and_lookup() -> None:
     registry.register(provider)
 
     assert len(registry) == 1
-    assert registry.get("local-ollama") is provider
+    assert registry.get("local-llama") is provider
     assert registry.all() == [provider]
 
 
@@ -101,7 +103,9 @@ def test_provider_config_forbids_inline_secrets() -> None:
 
 
 def test_provider_config_defaults_are_safe() -> None:
-    config = ProviderConfig(id="local", kind=ProviderKind.OLLAMA, label="Local", model="llama3.1")
+    config = ProviderConfig(
+        id="local", kind=ProviderKind.LLAMA_CPP, label="Local", model="llama3.1"
+    )
     assert config.api_key_ref is None
     assert config.timeout_seconds == 120
     assert config.enabled is True

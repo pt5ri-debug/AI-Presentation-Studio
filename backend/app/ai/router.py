@@ -270,7 +270,7 @@ class AIRouter:
             return preferred
         if required:
             raise ProviderUnavailableError(
-                "No local AI provider is configured. Add Ollama in AI settings.",
+                "No local AI provider is configured. Choose a GGUF models folder in AI settings.",
                 details={"mode": "local_only"},
             )
         return None

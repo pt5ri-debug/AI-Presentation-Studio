@@ -29,7 +29,7 @@ def test_meta_returns_capabilities(api: TestClient) -> None:
     assert body["api_version"] == "v1"
     assert body["supported_languages"] == ["en", "ar"]
     assert "content" in body["ai_tasks"]
-    assert "ollama" in body["ai_provider_kinds"]
+    assert "llama_cpp" in body["ai_provider_kinds"]
 
 
 def test_unknown_route_returns_envelope(api: TestClient) -> None:

@@ -28,7 +28,7 @@ MAX_PROMPT_BODY = 20000
 MAX_URL = 500
 MAX_SUMMARY = 2000
 
-LOCAL_PROVIDER_KINDS: frozenset[ProviderKind] = frozenset({ProviderKind.OLLAMA})
+LOCAL_PROVIDER_KINDS: frozenset[ProviderKind] = frozenset({ProviderKind.LLAMA_CPP})
 
 
 class StrictModel(BaseModel):
@@ -127,13 +127,19 @@ class ProviderTestResult(StrictModel):
     message: str | None = None
 
 
-class OllamaStatus(StrictModel):
-    base_url: str
-    reachable: bool
-    version: str | None = None
+class LocalModelStatus(StrictModel):
+    """State of the in-process llama.cpp engine and its GGUF catalogue."""
+
+    engine: Literal["llama_cpp"] = "llama_cpp"
+    engine_available: bool
+    models_dir: str | None = None
     model_count: int = 0
     models: list[str] = Field(default_factory=list)
-    latency_ms: int | None = None
+    selected_model: str | None = None
+    loaded_models: list[str] = Field(default_factory=list)
+    context_window: int
+    gpu_layers: int
+    threads: int
     message: str | None = None
 
 
@@ -146,6 +152,10 @@ class AISettings(StrictModel):
     max_context_chars: int
     request_timeout_seconds: float
     locale: Language
+    local_models_dir: str | None = None
+    local_context_window: int
+    local_gpu_layers: int
+    local_threads: int
     updated_at: datetime
 
 
@@ -158,6 +168,10 @@ class AISettingsUpdate(StrictModel):
     max_context_chars: int | None = Field(default=None, gt=0, le=200_000)
     request_timeout_seconds: float | None = Field(default=None, gt=0, le=600)
     locale: Language | None = None
+    local_models_dir: str | None = Field(default=None, max_length=MAX_URL)
+    local_context_window: int | None = Field(default=None, ge=512, le=1_048_576)
+    local_gpu_layers: int | None = Field(default=None, ge=0, le=999)
+    local_threads: int | None = Field(default=None, ge=0, le=256)
 
 
 class RoutingRule(StrictModel):

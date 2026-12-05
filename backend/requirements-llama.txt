@@ -1,0 +1,8 @@
+# Optional native GGUF runtime for Windows.
+#
+# PyPI publishes only an sdist for llama-cpp-python; building it needs a C++
+# toolchain. This pins the official Windows CPU wheel instead so a normal
+# `pip install -r` works without Visual Studio.
+#
+# CUDA users can build from source with CMAKE_ARGS="-DGGML_CUDA=on" (see README).
+llama-cpp-python @ https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-win_amd64.whl

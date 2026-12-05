@@ -51,6 +51,26 @@
       ],
       "type": "string"
     },
+    "local_models_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "local_context_window": {
+      "type": "integer"
+    },
+    "local_gpu_layers": {
+      "type": "integer"
+    },
+    "local_threads": {
+      "type": "integer"
+    },
     "updated_at": {
       "format": "date-time",
       "type": "string"
@@ -63,6 +83,9 @@
     "max_context_chars",
     "request_timeout_seconds",
     "locale",
+    "local_context_window",
+    "local_gpu_layers",
+    "local_threads",
     "updated_at"
   ],
   "type": "object",

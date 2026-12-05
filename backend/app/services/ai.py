@@ -7,16 +7,19 @@ and job submission; it never formats HTML or touches the filesystem.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import re
+from pathlib import Path
 
 from app.ai.consent import ConsentManager
 from app.ai.contracts import ProviderKind
 from app.ai.jobs import JobManager
+from app.ai.local_models import discover_gguf_models, resolve_model_path
 from app.ai.orchestrator import AIOrchestrator
 from app.ai.prompts import PromptManager
 from app.ai.providers.base import ModelInfo
-from app.ai.providers.ollama import DEFAULT_BASE_URL as OLLAMA_DEFAULT_URL
-from app.ai.providers.ollama import OllamaAdapter
+from app.ai.providers.llama_cpp import engine_status, loaded_model_names
 from app.ai.registry import DEFAULT_BASE_URLS, SUPPORTED_KINDS, ProviderManager
 from app.ai.router import AIRouter
 from app.ai.secrets import SecretStore
@@ -43,7 +46,7 @@ from app.domain.schemas.ai import (
     ConsentRecord,
     ConsentRecordList,
     ConsentRequest,
-    OllamaStatus,
+    LocalModelStatus,
     PromptTemplate,
     PromptTemplateList,
     PromptTemplateUpdate,
@@ -56,8 +59,7 @@ from app.domain.schemas.ai import (
     is_local_kind,
 )
 
-DEFAULT_LOCAL_PROVIDER_ID = "ollama-local"
-DEFAULT_LOCAL_MODEL = "llama3.1:8b"
+DEFAULT_LOCAL_PROVIDER_ID = "llama-cpp-local"
 _SLUG = re.compile(r"[^a-z0-9]+")
 
 
@@ -97,6 +99,7 @@ class AIService:
 
     async def shutdown(self) -> None:
         await self.jobs.shutdown()
+        self.providers.shutdown()
 
     def _ensure_local_provider(self) -> None:
         providers = self.repo.list_providers()
@@ -104,12 +107,12 @@ class AIService:
             return
         self.repo.create_provider(
             provider_id=DEFAULT_LOCAL_PROVIDER_ID,
-            kind=str(ProviderKind.OLLAMA),
-            label="Ollama (local)",
-            base_url=OLLAMA_DEFAULT_URL,
-            default_model=DEFAULT_LOCAL_MODEL,
-            timeout_seconds=120.0,
-            max_retries=2,
+            kind=str(ProviderKind.LLAMA_CPP),
+            label="GGUF models (llama.cpp)",
+            base_url=None,
+            default_model=None,
+            timeout_seconds=600.0,
+            max_retries=0,
             enabled=True,
             credential_ref=None,
         )
@@ -157,6 +160,10 @@ class AIService:
         )
 
     def update_provider(self, provider_id: str, payload: AIProviderUpdate) -> AIProvider:
+        provider = self.repo.get_provider(provider_id)
+        if payload.default_model is not None and provider.kind is ProviderKind.LLAMA_CPP:
+            settings = self.repo.get_settings()
+            resolve_model_path(settings.local_models_dir, payload.default_model)
         fields: dict[str, object] = {}
         if payload.label is not None:
             fields["label"] = payload.label
@@ -225,40 +232,54 @@ class AIService:
         return AIModelList(items=self.repo.list_models(provider_id))
 
     # ----------------------------------------------------------------- local
-    async def ollama_status(self) -> OllamaStatus:
+    def local_status(self) -> LocalModelStatus:
         provider = self._local_provider()
-        base_url = provider.base_url or OLLAMA_DEFAULT_URL
-        adapter = OllamaAdapter(
-            provider_id=provider.id, base_url=base_url, model=provider.default_model
-        )
-        health = await adapter.health()
-        if not health.available:
-            return OllamaStatus(
-                base_url=base_url,
-                reachable=False,
-                message=health.error or "Ollama is not reachable.",
-            )
-        models = await adapter.describe_models()
-        version = None
-        try:
-            version = await adapter.version()
-        except Exception:  # noqa: BLE001 - version is informational only
-            version = None
-        return OllamaStatus(
-            base_url=base_url,
-            reachable=True,
-            version=version,
+        settings = self.repo.get_settings()
+        available, _version = engine_status()
+        models = self.repo.list_models(provider.id)
+        message: str | None = None
+        if not available:
+            message = "llama-cpp-python is not installed."
+        elif not settings.local_models_dir:
+            message = "Choose a folder that contains .gguf model files."
+        elif not Path(settings.local_models_dir).is_dir():
+            message = "The configured GGUF models folder does not exist."
+        return LocalModelStatus(
+            engine_available=available,
+            models_dir=settings.local_models_dir,
             model_count=len(models),
             models=[model.name for model in models],
-            latency_ms=health.latency_ms,
+            selected_model=provider.default_model,
+            loaded_models=loaded_model_names(),
+            context_window=settings.local_context_window,
+            gpu_layers=settings.local_gpu_layers,
+            threads=settings.local_threads,
+            message=message,
         )
 
     async def refresh_models(self, provider_id: str | None = None) -> AIModelList:
         provider = self.repo.get_provider(provider_id) if provider_id else self._local_provider()
+        if provider.kind is ProviderKind.LLAMA_CPP:
+            return await asyncio.to_thread(self._refresh_local_models, provider)
         adapter = self.providers.adapter(provider)
         models = await adapter.describe_models()
         self.repo.replace_models(provider.id, [_model_row(item) for item in models])
         self.repo.update_provider(provider.id, {"last_status": "ready", "last_checked_at": _now()})
+        return AIModelList(items=self.repo.list_models(provider.id))
+
+    def _refresh_local_models(self, provider: AIProvider | None = None) -> AIModelList:
+        provider = provider or self._local_provider()
+        settings = self.repo.get_settings()
+        models = discover_gguf_models(
+            settings.local_models_dir,
+            context_window=settings.local_context_window,
+        )
+        self.repo.replace_models(provider.id, [_model_row(item) for item in models])
+        names = {model.name for model in models}
+        fields: dict[str, object] = {"last_status": "ready", "last_checked_at": _now()}
+        if provider.default_model not in names:
+            fields["default_model"] = models[0].name if models else None
+        self.repo.update_provider(provider.id, fields)
         return AIModelList(items=self.repo.list_models(provider.id))
 
     def _local_provider(self) -> AIProvider:
@@ -298,7 +319,23 @@ class AIService:
         if payload.fallback_provider_id is not None:
             self._require_provider(payload.fallback_provider_id)
         fields = payload.model_dump(exclude_none=True)
-        return self.repo.update_settings(fields)
+        if payload.local_models_dir is not None:
+            raw = payload.local_models_dir.strip()
+            if raw:
+                path = Path(raw).expanduser()
+                if not path.is_dir():
+                    raise ValidationFailed(
+                        "The selected GGUF models folder does not exist.",
+                        details={"field": "local_models_dir"},
+                    )
+                fields["local_models_dir"] = str(path.resolve())
+            else:
+                fields["local_models_dir"] = None
+        settings = self.repo.update_settings(fields)
+        if "local_models_dir" in fields or "local_context_window" in fields:
+            with contextlib.suppress(ProviderUnavailableError):
+                self._refresh_local_models()
+        return settings
 
     def _require_provider(self, provider_id: str) -> AIProvider:
         provider = self.repo.find_provider(provider_id)

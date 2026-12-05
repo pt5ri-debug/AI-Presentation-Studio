@@ -5,12 +5,13 @@ import type {
   AISettings,
   AITask,
   ConsentRecord,
-  OllamaStatus,
+  LocalModelStatus,
   UsageReport,
 } from "@aps/contracts";
 
 import { ApiError, type ApiClient } from "../../api/client";
 import { translate, type Locale } from "../../i18n";
+import { chooseModelsDirectory } from "../../runtime";
 import { Button } from "../ui/Button";
 
 export interface AIStudioViewProps {
@@ -26,6 +27,7 @@ interface Loaded {
   usage: UsageReport | null;
   models: AIModel[];
   tasks: AITask[];
+  localStatus: LocalModelStatus | null;
 }
 
 const EMPTY: Loaded = {
@@ -35,6 +37,7 @@ const EMPTY: Loaded = {
   usage: null,
   models: [],
   tasks: [],
+  localStatus: null,
 };
 
 const MODES = ["local_only", "hybrid", "cloud_only", "manual"] as const;
@@ -48,7 +51,7 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ollama, setOllama] = useState<OllamaStatus | null>(null);
+  const [engineForm, setEngineForm] = useState({ contextWindow: 8192, gpuLayers: 0, threads: 0 });
   const [providerForm, setProviderForm] = useState({
     label: "",
     baseUrl: "",
@@ -70,14 +73,16 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
     setLoading(true);
     setError(null);
     try {
-      const [providers, settings, consent, usage, models, tasks] = await Promise.all([
-        client.listAIProviders(),
-        client.getAISettings(),
-        client.listAIConsent(),
-        client.aiUsage(20),
-        client.listAIModels(),
-        client.listAITasks({ limit: 10 }),
-      ]);
+      const [providers, settings, consent, usage, models, tasks, localStatus] =
+        await Promise.all([
+          client.listAIProviders(),
+          client.getAISettings(),
+          client.listAIConsent(),
+          client.aiUsage(20),
+          client.listAIModels(),
+          client.listAITasks({ limit: 10 }),
+          client.localAIStatus(),
+        ]);
       setData({
         providers: providers.items,
         settings,
@@ -85,6 +90,12 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
         usage,
         models: models.items,
         tasks: tasks.items,
+        localStatus,
+      });
+      setEngineForm({
+        contextWindow: settings.local_context_window,
+        gpuLayers: settings.local_gpu_layers,
+        threads: settings.local_threads,
       });
     } catch (err) {
       setError(describe(err));
@@ -97,33 +108,90 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
     void load();
   }, [load]);
 
-  const checkOllama = useCallback(async () => {
-    setBusy("ollama");
-    try {
-      const status = await client.ollamaStatus();
-      setOllama(status);
-      if (!status.reachable) {
-        onNotify("error", status.message ?? t("aiOllamaOffline"));
-      }
-    } catch (err) {
-      onNotify("error", describe(err));
-    } finally {
-      setBusy(null);
-    }
-  }, [client, describe, onNotify, t]);
+  const localProvider = data.providers.find((provider) => provider.kind === "llama_cpp");
+  const localModels = data.models.filter((model) => model.provider_id === localProvider?.id);
 
-  const refreshModels = useCallback(async () => {
+  const refreshLocal = useCallback(async () => {
     setBusy("models");
     try {
-      const models = await client.refreshOllamaModels();
-      setData((current) => ({ ...current, models: models.items }));
+      const models = await client.refreshLocalModels(localProvider?.id);
+      const localStatus = await client.localAIStatus();
+      setData((current) => ({ ...current, models: models.items, localStatus }));
       onNotify("success", t("aiModelsRefreshed", { count: models.items.length }));
     } catch (err) {
       onNotify("error", describe(err));
     } finally {
       setBusy(null);
     }
-  }, [client, describe, onNotify, t]);
+  }, [client, describe, localProvider?.id, onNotify, t]);
+
+  const chooseFolder = useCallback(async () => {
+    try {
+      const path = await chooseModelsDirectory();
+      if (!path) {
+        return;
+      }
+      setBusy("folder");
+      const settings = await client.updateAISettings({ local_models_dir: path });
+      const models = await client.refreshLocalModels(localProvider?.id);
+      const localStatus = await client.localAIStatus();
+      setData((current) => ({ ...current, settings, models: models.items, localStatus }));
+      setEngineForm({
+        contextWindow: settings.local_context_window,
+        gpuLayers: settings.local_gpu_layers,
+        threads: settings.local_threads,
+      });
+      onNotify("success", t("aiModelsRefreshed", { count: models.items.length }));
+    } catch (err) {
+      onNotify("error", describe(err));
+    } finally {
+      setBusy(null);
+    }
+  }, [client, describe, localProvider?.id, onNotify, t]);
+
+  const selectModel = useCallback(
+    async (model: string) => {
+      if (!localProvider || !model) {
+        return;
+      }
+      setBusy("model");
+      try {
+        await client.updateAIProvider(localProvider.id, { default_model: model });
+        const localStatus = await client.localAIStatus();
+        setData((current) => ({
+          ...current,
+          providers: current.providers.map((provider) =>
+            provider.id === localProvider.id ? { ...provider, default_model: model } : provider,
+          ),
+          localStatus,
+        }));
+        onNotify("success", t("aiModelSelected", { model }));
+      } catch (err) {
+        onNotify("error", describe(err));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [client, describe, localProvider, onNotify, t],
+  );
+
+  const saveEngineSettings = useCallback(async () => {
+    setBusy("engine");
+    try {
+      const settings = await client.updateAISettings({
+        local_context_window: engineForm.contextWindow,
+        local_gpu_layers: engineForm.gpuLayers,
+        local_threads: engineForm.threads,
+      });
+      const localStatus = await client.localAIStatus();
+      setData((current) => ({ ...current, settings, localStatus }));
+      onNotify("success", t("aiSettingsSaved"));
+    } catch (err) {
+      onNotify("error", describe(err));
+    } finally {
+      setBusy(null);
+    }
+  }, [client, describe, engineForm, onNotify, t]);
 
   const testProvider = useCallback(
     async (provider: AIProvider) => {
@@ -232,37 +300,122 @@ export function AIStudioView({ client, locale, onNotify }: AIStudioViewProps) {
         <p className="setting-hint">{t("aiLocalHint")}</p>
         <div className="setting-row">
           <span className="setting-label">{t("aiLocalEngine")}</span>
-          <span className="status-text" data-testid="ollama-state">
-            {ollama === null
-              ? t("aiLocalUnchecked")
-              : ollama.reachable
-                ? t("aiLocalOnline", {
-                    models: ollama.model_count ?? 0,
-                    version: ollama.version ?? "—",
-                  })
-                : t("aiLocalOffline")}
+          <span className="status-text" data-testid="local-engine-state">
+            {data.localStatus === null
+              ? t("loading")
+              : !data.localStatus.engine_available
+                ? t("aiLocalEngineMissing")
+                : !data.localStatus.models_dir
+                  ? t("aiLocalNoFolder")
+                  : t("aiLocalReady", { count: data.localStatus.model_count ?? 0 })}
           </span>
         </div>
-        {ollama?.message && !ollama.reachable ? (
-          <p className="setting-hint">{ollama.message}</p>
-        ) : null}
-        <div className="ai-actions">
-          <Button variant="secondary" onClick={() => void checkOllama()} disabled={busy !== null}>
-            {t("aiCheckLocal")}
-          </Button>
-          <Button variant="secondary" onClick={() => void refreshModels()} disabled={busy !== null}>
-            {t("aiRefreshModels")}
+        <div className="setting-row">
+          <div>
+            <span className="setting-label">{t("aiModelsFolder")}</span>
+            <p className="setting-hint" data-testid="local-models-dir">
+              {data.localStatus?.models_dir ?? t("aiLocalNoFolder")}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => void chooseFolder()}
+            disabled={busy !== null}
+          >
+            {t("aiChooseModelsFolder")}
           </Button>
         </div>
-        <p className="setting-hint">
-          {t("aiModelCount", { count: data.models.length })}
-          {data.models.length > 0
-            ? `: ${data.models
-                .slice(0, 6)
-                .map((model) => model.name)
-                .join(", ")}`
-            : ""}
-        </p>
+        {data.localStatus?.message ? (
+          <p className="setting-hint">{data.localStatus.message}</p>
+        ) : null}
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">{t("aiSelectedModel")}</span>
+            <select
+              data-testid="local-model-select"
+              value={localProvider?.default_model ?? ""}
+              onChange={(event) => void selectModel(event.target.value)}
+              disabled={busy !== null || localModels.length === 0}
+            >
+              {localModels.length === 0 ? (
+                <option value="">{t("aiNoModels")}</option>
+              ) : (
+                localModels.map((model) => (
+                  <option key={model.id} value={model.name}>
+                    {model.name}
+                    {model.quantization ? ` · ${model.quantization}` : ""}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <div className="ai-actions">
+            <Button
+              variant="secondary"
+              onClick={() => void refreshLocal()}
+              disabled={busy !== null}
+            >
+              {t("aiScanModels")}
+            </Button>
+          </div>
+        </div>
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">{t("aiContextWindow")}</span>
+            <input
+              type="number"
+              min={512}
+              step={512}
+              value={engineForm.contextWindow}
+              onChange={(event) =>
+                setEngineForm((current) => ({
+                  ...current,
+                  contextWindow: Number(event.target.value),
+                }))
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t("aiGpuLayers")}</span>
+            <input
+              type="number"
+              min={0}
+              value={engineForm.gpuLayers}
+              onChange={(event) =>
+                setEngineForm((current) => ({
+                  ...current,
+                  gpuLayers: Number(event.target.value),
+                }))
+              }
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t("aiThreads")}</span>
+            <input
+              type="number"
+              min={0}
+              value={engineForm.threads}
+              onChange={(event) =>
+                setEngineForm((current) => ({
+                  ...current,
+                  threads: Number(event.target.value),
+                }))
+              }
+            />
+          </label>
+        </div>
+        <div className="ai-actions">
+          <Button
+            variant="secondary"
+            onClick={() => void saveEngineSettings()}
+            disabled={busy !== null}
+          >
+            {t("aiSaveEngine")}
+          </Button>
+          <span className="setting-hint">
+            {t("aiModelCount", { count: localModels.length })}
+          </span>
+        </div>
       </section>
 
       <section className="panel" aria-labelledby="ai-provider-heading">

@@ -18,14 +18,16 @@ from app.db.engine import Database
 from app.domain.repositories.ai import AIRepository
 from app.domain.schemas.ai import AIProviderCreate, ConsentRequest
 from app.services.ai import AIService
+from tests.support.llama_stub import NativeLlama, configure_native_service
 
 
 @pytest.fixture
-def service(tmp_path: Path) -> Iterator[AIService]:
+def service(tmp_path: Path, native_llama: NativeLlama) -> Iterator[AIService]:
     db = Database(tmp_path / "ai.db")
     db.initialize()
     ai = AIService(AIRepository(db), MemorySecretStore(), retry_base_delay=0.0)
     ai.startup()
+    configure_native_service(ai, native_llama)
     yield ai
 
 
@@ -60,9 +62,9 @@ def _consent(service: AIService, provider_id: str, project_id: str | None = None
 def test_local_only_picks_the_local_provider(service: AIService) -> None:
     plan = service.router.resolve(TaskKind.CONTENT, mode="local_only")
 
-    assert plan.provider.id == "ollama-local"
+    assert plan.provider.id == "llama-cpp-local"
     assert plan.requires_consent is False
-    assert plan.model == "llama3.1:8b"
+    assert plan.model == "test-model.gguf"
 
 
 def test_local_only_never_returns_a_cloud_provider(service: AIService) -> None:
@@ -110,14 +112,14 @@ def test_hybrid_prefers_local(service: AIService) -> None:
 
     plan = service.router.resolve(TaskKind.CONTENT, mode="hybrid")
 
-    assert plan.provider.kind == "ollama"
+    assert plan.provider.kind == "llama_cpp"
     assert plan.used_fallback is False
 
 
 def test_hybrid_without_local_and_fallback_disabled_fails(service: AIService) -> None:
     _unlock(service)
     _cloud(service)
-    service.update_provider("ollama-local", _disable())
+    service.update_provider("llama-cpp-local", _disable())
 
     with pytest.raises(ProviderUnavailableError):
         service.router.resolve(TaskKind.CONTENT, mode="hybrid")
@@ -126,7 +128,7 @@ def test_hybrid_without_local_and_fallback_disabled_fails(service: AIService) ->
 def test_hybrid_falls_back_to_cloud_when_allowed_and_consented(service: AIService) -> None:
     _unlock(service)
     cloud_id = _cloud(service)
-    service.update_provider("ollama-local", _disable())
+    service.update_provider("llama-cpp-local", _disable())
     service.update_settings(_settings(mode="hybrid", allow_cloud_fallback=True))
     _consent(service, cloud_id)
 
@@ -139,7 +141,7 @@ def test_hybrid_falls_back_to_cloud_when_allowed_and_consented(service: AIServic
 def test_hybrid_fallback_without_consent_is_refused(service: AIService) -> None:
     _unlock(service)
     _cloud(service)
-    service.update_provider("ollama-local", _disable())
+    service.update_provider("llama-cpp-local", _disable())
     service.update_settings(_settings(mode="hybrid", allow_cloud_fallback=True))
 
     with pytest.raises(ConsentRequiredError):
@@ -166,7 +168,7 @@ def test_manual_mode_uses_the_requested_provider(service: AIService) -> None:
 
 
 def test_disabled_provider_is_rejected(service: AIService) -> None:
-    service.update_provider("ollama-local", _disable())
+    service.update_provider("llama-cpp-local", _disable())
 
     with pytest.raises(ProviderUnavailableError):
         service.router.resolve(TaskKind.CONTENT, mode="local_only")
@@ -190,12 +192,12 @@ def test_context_limit_is_enforced(service: AIService) -> None:
 
 def test_capability_is_verified_against_discovered_models(service: AIService) -> None:
     service.repo.replace_models(
-        "ollama-local",
+        "llama-cpp-local",
         [
             {
-                "name": "llama3.1:8b",
+                "name": "test-model.gguf",
                 "capabilities": ["chat", "streaming"],
-                "family": "llama",
+                "family": "gguf",
             }
         ],
     )
@@ -209,21 +211,22 @@ def test_capability_is_verified_against_discovered_models(service: AIService) ->
 
 
 def test_capability_unknown_model_is_not_claimed(service: AIService) -> None:
+    service.repo.replace_models("llama-cpp-local", [])
     with pytest.raises(ProviderUnavailableError):
         service.router.resolve(TaskKind.CONTENT, mode="local_only", required_capabilities=["chat"])
 
 
 def test_capability_supported_by_discovered_model_passes(service: AIService) -> None:
     service.repo.replace_models(
-        "ollama-local",
-        [{"name": "llama3.1:8b", "capabilities": ["chat", "streaming"]}],
+        "llama-cpp-local",
+        [{"name": "test-model.gguf", "capabilities": ["chat", "streaming"]}],
     )
 
     plan = service.router.resolve(
         TaskKind.CONTENT, mode="local_only", required_capabilities=["chat"]
     )
 
-    assert plan.provider.id == "ollama-local"
+    assert plan.provider.id == "llama-cpp-local"
 
 
 def test_preview_reports_consent_requirement_without_raising(service: AIService) -> None:

@@ -68,10 +68,10 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 
 ## Phase 3 — AI intelligence — DONE
 
-* [x] Provider adapters behind one `AIProvider` protocol: Ollama (default) and
-      OpenAI-compatible (OpenAI, Azure OpenAI, local gateways). Anthropic is
-      reachable through the OpenAI-compatible adapter only where the endpoint
-      accepts that shape; a native adapter is not shipped.
+* [x] Provider adapters behind one `AIProvider` protocol: native llama.cpp
+      (default) and OpenAI-compatible (OpenAI, Azure OpenAI, local gateways).
+      Anthropic is reachable through the OpenAI-compatible adapter only where
+      the endpoint accepts that shape; a native adapter is not shipped.
 * [x] `AIRouter` with task→provider preference, capability checks, health
       checks, ordered fallbacks and per-task overrides.
 * [x] Job queue (`AIJobRunner`) with attempts, retries, timeout, cancellation
@@ -84,12 +84,26 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * [x] Prompt templates with EN/AR locales, versions and injection delimiters.
 * [x] Migration `0004_ai_intelligence.sql` (ten tables).
 * [x] API surface: providers, models, settings, routing, prompts, consent,
-      tasks (create/get/list/cancel/preview), usage, Ollama status/refresh.
+      tasks (create/get/list/cancel/preview), usage, local engine status/refresh.
 * [x] Renderer "AI engine" view: local engine status, providers, execution mode,
       consent records, usage summary, recent tasks; EN/AR.
-* [x] Tests: 250 backend, 52 renderer, 37 desktop, 2 contracts, 13 scripts.
+* [x] Tests: 348 backend, 63 renderer, 38 desktop, 2 contracts, 13 scripts.
 * [ ] Deferred: streaming token output, embeddings/semantic search, cost budget
       alerts, and native Anthropic adapter.
+
+## Phase 3b — Native GGUF engine (Option 4) — DONE
+
+* [x] Replaced the Ollama HTTP adapter with `llama-cpp-python`, loaded in-process.
+* [x] Recursive `.gguf` discovery, quantisation metadata and a persisted catalogue.
+* [x] Folder picker in Electron, model selector, scan action and engine settings
+      (context window, GPU layers, CPU threads).
+* [x] Path confinement: model names cannot escape the configured folder.
+* [x] Optional dependency: the backend and cloud providers still start when the
+      native package is absent; the UI reports the missing engine.
+* [x] Migration `0008_native_gguf.sql` rebuilds `ai_providers` without losing
+      consent or routing references.
+* [x] Tests for discovery, inference, streaming, timeout, path traversal and the
+      migration.
 
 ## Phase 4 — Content and trainer engine
 
@@ -118,7 +132,7 @@ Deferred to a later phase (previously listed under Phase 1 hardening):
 * [x] PDF export through ReportLab with embedded DejaVu fonts and RTL shaping;
       LibreOffice conversion is used when available.
 * [x] Presentation API and renderer screen with EN/AR strings.
-* [x] Tests: 335 backend and 58 renderer tests, including layout geometry,
+* [x] Tests: 348 backend and 63 renderer tests, including layout geometry,
       composition overflow, PPTX structure/notes, PDF validation and API flows.
 
 ## Phase 6 — Quality assurance and editing

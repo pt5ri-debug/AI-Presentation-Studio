@@ -1,0 +1,155 @@
+"""Native llama.cpp adapter: discovery, path safety, inference and streaming."""
+
+from __future__ import annotations
+
+import sys
+
+import pytest
+from app.ai.contracts import GenerationRequest, TaskKind
+from app.ai.errors import (
+    ProviderModelMissingError,
+    ProviderResponseError,
+    ProviderTimeoutError,
+)
+from app.ai.providers.llama_cpp import LlamaCppAdapter, loaded_model_names, shutdown_models
+from tests.support.llama_stub import NativeLlama
+
+
+def _request(prompt: str = "Explain recursion", **kwargs) -> GenerationRequest:
+    return GenerationRequest(
+        task=TaskKind.CONTENT,
+        prompt=prompt,
+        system_prompt="You are a trainer.",
+        locale="en",
+        temperature=0.2,
+        max_tokens=256,
+        **kwargs,
+    )
+
+
+@pytest.fixture
+def adapter(native_llama: NativeLlama) -> LlamaCppAdapter:
+    return LlamaCppAdapter(
+        models_dir=native_llama.models_dir,
+        model="test-model.gguf",
+        context_window=4096,
+        timeout=5,
+    )
+
+
+def test_engine_status_reports_a_missing_package(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    monkeypatch.setitem(sys.modules, "llama_cpp", None)
+    adapter = LlamaCppAdapter(models_dir=tmp_path, model="x.gguf")
+    import asyncio
+
+    health = asyncio.run(adapter.health())
+    assert health.available is False
+    assert "not installed" in (health.error or "")
+
+
+async def test_model_discovery_reads_gguf_files(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.add_model("nested/qwen2.5-7b.Q4_K_M.gguf")
+
+    models = await adapter.describe_models()
+
+    assert [model.name for model in models] == [
+        "nested/qwen2.5-7b.Q4_K_M.gguf",
+        "test-model.gguf",
+    ]
+    assert models[0].quantization == "Q4_K_M"
+    assert models[0].context_window == 4096
+    assert "chat" in models[0].capabilities
+
+
+async def test_missing_model_is_reported(adapter: LlamaCppAdapter) -> None:
+    adapter.model = "missing.gguf"
+    with pytest.raises(ProviderModelMissingError):
+        await adapter.generate(_request())
+
+
+async def test_model_path_cannot_escape_the_models_folder(adapter: LlamaCppAdapter) -> None:
+    adapter.model = "../outside.gguf"
+    with pytest.raises(ProviderModelMissingError):
+        await adapter.generate(_request())
+
+
+async def test_successful_inference_returns_text_and_measured_usage(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond("Recursion is self-reference.")
+
+    result = await adapter.generate(_request())
+
+    assert result.text == "Recursion is self-reference."
+    assert result.provider_id == "llama-cpp-local"
+    assert result.model == "test-model.gguf"
+    assert result.usage.prompt_tokens == 12
+    assert result.usage.completion_tokens == 34
+    assert result.usage.total_tokens == 46
+
+    sent = native_llama.requests[-1]
+    assert sent["messages"][0] == {"role": "system", "content": "You are a trainer."}
+    assert sent["messages"][1]["content"] == "Explain recursion"
+    assert sent["max_tokens"] == 256
+    assert sent["stream"] is False
+
+
+async def test_json_schema_requests_json_object_output(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.respond('{"items": []}')
+
+    await adapter.generate(_request(json_schema={"type": "object"}))
+
+    assert native_llama.requests[-1]["response_format"] == {"type": "json_object"}
+
+
+async def test_native_runtime_failure_is_reported(
+    adapter: LlamaCppAdapter, native_llama: NativeLlama
+) -> None:
+    native_llama.fail(RuntimeError("bad gguf"))
+
+    with pytest.raises(ProviderResponseError):
+        await adapter.generate(_request())
+
+
+async def test_timeout_is_reported(adapter: LlamaCppAdapter, native_llama: NativeLlama) -> None:
+    native_llama.respond("late", delay=2.0)
+    slow = LlamaCppAdapter(
+        models_dir=native_llama.models_dir,
+        model="test-model.gguf",
+        timeout=0.3,
+    )
+
+    with pytest.raises(ProviderTimeoutError):
+        await slow.generate(_request())
+
+
+async def test_streaming_yields_chunks(adapter: LlamaCppAdapter, native_llama: NativeLlama) -> None:
+    native_llama.respond("Recursion is self-reference.")
+
+    chunks = [chunk async for chunk in adapter.stream(_request())]
+
+    assert "".join(chunks).strip() == "Recursion is self-reference."
+    assert native_llama.requests[-1]["stream"] is True
+
+
+async def test_health_reports_ready_when_the_selected_file_exists(
+    adapter: LlamaCppAdapter,
+) -> None:
+    health = await adapter.health()
+
+    assert health.available is True
+    assert health.model_count == 1
+    assert health.latency_ms is not None
+
+
+async def test_shutdown_releases_cached_models(adapter: LlamaCppAdapter) -> None:
+    await adapter.generate(_request())
+    assert loaded_model_names() == ["test-model.gguf"]
+
+    shutdown_models()
+
+    assert loaded_model_names() == []

@@ -251,6 +251,10 @@ class AIRepository:
             max_context_chars=row["max_context_chars"],
             request_timeout_seconds=row["request_timeout_seconds"],
             locale=row["locale"],
+            local_models_dir=row["local_models_dir"],
+            local_context_window=row["local_context_window"],
+            local_gpu_layers=row["local_gpu_layers"],
+            local_threads=row["local_threads"],
             updated_at=row["updated_at"],
         )
 
@@ -264,6 +268,10 @@ class AIRepository:
             "max_context_chars",
             "request_timeout_seconds",
             "locale",
+            "local_models_dir",
+            "local_context_window",
+            "local_gpu_layers",
+            "local_threads",
         }
         updates = {key: value for key, value in fields.items() if key in allowed}
         if updates:

@@ -12,7 +12,7 @@ import type {
   ConsentRecord,
   ConsentRecordList,
   ConsentRequest,
-  OllamaStatus,
+  LocalModelStatus,
   PromptTemplateList,
   ProviderTestResult,
   RoutePreview,
@@ -538,13 +538,13 @@ export class ApiClient {
     return this.request<AIModelList>(`/api/v1/ai/models${suffix}`);
   }
 
-  async ollamaStatus(): Promise<OllamaStatus> {
-    return this.request<OllamaStatus>("/api/v1/ai/local/ollama/status");
+  async localAIStatus(): Promise<LocalModelStatus> {
+    return this.request<LocalModelStatus>("/api/v1/ai/local/status");
   }
 
-  async refreshOllamaModels(providerId?: string): Promise<AIModelList> {
+  async refreshLocalModels(providerId?: string): Promise<AIModelList> {
     const suffix = providerId ? `?provider_id=${encodeURIComponent(providerId)}` : "";
-    return this.request<AIModelList>(`/api/v1/ai/local/ollama/refresh${suffix}`, {
+    return this.request<AIModelList>(`/api/v1/ai/local/refresh${suffix}`, {
       method: "POST",
     });
   }

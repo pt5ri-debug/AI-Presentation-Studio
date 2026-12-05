@@ -24,7 +24,7 @@ from app.domain.schemas.ai import (
     ConsentRecord,
     ConsentRecordList,
     ConsentRequest,
-    OllamaStatus,
+    LocalModelStatus,
     PromptTemplate,
     PromptTemplateList,
     PromptTemplateUpdate,
@@ -101,13 +101,13 @@ def list_models(
 
 
 # ------------------------------------------------------------------- local
-@router.get("/local/ollama/status", response_model=OllamaStatus)
-async def ollama_status(service: ServiceDep) -> OllamaStatus:
-    return await service.ollama_status()
+@router.get("/local/status", response_model=LocalModelStatus)
+def local_status(service: ServiceDep) -> LocalModelStatus:
+    return service.local_status()
 
 
-@router.post("/local/ollama/refresh", response_model=AIModelList)
-async def refresh_ollama_models(
+@router.post("/local/refresh", response_model=AIModelList)
+async def refresh_local_models(
     service: ServiceDep,
     provider_id: str | None = Query(default=None, max_length=64),
 ) -> AIModelList:

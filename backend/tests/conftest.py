@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+from app.ai.providers.llama_cpp import shutdown_models
 from app.core.config import Settings
 from app.core.security import TOKEN_HEADER
 from app.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from tests.support.ai_stub import StubServer
+from tests.support.llama_stub import NativeLlama
 
 
 @pytest.fixture
@@ -55,3 +57,14 @@ def stub_server() -> Iterator[StubServer]:
         yield server
     finally:
         server.close()
+
+
+@pytest.fixture
+def native_llama(tmp_path, monkeypatch) -> Iterator[NativeLlama]:
+    native = NativeLlama(tmp_path / "gguf-models")
+    native.add_model()
+    native.install(monkeypatch)
+    try:
+        yield native
+    finally:
+        shutdown_models()
